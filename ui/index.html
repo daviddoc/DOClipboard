@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>DOClipboard</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <input id="q" type="text" placeholder="Buscar" autocomplete="off" spellcheck="false" aria-label="Buscar en el historial">
+      <span id="count" aria-live="polite"></span>
+    </header>
+    <main>
+      <ul id="list" role="listbox" aria-label="Historial"></ul>
+      <aside id="preview" hidden></aside>
+    </main>
+    <footer>
+      <span id="state"></span>
+      <span id="hint"></span>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
