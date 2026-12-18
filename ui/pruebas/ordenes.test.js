@@ -1,0 +1,32 @@
+const O = require("../ordenes.js");
+const assert = require("assert");
+const d = new Date(2026, 11, 18, 9, 5, 7); // viernes 18 dic 2026
+assert.equal(O.formatDate("dddd, D [de] MMMM [de] YYYY", d), "viernes, 18 de diciembre de 2026");
+assert.equal(O.formatDate("DD/MM/YY HH:mm:ss", d), "18/12/26 09:05:07");
+assert.equal(O.formatDate("ddd D MMM, h:mm", d), "vie 18 dic, 9:05");
+assert.equal(O.formatDate("[Hoy es] dddd", d), "Hoy es viernes");
+assert.equal(O.tipoTitulo("plan de formación del CFIE de valladolid"), "Plan de Formación del Cfie de Valladolid");
+assert.equal(O.tipoOracion("HOLA. ¿QUÉ TAL? bien\nOTRA línea"), "Hola. ¿Qué tal? Bien\nOtra línea");
+assert.equal(O.limpiarEspacios("  a   b \n\n\n\n c  "), "a b\n\nc");
+const md = "| Nombre | Correo |\n|---|---|\n| Ana | a@x.es |\n| Luis \\| G | l@x.es |";
+const rows = O.parseTable(md);
+assert.deepEqual(rows, [["Nombre","Correo"],["Ana","a@x.es"],["Luis | G","l@x.es"]]);
+assert.deepEqual(O.parseTable("Nombre\tCorreo\nAna\ta@x.es"), [["Nombre","Correo"],["Ana","a@x.es"]]);
+assert.deepEqual(O.parseTable('Nombre;Notas\nAna;"uno; dos"'), [["Nombre","Notas"],["Ana","uno; dos"]]);
+assert.equal(O.parseTable("solo texto normal"), null);
+assert.equal(O.toCsv(rows, ";"), "Nombre;Correo\nAna;a@x.es\nLuis | G;l@x.es");
+assert.equal(O.toMarkdown([["a","bb"],["ccc","d"]]), "| a   | bb  |\n| --- | --- |\n| ccc | d   |");
+assert.equal(O.toTsv(rows).split("\n")[2], "Luis | G\tl@x.es");
+assert.ok(O.toHtml(rows).startsWith("<table"));
+// ida y vuelta Markdown → CSV → Markdown
+assert.deepEqual(O.parseTable(O.toCsv(rows, ",")), rows);
+assert.deepEqual(O.parseTable(O.toMarkdown(rows)), rows);
+const b = O.builtins({ csv_separador: ";", formatos_fecha: ["YYYY"] });
+const run = (id, t, ctx = {}) => b.find(o => o.id === id).run(t, ctx);
+assert.equal(run("tabulador", "", { items: ["a", "b", "c"] }), "a\tb\tc");
+assert.equal(run("ordenar", "b\nÁrbol\na\n10\n9"), "9\n10\na\nÁrbol\nb");
+assert.match(run("contar", "Hola, qué tal.").info, /^3 palabras/);
+assert.throws(() => run("tabla-md", "nada"), /No parece una tabla/);
+assert.equal(O.customName("quitar-saltos.js", "export default { run(t){} }"), "quitar saltos");
+assert.equal(O.customName("x.js", 'export default { nombre: "Mi orden", run(t){} }'), "Mi orden");
+console.log("ok: todas las pruebas de órdenes pasan");
