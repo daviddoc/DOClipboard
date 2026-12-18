@@ -4,7 +4,7 @@ Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunne
 Una biblioteca de items compartida entre casa y trabajo mediante OneDrive educa,
 e historial local en cada equipo.
 
-Estado: **fase 2** terminada, pendiente de prueba en Kubuntu.
+Estado: **fase 3** en prueba: versión de Windows compilada; falta probarla en el equipo del trabajo y comprobar la sincronización.
 
 ---
 
@@ -299,10 +299,12 @@ La vigilancia de carpetas de la fase 3 ya está hecha: la biblioteca se recarga 
 
 Se juntan porque la biblioteca compartida solo es útil cuando también funciona en el equipo del trabajo.
 
-- [ ] Fusión de los registros de cada equipo, compactación y recarga al cambiar la carpeta.
+- [x] Fusión de los registros de cada equipo, compactación y recarga al cambiar la carpeta (hecho en la fase 2).
+- [x] Versión de Windows: vigilancia del portapapeles (texto, HTML, PNG y mapa de bits), atajo global configurable (Ctrl+Alt+V), vuelta a la ventana anterior y `SendInput`.
+- [x] `.exe` portable con GitHub Actions.
+- [ ] Comprobar que las políticas de la Junta permiten ejecutarlo.
 - [ ] Prueba real: Kubuntu con Insync y Windows con el cliente oficial.
-- [ ] Versión de Windows: portapapeles, atajo global, ventana y `SendInput`.
-- [ ] `.exe` portable con GitHub Actions; comprobar que las políticas de la Junta permiten ejecutarlo.
+- [x] Espacio marca items cuando no se está escribiendo una búsqueda.
 
 ### Fase 4 — Órdenes y exportación
 

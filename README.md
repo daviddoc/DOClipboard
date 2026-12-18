@@ -3,7 +3,15 @@
 Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunner.
 El plan completo está en [PLAN.md](PLAN.md).
 
-**Estado:** fase 2 (biblioteca, categorías y DOCText). Solo para KDE Plasma con Wayland.
+**Estado:** fase 3 (versión de Windows y biblioteca compartida). Para KDE Plasma con Wayland y Windows 11.
+
+## Instalar en Windows
+
+1. Descarga `DOClipboard-windows` de la última ejecución de «Compilar para Windows» (pestaña **Actions**) y descomprime `DOClipboard.exe` donde quieras. No necesita instalación.
+2. Ábrelo: arranca oculto. **Ctrl+Alt+V** muestra la ventana; el atajo se cambia en los ajustes (Ctrl+,).
+3. Para que arranque con Windows: Win+R → `shell:startup` → crea ahí un acceso directo a `DOClipboard.exe`.
+
+En Windows no hace falta ningún permiso para pegar.
 
 ## Instalar en Kubuntu
 
@@ -40,6 +48,14 @@ La primera vez, KDE pide permiso de **control remoto**. DOClipboard lo usa solo 
 
 Cada vez que arranca, KDE avisa con la notificación «Sesión de control remoto iniciada». Para quitarla: Preferencias del sistema → Notificaciones → Configuración de aplicaciones → **Integración del portal de KDE** → elige el evento de control remoto iniciado y desmarca «Mostrar un mensaje en una ventana emergente».
 
+## Compartir la biblioteca entre casa y el trabajo
+
+1. En los dos equipos, en los ajustes (Ctrl+,), pon en **Carpeta compartida** la misma carpeta de OneDrive, por ejemplo `~/OneDrive/DOClipboard` en Kubuntu y `C:\Users\…\OneDrive - Junta…\DOClipboard` en Windows.
+2. Da a cada equipo un **nombre** distinto: `casa` y `trabajo`.
+3. Lo que guardes, fijes o reordenes en uno aparece en el otro en cuanto OneDrive (o Insync) sincroniza: DOClipboard revisa la carpeta cada 2 segundos.
+
+La carpeta de DOCText se indica igual, en cada equipo con su ruta.
+
 ## Historial y biblioteca
 
 - **Historial:** lo que copias. Se queda en este equipo y se borra solo al pasar del límite.
@@ -69,7 +85,8 @@ Al abrir se ven los fijados y el historial. Al buscar se busca en todo. Para bus
 | ↑ / ↓, Re Pág / Av Pág | Moverse |
 | Enter | Pegar el item (con formato, si lo tiene) |
 | Mayús+Enter | Pegar sin formato |
-| Ctrl+Espacio | Marcar o desmarcar (aparece su número de orden) |
+| Espacio | Marcar o desmarcar, si no estás escribiendo una búsqueda (aparece su número de orden) |
+| Ctrl+Espacio | Marcar o desmarcar siempre |
 | Mayús+↑ / ↓ | Marcar seguidos |
 | Ctrl+Enter | Pegar los marcados, uno por línea |
 | Alt+Enter | Pegar los marcados todo seguido, separados por un espacio |
