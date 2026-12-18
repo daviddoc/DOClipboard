@@ -4,7 +4,7 @@ Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunne
 Una biblioteca de items compartida entre casa y trabajo mediante OneDrive educa,
 e historial local en cada equipo.
 
-Estado: **fase 4** terminada. Pendiente: probar la fase 3 (Windows y sincronización) en el equipo del trabajo.
+Estado: **fase 5** terminada. Pendiente: probar la fase 3 (Windows y sincronización) en el equipo del trabajo.
 
 ---
 
@@ -249,10 +249,10 @@ Con vista previa (Tab). No hay panel de categorías: el ámbito se elige en la b
 
 ## 8. Traducción
 
-- Bergamot compilado a WASM, ejecutado en un *worker* de la interfaz.
-- Modelos de Mozilla (firefox-translations-models). Español↔inglés directo; el resto de pares pasa por el inglés.
-- Los modelos se descargan una vez desde Ajustes y se guardan en local.
-- Idioma de origen detectado automáticamente; destino por defecto configurable.
+- Bergamot compilado a WASM (`ui/bergamot/`, del paquete `@browsermt/bergamot-translator` 0.4.9), ejecutado en un *worker* de la interfaz; se cierra tras 5 minutos sin uso.
+- Modelos de Mozilla (`mozilla/firefox-translations-models`, arquitectura base-memory), fijados al commit `e7957fc`; la huella SHA-256 de cada `.gz` sale de su puntero de Git LFS. Se guardan descomprimidos en `<datos>/traduccion/<par>/`.
+- Rust descarga (ureq), comprueba la huella, descomprime (flate2) y entrega los archivos a la interfaz en binario.
+- Idioma de origen detectado con palabras frecuentes y grafías propias; destino y segundo idioma configurables.
 
 ## 9. Fases
 
@@ -318,9 +318,12 @@ Se juntan porque la biblioteca compartida solo es útil cuando también funciona
 - [x] Órdenes propias en `ordenes/*.js`, ejecutadas en *worker* aislado con límite de 3 s.
 - [x] Exportar a Markdown, CSV, JSON y TXT en la carpeta de descargas.
 
-### Fase 5 — Traducción
+### Fase 5 — Traducción ✔
 
-- [ ] Bergamot y gestor de modelos.
+- [x] Motor Bergamot 0.4.9 (npm, MPL-2.0) incluido en la app; funciona con los modelos actuales de Firefox (base-memory 2.x), comprobado con es→en.
+- [x] Modelos de 7 idiomas (es, en, fr, de, it, pt, ca) descargados bajo demanda de `mozilla/firefox-translations-models`, fijados a un commit y verificados por SHA-256.
+- [x] Detección de idioma, ruta por el inglés, párrafos conservados.
+- [x] Ctrl+T, órdenes «Traducir al…» en la paleta y gestión de idiomas en los ajustes.
 
 ## 10. Riesgos
 

@@ -30,6 +30,10 @@ pub struct Settings {
     pub formatos_fecha: Vec<String>,
     /// Separador al convertir tablas a CSV: "," ";" o "\t".
     pub csv_separador: String,
+    /// Idioma al que se traduce (es, en, fr, de, it, pt, ca).
+    pub idioma_destino: String,
+    /// Idioma al que se traduce lo que ya está en el idioma de destino.
+    pub idioma_alternativo: String,
 }
 
 fn default_date_formats() -> Vec<String> {
@@ -63,6 +67,8 @@ impl Default for Settings {
             destino_orden: "pegar".into(),
             formatos_fecha: default_date_formats(),
             csv_separador: ";".into(),
+            idioma_destino: "es".into(),
+            idioma_alternativo: "en".into(),
         }
     }
 }
@@ -107,6 +113,12 @@ impl Settings {
         self.formatos_fecha = self.formatos_fecha.iter().map(|f| f.trim().to_string()).filter(|f| !f.is_empty()).collect();
         if self.formatos_fecha.is_empty() {
             self.formatos_fecha = default_date_formats();
+        }
+        if !crate::traduccion::LANGS.contains(&self.idioma_destino.as_str()) {
+            self.idioma_destino = "es".into();
+        }
+        if !crate::traduccion::LANGS.contains(&self.idioma_alternativo.as_str()) || self.idioma_alternativo == self.idioma_destino {
+            self.idioma_alternativo = if self.idioma_destino == "en" { "es".into() } else { "en".into() };
         }
         if ![",", ";", "\t"].contains(&self.csv_separador.as_str()) {
             self.csv_separador = ";".into();

@@ -83,6 +83,19 @@
           <ul id="fechas-vista" class="fechas-vista"></ul>
           <p class="campo-nota">Órdenes propias: archivos <code>.js</code> en la carpeta <code>ordenes</code> de la carpeta compartida.</p>
 
+          <h2>Traducción (Ctrl T)</h2>
+          <label class="campo">
+            <span>Traducir al</span>
+            <select name="idioma_destino"><option value="es">Español</option><option value="en">Inglés</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="it">Italiano</option><option value="pt">Portugués</option><option value="ca">Catalán</option></select>
+            <small>El idioma del texto se detecta solo.</small>
+          </label>
+          <label class="campo">
+            <span>Si ya está en ese idioma, al</span>
+            <select name="idioma_alternativo"><option value="es">Español</option><option value="en">Inglés</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="it">Italiano</option><option value="pt">Portugués</option><option value="ca">Catalán</option></select>
+          </label>
+          <p class="campo-nota">Modelos de Firefox: se descargan una vez y luego todo se traduce en este equipo, sin enviar el texto fuera. Entre dos idiomas que no son el inglés se pasa por el inglés.</p>
+          <ul id="idiomas" class="idiomas"></ul>
+
           <h2>Biblioteca</h2>
           <label class="campo ruta">
             <span>Carpeta compartida</span>
@@ -121,6 +134,7 @@
             <dt>Ctrl P</dt><dd>Fijar o soltar</dd>
             <dt>Ctrl S</dt><dd>Guardar en una categoría</dd>
             <dt>Ctrl K</dt><dd>Órdenes: transformar, tablas, fechas, exportar</dd>
+            <dt>Ctrl T</dt><dd>Traducir</dd>
             <dt>Ctrl E</dt><dd>Editar</dd>
             <dt>Ctrl ↑ ↓</dt><dd>Reordenar (en una categoría o en los fijados)</dd>
             <dt>Ctrl Tab</dt><dd>Cambiar de ámbito</dd>
@@ -142,6 +156,7 @@
   </div>
   <div id="menu" role="menu" hidden></div>
   <script src="ordenes.js"></script>
+  <script src="traduccion.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

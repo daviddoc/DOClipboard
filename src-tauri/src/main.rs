@@ -9,6 +9,7 @@ mod doctext;
 mod library;
 mod settings;
 mod store;
+mod traduccion;
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -368,6 +369,51 @@ fn custom_orders(state: State<'_, AppState>) -> Vec<CustomOrder> {
         .unwrap_or_default();
     out.sort_by(|a, b| a.archivo.cmp(&b.archivo));
     out
+}
+
+/* ---------- Traducción (modelos de Firefox, sin conexión) ---------- */
+
+#[tauri::command]
+fn translation_status(state: State<'_, AppState>) -> Vec<traduccion::PairStatus> {
+    traduccion::status(&state.data_dir)
+}
+
+#[derive(Clone, Serialize)]
+struct Progress {
+    par: String,
+    hecho: u64,
+    total: u64,
+}
+
+#[tauri::command]
+async fn translation_download(app: AppHandle, state: State<'_, AppState>, par: String) -> Res<()> {
+    let root = state.data_dir.clone();
+    let handle = app.clone();
+    let code = par.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let last = std::sync::Mutex::new(0u64);
+        traduccion::download(&root, &code, &|hecho, total| {
+            // Como mucho un aviso por cada 1 % para no saturar la interfaz.
+            let mut l = last.lock().unwrap();
+            if hecho == total || hecho.saturating_sub(*l) >= total / 100 {
+                *l = hecho;
+                let _ = handle.emit("traduccion-progreso", Progress { par: code.clone(), hecho, total });
+            }
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Un archivo de un modelo instalado, en binario.
+#[tauri::command]
+fn translation_file(state: State<'_, AppState>, par: String, tipo: String) -> Res<tauri::ipc::Response> {
+    traduccion::read(&state.data_dir, &par, &tipo).map(tauri::ipc::Response::new)
+}
+
+#[tauri::command]
+fn translation_remove(state: State<'_, AppState>, par: String) -> Res<()> {
+    traduccion::remove(&state.data_dir, &par)
 }
 
 /* ---------- Ajustes y estado ---------- */
@@ -733,6 +779,10 @@ fn main() {
             add_item,
             export_file,
             custom_orders,
+            translation_status,
+            translation_download,
+            translation_file,
+            translation_remove,
             hide,
             quit,
             paste,

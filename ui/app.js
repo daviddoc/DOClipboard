@@ -636,6 +636,7 @@ function menuFor(it) {
     m.push({ label: "Guardar en categoría…", key: "Ctrl S", run: () => openPicker() });
     m.push({ label: "Editar", key: "Ctrl E", run: openEditor });
   }
+  if (it.kind !== "image") m.push({ label: "Traducir", key: "Ctrl T", run: () => translateActive() });
   m.push({ label: "Órdenes…", key: "Ctrl K", run: openPalette });
   if (picked.length) {
     m.push("-");
@@ -748,7 +749,8 @@ async function openPalette() {
     id: `exportar:${f}`, grupo: "Exportar", exportar: f,
     nombre: `Exportar ${picked.length ? `${picked.length} marcados` : `«${scopeName(effScope)}»`} a ${{ md: "Markdown", csv: "CSV", json: "JSON", txt: "texto" }[f]}`,
   }));
-  paletteItems = [...Ordenes.builtins(settings || {}), ...custom, ...exportar];
+  const traducir = T.LANGS.map((l) => ({ id: `traducir:${l}`, grupo: "Traducir", nombre: `Traducir ${al(l)}`, traducir: l }));
+  paletteItems = [...traducir, ...Ordenes.builtins(settings || {}), ...custom, ...exportar];
   menuMode = "palette";
   const dest = settings?.destino_orden || "pegar";
   const sobre = picked.length ? `${picked.length} marcados` : it ? (it.title || firstLine(it.text).line || "Imagen").slice(0, 40) : "sin item";
@@ -790,6 +792,7 @@ function runPalette(n, override) {
   if (!entry) return;
   const o = entry.order;
   if (o.exportar) return exportItems(o.exportar);
+  if (o.traducir) return translateActive(o.traducir);
   applyOrder(o, override || settings?.destino_orden || "pegar");
 }
 
@@ -875,6 +878,113 @@ async function deliver(out, dest, input, sinItem) {
   paste("uno", [out.html ? { html: out.html, text: out.text } : { text: out.text }]);
 }
 
+/* ---------- Traducción (Ctrl+T) ---------- */
+
+const T = Traduccion;
+const traductor = new T.Traductor("bergamot/translator-worker.js", (par, tipo) => call("translation_file", { par, tipo }));
+let transStatus = new Map();   // par → { instalado, descarga }
+let downloading = null;        // par que se está descargando
+
+async function refreshTransStatus() {
+  const list = (await call("translation_status")) || [];
+  transStatus = new Map(list.map((p) => [p.par, p]));
+  if (!$ajustes.hidden) renderLangs();
+}
+
+const mb = (bytes) => Math.max(1, Math.round(bytes / 1048576));
+const al = (lang) => `al ${T.NAMES[lang]}`;
+
+/** Descarga los pares que falten, de uno en uno, con el progreso en el pie. */
+async function downloadPairs(pairs) {
+  for (const par of pairs) {
+    if (transStatus.get(par)?.instalado) continue;
+    downloading = par;
+    flash(`Descargando ${T.NAMES[par.slice(0, 2)]} → ${T.NAMES[par.slice(2)]}…`);
+    try {
+      await call("translation_download", { par });
+    } catch (e) {
+      downloading = null;
+      flash(String(e));
+      await refreshTransStatus();
+      return false;
+    }
+  }
+  downloading = null;
+  await refreshTransStatus();
+  return true;
+}
+
+async function translateActive(toLang) {
+  const input = await orderInput();
+  if (!input.texts.length) return flash("Elige un item de texto para traducir.");
+  const texto = input.texts.join("\n");
+  const from = T.detect(texto, settings?.idioma_destino === "es" ? "en" : "es");
+  const to = toLang || (from === settings?.idioma_destino ? settings?.idioma_alternativo : settings?.idioma_destino) || "es";
+  if (from === to) return flash(`El texto ya parece estar en ${T.NAMES[to]}.`);
+  const pairs = T.route(from, to);
+  if (!transStatus.size) await refreshTransStatus();
+  const missing = pairs.filter((p) => !transStatus.get(p)?.instalado);
+  if (missing.length) return offerDownload(missing, () => translateActive(toLang));
+
+  flash(`Traduciendo del ${T.NAMES[from]} ${al(to)}…`);
+  let out;
+  try {
+    out = await traductor.translate(pairs, texto);
+  } catch (e) {
+    return flash(`No se pudo traducir: ${e.message || e}`);
+  }
+  flash(`Traducido del ${T.NAMES[from]} ${al(to)}.`);
+  const dest = settings?.destino_orden || "pegar";
+  if (dest === "preguntar") return askDestination({ text: out }, input, false);
+  deliver({ text: out }, dest, input, false);
+}
+
+function offerDownload(missing, then) {
+  const total = missing.reduce((n, p) => n + (transStatus.get(p)?.descarga || 0), 0);
+  const langs = [...new Set(missing.flatMap((p) => [p.slice(0, 2), p.slice(2)]).filter((l) => l !== "en"))].map((l) => T.NAMES[l]);
+  menuMode = "destino";
+  menuItems = [
+    { label: `Descargar ${langs.join(" y ")} (${mb(total)} MB) y traducir`, key: "Enter", run: async () => { if (await downloadPairs(missing)) then(); } },
+    { label: "Cancelar", key: "Esc", run: () => {} },
+  ];
+  menuActive = 0;
+  showMenu(Math.max(4, (innerWidth - 340) / 2), 60,
+    `<div class="picker-titulo">Para traducir hace falta el modelo de ${langs.join(" y ")}. Se descarga una sola vez de Mozilla.</div>${buttons(menuItems)}`);
+  paintMenu();
+}
+
+function renderLangs() {
+  const $l = $("idiomas");
+  if (!$l) return;
+  $l.innerHTML = T.LANGS.filter((l) => l !== "en").map((l) => {
+    const pairs = T.pairsFor(l);
+    const ok = pairs.every((p) => transStatus.get(p)?.instalado);
+    const size = pairs.reduce((n, p) => n + (transStatus.get(p)?.descarga || 0), 0);
+    const busy = pairs.includes(downloading);
+    const estado = busy ? "Descargando…" : ok ? "Instalado" : `${mb(size)} MB`;
+    const boton = busy ? "" : ok ? `<button type="button" data-borrar="${l}">Borrar</button>` : `<button type="button" data-descargar="${l}">Descargar</button>`;
+    return `<li><span>${T.NAMES[l][0].toUpperCase()}${T.NAMES[l].slice(1)} ⇄ inglés</span><span class="tenue">${estado}</span>${boton}</li>`;
+  }).join("");
+}
+
+$("idiomas").addEventListener("click", async (e) => {
+  const d = e.target.dataset;
+  if (d.descargar) {
+    const p = downloadPairs(T.pairsFor(d.descargar));
+    renderLangs();
+    await p;
+  } else if (d.borrar) {
+    for (const par of T.pairsFor(d.borrar)) await run("translation_remove", { par });
+    traductor.reset();
+    await refreshTransStatus();
+  }
+});
+
+listen("traduccion-progreso", (p) => {
+  const pct = p.total ? Math.floor((p.hecho / p.total) * 100) : 0;
+  flash(`Descargando ${T.NAMES[p.par.slice(0, 2)]} → ${T.NAMES[p.par.slice(2)]}: ${pct} %`);
+});
+
 /* ---------- Exportar ---------- */
 
 async function exportItems(fmt) {
@@ -935,6 +1045,9 @@ function fillSettings() {
   $form.elements.destino_orden.value = settings.destino_orden || "pegar";
   $form.elements.csv_separador.value = settings.csv_separador || ";";
   $form.elements.formatos_fecha.value = (settings.formatos_fecha || []).join("\n");
+  $form.elements.idioma_destino.value = settings.idioma_destino || "es";
+  $form.elements.idioma_alternativo.value = settings.idioma_alternativo || "en";
+  refreshTransStatus();
   paintDatePreview();
   for (const r of $form.querySelectorAll('input[name="tema"]')) r.checked = r.value === settings.tema;
   $("carpeta-actual").textContent = lib.carpeta || "";
@@ -1010,7 +1123,7 @@ function closeSettings() {
 }
 
 async function saveSettings(e) {
-  if (e?.target?.closest("#cats")) return; // las categorías se guardan aparte
+  if (e?.target?.closest("#cats") || e?.target?.closest("#idiomas")) return; // se guardan aparte
   const f = $form.elements;
   const next = {
     ...settings,
@@ -1026,6 +1139,8 @@ async function saveSettings(e) {
     destino_orden: f.destino_orden.value,
     csv_separador: f.csv_separador.value,
     formatos_fecha: f.formatos_fecha.value.split("\n"),
+    idioma_destino: f.idioma_destino.value,
+    idioma_alternativo: f.idioma_alternativo.value,
   };
   try {
     settings = (await call("save_settings", { settings: next })) || next;
@@ -1140,6 +1255,9 @@ document.addEventListener("keydown", (e) => {
   } else if (ctrl && e.code === "KeyK") {
     e.preventDefault();
     openPalette();
+  } else if (ctrl && e.code === "KeyT") {
+    e.preventDefault();
+    translateActive();
   } else if (ctrl && e.code === "KeyE") {
     e.preventDefault();
     openEditor();

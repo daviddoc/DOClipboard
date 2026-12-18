@@ -3,7 +3,7 @@
 Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunner.
 El plan completo está en [PLAN.md](PLAN.md).
 
-**Estado:** fase 4 (órdenes, tablas, fechas y exportación). Para KDE Plasma con Wayland y Windows 11.
+**Estado:** fase 5 (traducción sin conexión). Para KDE Plasma con Wayland y Windows 11.
 
 ## Instalar en Windows
 
@@ -115,6 +115,16 @@ export default {
 };
 ```
 
+## Traducción (Ctrl+T)
+
+Ctrl+T traduce el item activo (o los marcados) sin enviar el texto fuera del equipo, con los modelos de traducción de Firefox.
+
+- El idioma del texto se detecta solo. Se traduce al idioma de los ajustes (español por defecto) y, si el texto ya está en él, al segundo idioma (inglés por defecto).
+- Para elegir el idioma, Ctrl+K y escribe «traducir»: hay una orden por idioma.
+- Idiomas: español, inglés, francés, alemán, italiano, portugués y catalán. Entre dos que no son el inglés se pasa por el inglés.
+- La primera vez que hace falta un idioma, DOClipboard ofrece descargar su modelo (unos 50 MB por idioma, ida y vuelta con el inglés) del repositorio oficial de Mozilla y comprueba la huella de cada archivo. También se descargan y se borran en los ajustes.
+- Lo que se hace con la traducción sigue el ajuste de las órdenes: pegarla, sustituir el item, guardarla como nueva o preguntar.
+
 ## Atajos
 
 | Atajo | Acción |
@@ -133,6 +143,7 @@ export default {
 | Ctrl+P | Fijar o soltar |
 | Ctrl+S | Guardar en una categoría de la biblioteca |
 | Ctrl+K | Órdenes: transformar, tablas, fechas y exportar |
+| Ctrl+T | Traducir |
 | Ctrl+E | Editar el texto (y el título, en la biblioteca); Ctrl+Enter guarda |
 | Ctrl+↑ / ↓ | Reordenar dentro de una categoría o entre los fijados |
 | Ctrl+Tab / Ctrl+Mayús+Tab | Cambiar de ámbito |
@@ -153,6 +164,7 @@ También se puede cerrar desde una terminal con `DOClipboard-linux --quit`.
 | Historial | `~/.local/share/es.doc.doclipboard/historial.sqlite` |
 | Biblioteca | La carpeta compartida de los ajustes; si está vacía, `~/.local/share/es.doc.doclipboard/` |
 | Ajustes | `~/.config/es.doc.doclipboard/ajustes.json` |
+| Modelos de traducción | `~/.local/share/es.doc.doclipboard/traduccion/` |
 
 La biblioteca guarda en `biblioteca/<equipo>.jsonl` los cambios de cada equipo y en `img/` sus imágenes. Cada equipo solo escribe en su propio archivo, así que se puede sincronizar con OneDrive sin conflictos. Para compartirla entre casa y el trabajo, pon en los dos equipos la misma carpeta de OneDrive y un nombre de equipo distinto.
 
@@ -172,6 +184,8 @@ El historial no sale del equipo. Los ajustes se cambian desde el engranaje (Ctrl
 | `formatos_fecha` | 5 formatos | Formatos de las órdenes de fecha |
 | `csv_separador` | `;` | Separador al convertir tablas a CSV |
 | `atajo` | `Ctrl+Alt+V` | Atajo para abrir (solo Windows) |
+| `idioma_destino` | `es` | Idioma al que se traduce |
+| `idioma_alternativo` | `en` | Idioma para lo que ya está en el de destino |
 
 Si al pegar a veces no aparece nada, sube `focus_delay_ms`.
 
@@ -186,3 +200,7 @@ sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libgtk-layer-shell-dev librs
 cargo build --release --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
+
+## Licencias de terceros
+
+- Motor de traducción [Bergamot](https://github.com/browsermt/bergamot-translator) (`ui/bergamot/`) y modelos de [Firefox Translations](https://github.com/mozilla/firefox-translations-models): Mozilla Public License 2.0.
