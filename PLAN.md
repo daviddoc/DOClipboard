@@ -4,7 +4,7 @@ Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunne
 Una biblioteca de items compartida entre casa y trabajo mediante OneDrive educa,
 e historial local en cada equipo.
 
-Estado: **fase 1** terminada, pendiente de prueba. La fase 0 funcionó en KDE Plasma (Wayland).
+Estado: **fase 1** terminada y probada en KDE Plasma (Wayland). Siguiente: fase 2.
 
 ---
 
@@ -92,19 +92,51 @@ DOClipboard/
 - Modelos de traducción descargados.
 - Ajustes propios del equipo: nombre, ruta de la carpeta sincronizada, posición de la ventana.
 
-### 4.4 Categorías y borrado
+### 4.4 Historial y biblioteca
 
-- Una categoría puede marcarse como **protegida**: sus items no caducan ni se borran al vaciar el historial.
-- La biblioteca entera no caduca nunca; el historial sí, por número de items o por días.
-- «Vaciar» nunca toca lo fijado ni lo protegido.
+Solo hay dos tipos de items:
+
+| | Historial | Biblioteca |
+|---|---|---|
+| Qué es | Lo que se copia | Lo que se decide guardar |
+| Dónde vive | Solo en este equipo (SQLite) | Carpeta sincronizada (OneDrive), en casa y en el trabajo |
+| Se borra solo | Sí, al pasar del límite | Nunca |
+| Organización | Por fecha de uso | Categorías y orden manual |
+
+- **Fijar** (Ctrl+P) guarda el item en la biblioteca y además lo muestra arriba al abrir.
+- **Categoría protegida:** no se puede borrar ni vaciar sin confirmar (protección frente a un Supr accidental).
+- Si se copia algo que ya está en la biblioteca, aparece una sola vez, como item de la biblioteca.
+- La biblioteca se escribe desde la fase 2 en el formato de la sección 4.2, en una carpeta configurable (local hasta que se active la sincronización).
+
+### 4.5 Categorías vinculadas a DOCText
+
+DOClipboard lee la carpeta `.doctext` de DOCText (ruta configurable en Ajustes) y muestra sus datos como categorías de la biblioteca. **Solo lectura:** se editan en DOCText (un único escritor por archivo). La carpeta se vigila y se recarga al cambiar (Insync).
+
+| Archivo | Formato (según el código de DOCText) | Cada item | Al pegar |
+|---|---|---|---|
+| `etiquetas.md` | Viñetas `- #etiqueta` (también líneas que empiezan por `#etiqueta`; se ignoran los bloques de código) | Una etiqueta | `#etiqueta` |
+| `snippets.md` | `## Nombre` seguido del texto, que puede ir dentro de un bloque ``` | Un snippet, con su nombre como título | El texto; `{{date}}` → fecha de hoy (AAAA-MM-DD); `{{cursor}}` se elimina |
+| `personas.md` (o `personas.csv` si no existe el .md) | Primera tabla Markdown; `\|` escapa barras y `<br>` es salto de línea. Campos por defecto: Nombre, Centro, Cargo, Correo, Teléfono, Notas | Una persona | Lo mismo que «@» en DOCText: la columna «Insertar como» (o «Escribir como», «Alias») si existe; si no, el nombre; con nombres repetidos, «Nombre (Centro)» o «Nombre (Cargo)» |
+
+Detección de columnas como en DOCText: nombre (`^nombre` o la primera), centro (`centro|organiza|empresa|instituci|colegio`), cargo (`cargo|puesto|funcion`), correo (`correo|e-mail|mail`), teléfono (`teléfono|movil|tlf|telf|tel`), insertar (`insertar|escribir como|alias`).
+
+### 4.6 Ficha de persona
+
+- Enter en la lista pega el texto de «@».
+- Tab abre la ficha en la vista previa, con solo los campos rellenos, y el foco pasa a ella.
+- ↑/↓ recorren los campos; Espacio marca un campo y le pone su número de orden.
+- Enter pega el campo activo o los marcados; Ctrl+Enter, Alt+Enter y Ctrl+Shift+Enter los unen como en la lista; **Alt+Shift+Enter rellena un formulario** (nombre, Tab, correo, Tab…).
+- Tab o Esc vuelven a la lista.
+- Opcional: recordar la última combinación de campos.
 
 ## 5. Funciones
 
 | Función | Detalle |
 |---|---|
 | Captura | Texto, HTML con alternativa en texto, imágenes PNG/JPEG. Sin duplicados: si se repite, sube arriba. Límite de tamaño configurable. |
-| Búsqueda difusa | Mientras se escribe, sobre texto, título y categoría, sin tildes ni mayúsculas. Se hace en la interfaz (instantánea con miles de items). Prefijos previstos: `#categoria`, `img:`, `fij:`. |
-| Fijar | Ctrl+P. Los fijados aparecen siempre arriba. |
+| Búsqueda difusa | Mientras se escribe, sobre texto, título y categoría, sin tildes ni mayúsculas. Se hace en la interfaz (instantánea con miles de items). Sin escribir nada: fijados y después historial. Al buscar: en todo, con los items de la biblioteca algo más arriba y su categoría a la derecha. |
+| Ámbitos | Prefijos `#` (etiquetas), `/` (snippets) y `@` (personas), como en DOCText; el símbolo solo muestra toda la categoría. Ctrl+Tab y Ctrl+Shift+Tab recorren Todo, Historial, Biblioteca y cada categoría. El ámbito activo se ve en la barra («Todo ▾»). Espacio delante del símbolo para buscarlo literalmente. |
+| Fijar | Ctrl+P. Guarda en la biblioteca y muestra arriba al abrir. |
 | Reordenar | Ctrl+↑/↓ dentro de fijados o de una categoría. |
 | Editar | Ctrl+E abre un editor en el panel de vista previa. |
 | Selección múltiple | Ctrl+Espacio para items sueltos y Shift+↑/↓ para bloques seguidos. Cada item muestra su número de orden de pegado. |
@@ -114,6 +146,7 @@ DOClipboard/
 | Pegar sin formato | Shift+Enter. |
 | Traducir | Ctrl+T. Vista previa del resultado; Enter lo pega y Ctrl+S lo guarda como item. |
 | Categorías | Ctrl+S para guardar el item en una categoría (lo pasa a la biblioteca). |
+| Iconos | Columna fija a la izquierda del texto, en gris: `#` etiquetas, `/` snippets, `@` personas. El número de orden de los marcados va aparte. |
 | Exportar | Selección, categoría o biblioteca a Markdown, JSON, CSV o TXT. |
 | Órdenes | Ctrl+K abre la paleta de órdenes sobre los items seleccionados. |
 
@@ -176,11 +209,11 @@ Compacta (al abrir)
 │ 2  https://…                             │
 └──────────────────────────────────────────┘
 
-Expandida (Tab)
-┌─────────────┬──────────────────┬─────────┐
-│ categorías  │ lista            │ vista   │
-│ y filtros   │                  │ previa  │
-└─────────────┴──────────────────┴─────────┘
+Con vista previa (Tab). No hay panel de categorías: el ámbito se elige en la barra.
+┌────────────────────────────┬─────────────────────┐
+│ lista                      │ vista previa        │
+│                            │ (ficha si es @)     │
+└────────────────────────────┴─────────────────────┘
 ```
 
 ### 7.4 Atajos (todos configurables)
@@ -206,7 +239,10 @@ Expandida (Tab)
 | Ctrl+Q | Salir |
 | Ctrl+X | Exportar |
 | Supr | Borrar |
-| Tab | Expandir o contraer |
+| Ctrl+Tab / Ctrl+Shift+Tab | Cambiar de ámbito |
+| Tab | Vista previa (en personas, la ficha) |
+| Menú, Shift+F10 | Menú del item |
+| Ctrl+, | Ajustes |
 | Esc | Cerrar |
 
 ## 8. Traducción
@@ -241,34 +277,37 @@ Notas: KDE muestra una notificación al iniciar la sesión del portal (se desact
 - [x] Ajustes en `ajustes.json` y salir con Ctrl+Q o `--quit`.
 - [x] Menú contextual (botón derecho, tecla Menú o Mayús+F10).
 - [x] Panel de ajustes con engranaje (Ctrl+,): límite, tema y esperas; lista de atajos.
-- [ ] Comprobar en Kubuntu que el pegado conserva el formato.
+- [x] Comprobado en Kubuntu: el pegado conserva el formato (texto e imágenes de una web).
 
-### Fase 2 — Organización
+### Fase 2 — Biblioteca y organización
 
-- [ ] Selección múltiple con números de orden.
-- [ ] Pegar varios: líneas, tabulador y rellenar formulario.
-- [ ] Reordenar.
-- [ ] Editor de items.
-- [ ] Categorías y categorías protegidas.
+- [ ] Biblioteca con categorías, en el formato de registro por equipo (4.2), en carpeta configurable.
+- [ ] Fijar = guardar en la biblioteca y mostrar arriba; categorías protegidas.
+- [ ] Categorías vinculadas a DOCText (etiquetas, snippets, personas), solo lectura y con recarga automática.
+- [ ] Ficha de persona con campos marcables y formulario.
+- [ ] Ámbitos: prefijos `#`, `/`, `@`, Ctrl+Tab e indicador en la barra.
+- [ ] Iconos de categoría.
+- [ ] Editor de items y títulos (Ctrl+E).
+- [ ] Reordenar (Ctrl+↑/↓) en fijados y categorías.
 
-### Fase 3 — Biblioteca sincronizada
+### Fase 3 — Sincronización y Windows
 
-- [ ] Registro de cambios por equipo, fusión y compactación.
-- [ ] Vigilar la carpeta de OneDrive y recargar.
-- [ ] Importar los más de 100 items actuales (formato por decidir según su origen).
+Se juntan porque la biblioteca compartida solo es útil cuando también funciona en el equipo del trabajo.
+
+- [ ] Fusión de los registros de cada equipo, compactación y recarga al cambiar la carpeta.
 - [ ] Prueba real: Kubuntu con Insync y Windows con el cliente oficial.
+- [ ] Versión de Windows: portapapeles, atajo global, ventana y `SendInput`.
+- [ ] `.exe` portable con GitHub Actions; comprobar que las políticas de la Junta permiten ejecutarlo.
 
 ### Fase 4 — Órdenes y exportación
 
-- [ ] Paleta de órdenes y órdenes de serie.
+- [ ] Paleta de órdenes y órdenes de serie (incluida «Unir con tabulador»).
 - [ ] Órdenes propias en `ordenes/*.js`, ejecutadas en *worker* aislado.
 - [ ] Exportar a Markdown, JSON, CSV y TXT.
 
-### Fase 5 — Traducción y Windows
+### Fase 5 — Traducción
 
 - [ ] Bergamot y gestor de modelos.
-- [ ] Versión de Windows: portapapeles, atajo, ventana y `SendInput`.
-- [ ] `.exe` portable con GitHub Actions.
 
 ## 10. Riesgos
 
@@ -276,12 +315,12 @@ Notas: KDE muestra una notificación al iniciar la sesión del portal (se desact
 |---|---|
 | WebKitGTK no da el foco de teclado al reabrir la ventana layer-shell | Mantener la vista viva, reenfocar desde GTK; si no basta, Qt 6 |
 | El portal RemoteDesktop pide permiso en cada arranque | Guardar el *restore token*; si no, `ydotool` |
-| Las políticas de la Junta impiden ejecutar el `.exe` en el trabajo | Probar el portable en la fase 0 con un «hola mundo» |
+| Las políticas de la Junta impiden ejecutar el `.exe` en el trabajo | Probarlo al principio de la fase 3 con una versión mínima |
 | Conflictos de Insync con archivos compartidos | Regla de un escritor por archivo |
 | Tamaño de los modelos de traducción | Descarga bajo demanda, solo de los pares que se usen |
 
 ## 11. Pendiente de decidir
 
-- Dónde están hoy los más de 100 items y en qué formato, para importarlos.
-- Ruta exacta de la carpeta en OneDrive educa.
-- Atajo global principal (¿Meta+V, quitando el de Klipper?).
+- Opción «Pegar sin formato por defecto» (Enter sin formato, Mayús+Enter con formato).
+- Ruta exacta de la carpeta de la biblioteca en OneDrive educa y de `.doctext`.
+- Si los items que no estén en DOCText necesitan importarse desde algún otro sitio.
