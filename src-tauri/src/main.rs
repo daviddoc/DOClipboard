@@ -300,6 +300,76 @@ fn category_delete(app: AppHandle, state: State<'_, AppState>, id: String) -> Re
     Ok(())
 }
 
+/* ---------- Órdenes y exportación ---------- */
+
+/// Guarda en el historial el resultado de una orden.
+#[tauri::command]
+fn add_item(app: AppHandle, state: State<'_, AppState>, texto: String, html: Option<String>) -> Res<()> {
+    let content = match html {
+        Some(h) => Content::Html { html: h, text: texto },
+        None => Content::Text(texto),
+    };
+    let max = state.settings.lock().unwrap().max_items;
+    let (view, removed) = {
+        let s = state.store.lock().unwrap();
+        let view = s.add(&content, None).map_err(|e| e.to_string())?;
+        (view, s.prune(max))
+    };
+    let _ = app.emit("clip", view);
+    if !removed.is_empty() {
+        let _ = app.emit("removed", removed);
+    }
+    Ok(())
+}
+
+/// Escribe un archivo exportado en la carpeta de descargas y devuelve su ruta.
+#[tauri::command]
+fn export_file(app: AppHandle, nombre: String, contenido: String) -> Res<String> {
+    let dir = app.path().download_dir().or_else(|_| app.path().home_dir()).map_err(|e| e.to_string())?;
+    let clean: String = nombre
+        .chars()
+        .map(|c| if c.is_alphanumeric() || " ._-".contains(c) { c } else { '-' })
+        .collect();
+    let mut path = dir.join(&clean);
+    let mut n = 2;
+    while path.exists() {
+        let p = std::path::Path::new(&clean);
+        let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("exportado");
+        let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("txt");
+        path = dir.join(format!("{stem} ({n}).{ext}"));
+        n += 1;
+    }
+    std::fs::write(&path, contenido).map_err(|e| format!("No se pudo guardar: {e}"))?;
+    Ok(path.display().to_string())
+}
+
+#[derive(Serialize)]
+struct CustomOrder {
+    archivo: String,
+    codigo: String,
+}
+
+/// Órdenes propias: archivos `.js` en la carpeta `ordenes/` de la carpeta compartida.
+#[tauri::command]
+fn custom_orders(state: State<'_, AppState>) -> Vec<CustomOrder> {
+    let root = library_root(&state.data_dir, &state.settings.lock().unwrap());
+    let mut out: Vec<CustomOrder> = std::fs::read_dir(root.join("ordenes"))
+        .map(|rd| {
+            rd.flatten()
+                .filter(|e| e.path().extension().and_then(|x| x.to_str()) == Some("js"))
+                .filter_map(|e| {
+                    Some(CustomOrder {
+                        archivo: e.file_name().to_string_lossy().into_owned(),
+                        codigo: std::fs::read_to_string(e.path()).ok()?,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    out.sort_by(|a, b| a.archivo.cmp(&b.archivo));
+    out
+}
+
 /* ---------- Ajustes y estado ---------- */
 
 #[tauri::command]
@@ -380,12 +450,15 @@ fn register_shortcut(app: &AppHandle, state: &AppState, atajo: &str) {
 #[serde(untagged)]
 enum Ref {
     Key { key: String },
+    // Va antes que `Text`: un objeto con `html` y `text` encaja también en `Text`.
+    Html { html: String, text: String },
     Text { text: String },
 }
 
 fn resolve(state: &AppState, r: &Ref, hoy: &str) -> Option<Content> {
     match r {
         Ref::Text { text } => Some(Content::Text(text.clone())),
+        Ref::Html { html, text } => Some(Content::Html { html: html.clone(), text: text.clone() }),
         Ref::Key { key } => match split_key(key) {
             ("h", id) => state.store.lock().unwrap().get(id.parse().ok()?),
             ("b", id) => state.library.lock().unwrap().content(id),
@@ -657,6 +730,9 @@ fn main() {
             category_update,
             category_delete,
             save_settings,
+            add_item,
+            export_file,
+            custom_orders,
             hide,
             quit,
             paste,

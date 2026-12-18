@@ -3,7 +3,7 @@
 Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunner.
 El plan completo está en [PLAN.md](PLAN.md).
 
-**Estado:** fase 3 (versión de Windows y biblioteca compartida). Para KDE Plasma con Wayland y Windows 11.
+**Estado:** fase 4 (órdenes, tablas, fechas y exportación). Para KDE Plasma con Wayland y Windows 11.
 
 ## Instalar en Windows
 
@@ -77,6 +77,44 @@ Al abrir se ven los fijados y el historial. Al buscar se busca en todo. Para bus
 
 **Personas:** Enter pega el nombre, igual que «@» en DOCText. Tab abre su ficha: Espacio marca campos (aparece su número de orden) y Enter los pega; Alt+Mayús+Enter rellena un formulario con ellos.
 
+## Órdenes (Ctrl+K)
+
+Ctrl+K abre la paleta de órdenes sobre el item activo o los marcados (unidos por líneas). Escribe para filtrar.
+
+| Grupo | Órdenes |
+|---|---|
+| Texto | MAYÚSCULAS, minúsculas, Tipo Título, Tipo oración, invertir mayúsculas, limpiar espacios, quitar formato, contar palabras y caracteres, codificar y decodificar URL |
+| Líneas | Unir en una, quitar repetidas, ordenar, enumerar, unir con tabulador (para pegar en varias celdas) |
+| Tabla | Convierte una tabla en Markdown, CSV o copiada de Excel a cualquiera de los otros formatos, o a tabla con formato para Word o el correo |
+| Fecha | Una orden por cada formato de los ajustes |
+| Exportar | Los marcados o lo que se ve (ámbito y búsqueda) a Markdown, CSV, JSON o texto, en la carpeta de descargas |
+
+**Qué se hace con el resultado:** lo eliges en los ajustes (pegarlo, sustituir el item, guardarlo como item nuevo o preguntar cada vez). En la paleta, Mayús+Enter pega, Ctrl+Enter sustituye y Alt+Enter guarda como nuevo, sea cual sea el ajuste. Lo que viene de DOCText nunca se sustituye: se guarda como nuevo.
+
+**Formatos de fecha** (uno por línea en los ajustes):
+
+| Ficha | Ejemplo | Ficha | Ejemplo |
+|---|---|---|---|
+| `YYYY` / `YY` | 2026 / 26 | `HH` / `H` | 09 / 9 |
+| `MMMM` / `MMM` | diciembre / dic | `hh` / `h` | hora de 1 a 12 |
+| `MM` / `M` | 12 / 12 | `mm` / `ss` | minutos / segundos |
+| `dddd` / `ddd` | viernes / vie | `[texto]` | se copia tal cual |
+| `DD` / `D` | 05 / 5 | | |
+
+Ejemplo: `dddd, D [de] MMMM [de] YYYY` → viernes, 18 de diciembre de 2026.
+
+**Órdenes propias:** archivos `.js` en la carpeta `ordenes` de la carpeta compartida (así están en casa y en el trabajo). Se ejecutan aisladas, sin acceso a archivos ni a internet, y como mucho 3 segundos.
+
+```js
+// ordenes/firma.js
+export default {
+  nombre: "Añadir firma",
+  run(texto, ctx) {          // ctx.items: textos de los marcados; ctx.hoy: AAAA-MM-DD
+    return texto + "\n--\nCFIE de Valladolid";
+  }
+};
+```
+
 ## Atajos
 
 | Atajo | Acción |
@@ -94,6 +132,7 @@ Al abrir se ven los fijados y el historial. Al buscar se busca en todo. Para bus
 | Alt+Mayús+Enter | Rellenar formulario: pega, pulsa Tab, pega… |
 | Ctrl+P | Fijar o soltar |
 | Ctrl+S | Guardar en una categoría de la biblioteca |
+| Ctrl+K | Órdenes: transformar, tablas, fechas y exportar |
 | Ctrl+E | Editar el texto (y el título, en la biblioteca); Ctrl+Enter guarda |
 | Ctrl+↑ / ↓ | Reordenar dentro de una categoría o entre los fijados |
 | Ctrl+Tab / Ctrl+Mayús+Tab | Cambiar de ámbito |
@@ -129,6 +168,10 @@ El historial no sale del equipo. Los ajustes se cambian desde el engranaje (Ctrl
 | `carpeta_biblioteca` | vacía | Carpeta compartida de la biblioteca |
 | `equipo` | nombre del equipo | Nombre de este equipo en la biblioteca |
 | `carpeta_doctext` | vacía | Carpeta `.doctext` o la bóveda que la contiene |
+| `destino_orden` | `pegar` | Qué hacer con el resultado de una orden |
+| `formatos_fecha` | 5 formatos | Formatos de las órdenes de fecha |
+| `csv_separador` | `;` | Separador al convertir tablas a CSV |
+| `atajo` | `Ctrl+Alt+V` | Atajo para abrir (solo Windows) |
 
 Si al pegar a veces no aparece nada, sube `focus_delay_ms`.
 

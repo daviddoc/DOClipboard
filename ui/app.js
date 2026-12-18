@@ -320,9 +320,9 @@ async function renderPreview() {
 }
 
 const HINTS = {
-  normal: [["Enter", "pegar"], ["Espacio", "marcar"], ["Ctrl S", "guardar"], ["Ctrl P", "fijar"], ["Tab", "vista previa"]],
+  normal: [["Enter", "pegar"], ["Espacio", "marcar"], ["Ctrl S", "guardar"], ["Ctrl K", "órdenes"], ["Tab", "vista previa"]],
   persona: [["Enter", "pegar nombre"], ["Tab", "ficha"], ["Espacio", "marcar"]],
-  marcados: [["Ctrl Enter", "líneas"], ["Alt Enter", "seguido"], ["Ctrl Mayús Enter", "párrafos"], ["Alt Mayús Enter", "formulario"]],
+  marcados: [["Ctrl Enter", "líneas"], ["Alt Enter", "seguido"], ["Alt Mayús Enter", "formulario"], ["Ctrl K", "órdenes"]],
   ficha: [["Espacio", "marcar campo"], ["Enter", "pegar"], ["Alt Mayús Enter", "formulario"], ["Esc", "volver"]],
   editor: [["Ctrl Enter", "guardar"], ["Esc", "cancelar"]],
 };
@@ -612,6 +612,7 @@ function paintMenu() {
 function closeMenu() {
   if ($menu.hidden) return false;
   $menu.hidden = true;
+  $menu.classList.remove("paleta");
   menuMode = null;
   $q.focus();
   return true;
@@ -635,6 +636,7 @@ function menuFor(it) {
     m.push({ label: "Guardar en categoría…", key: "Ctrl S", run: () => openPicker() });
     m.push({ label: "Editar", key: "Ctrl E", run: openEditor });
   }
+  m.push({ label: "Órdenes…", key: "Ctrl K", run: openPalette });
   if (picked.length) {
     m.push("-");
     m.push({ label: "Pegar marcados en líneas", key: "Ctrl Enter", run: () => paste("lineas") });
@@ -731,6 +733,191 @@ document.addEventListener("mousedown", (e) => {
   if (!$menu.hidden && !e.target.closest("#menu") && !e.target.closest("#ambito")) closeMenu();
 }, true);
 
+/* ---------- Órdenes (Ctrl+K) ---------- */
+
+const DESTINOS = { pegar: "pegar", sustituir: "sustituir", nuevo: "guardar como nuevo", preguntar: "preguntar" };
+let paletteItems = [];
+
+async function openPalette() {
+  closeMenu();
+  const it = activeItem();
+  const custom = ((await call("custom_orders")) || []).map((o) => ({
+    id: `propia:${o.archivo}`, grupo: "Propia", nombre: Ordenes.customName(o.archivo, o.codigo), codigo: o.codigo, custom: true,
+  }));
+  const exportar = ["md", "csv", "json", "txt"].map((f) => ({
+    id: `exportar:${f}`, grupo: "Exportar", exportar: f,
+    nombre: `Exportar ${picked.length ? `${picked.length} marcados` : `«${scopeName(effScope)}»`} a ${{ md: "Markdown", csv: "CSV", json: "JSON", txt: "texto" }[f]}`,
+  }));
+  paletteItems = [...Ordenes.builtins(settings || {}), ...custom, ...exportar];
+  menuMode = "palette";
+  const dest = settings?.destino_orden || "pegar";
+  const sobre = picked.length ? `${picked.length} marcados` : it ? (it.title || firstLine(it.text).line || "Imagen").slice(0, 40) : "sin item";
+  showMenu(Math.max(4, (innerWidth - 420) / 2), 50,
+    `<div class="picker-titulo">Órdenes sobre «${esc(sobre)}»<br><kbd>Enter</kbd> ${DESTINOS[dest]}` +
+    [["pegar", "Mayús", "pegar"], ["sustituir", "Ctrl", "sustituir"], ["nuevo", "Alt", "nuevo"]]
+      .filter(([d]) => d !== dest).map(([, k, a]) => `   <kbd>${k} Enter</kbd> ${a}`).join("") + `</div>` +
+    `<input id="palette-q" type="text" placeholder="Buscar orden" autocomplete="off" spellcheck="false"><div id="palette-lista"></div>`);
+  $menu.classList.add("paleta");
+  $("palette-q").addEventListener("input", paintPalette);
+  paintPalette();
+  $("palette-q").focus();
+}
+
+function paintPalette() {
+  const terms2 = fold($("palette-q").value.trim()).split(/\s+/).filter(Boolean);
+  const list = paletteItems
+    .map((o) => {
+      const hay = fold(`${o.nombre} ${o.grupo}`);
+      let total = 1;
+      for (const t of terms2) {
+        const sc = score(hay, t);
+        if (!sc) return { o, s: 0 };
+        total += sc;
+      }
+      return { o, s: total };
+    })
+    .filter((x) => x.s > 0);
+  if (terms2.length) list.sort((a, b) => b.s - a.s);
+  menuItems = list.map(({ o }) => ({ label: o.nombre, key: o.grupo, order: o }));
+  menuActive = 0;
+  $("palette-lista").innerHTML = menuItems.length ? buttons(menuItems) : `<div class="picker-titulo">Ninguna orden coincide.</div>`;
+  paintMenu();
+}
+
+function runPalette(n, override) {
+  const entry = menuItems[n];
+  closeMenu();
+  if (!entry) return;
+  const o = entry.order;
+  if (o.exportar) return exportItems(o.exportar);
+  applyOrder(o, override || settings?.destino_orden || "pegar");
+}
+
+/* Textos completos de los items sobre los que actúa la orden. */
+async function orderInput() {
+  const keys = picked.length ? [...picked] : activeItem() ? [activeItem().key] : [];
+  const items = keys.map((k) => all.find((i) => i.key === k)).filter((i) => i && i.kind !== "image");
+  const texts = [];
+  for (const it of items) {
+    if (it.src === "d") texts.push(it.cat === "snippets" ? it.text : it.insert);
+    else if (it.more) texts.push((await call("item_full", { key: it.key }))?.text ?? it.text);
+    else texts.push(it.text || "");
+  }
+  return { items, texts };
+}
+
+function runCustom(codigo, texto, ctx) {
+  return new Promise((resolve, reject) => {
+    const src = codigo.replace(/export\s+default/, "self.__orden =") +
+      `\nself.onmessage = async (e) => { try { const o = self.__orden; const f = typeof o === "function" ? o : o.run;` +
+      ` const r = await f(e.data.texto, e.data.ctx); self.postMessage({ ok: true, r }); } catch (err) { self.postMessage({ ok: false, e: String(err && err.message || err) }); } };`;
+    const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+    const w = new Worker(url);
+    const end = () => { clearTimeout(timer); w.terminate(); URL.revokeObjectURL(url); };
+    const timer = setTimeout(() => { end(); reject(new Error("La orden tardó más de 3 segundos.")); }, 3000);
+    w.onmessage = (e) => { end(); e.data.ok ? resolve(e.data.r) : reject(new Error(e.data.e)); };
+    w.onerror = (e) => { end(); reject(new Error(e.message || "Error en la orden")); };
+    w.postMessage({ texto, ctx });
+  });
+}
+
+async function applyOrder(o, dest) {
+  const input = o.sinItem ? { items: [], texts: [] } : await orderInput();
+  if (!o.sinItem && !input.texts.length) return flash("Las órdenes trabajan con texto: elige un item de texto.");
+  const texto = input.texts.join("\n");
+  const ctx = { items: input.texts, ahora: new Date(), ajustes: settings, hoy: today() };
+  let result;
+  try {
+    result = o.custom ? await runCustom(o.codigo, texto, { items: input.texts, hoy: today(), ahora: new Date().toISOString() }) : o.run(texto, ctx);
+  } catch (e) {
+    return flash(String(e.message || e));
+  }
+  if (result == null || result === "") return flash("La orden no ha devuelto nada.");
+  if (result.info) return flash(result.info);
+  const out = typeof result === "object" ? { text: String(result.text ?? ""), html: result.html } : { text: String(result) };
+  if (dest === "preguntar") return askDestination(out, input, o.sinItem);
+  deliver(out, dest, input, o.sinItem);
+}
+
+function askDestination(out, input, sinItem) {
+  const opts = [{ label: "Pegar", key: "P", run: () => deliver(out, "pegar", input, sinItem) }];
+  if (!sinItem && input.items.length === 1 && input.items[0].src !== "d" && !out.html) {
+    opts.push({ label: "Sustituir el item", key: "S", run: () => deliver(out, "sustituir", input, sinItem) });
+  }
+  opts.push({ label: "Guardar como item nuevo", key: "N", run: () => deliver(out, "nuevo", input, sinItem) });
+  menuMode = "destino";
+  menuItems = opts;
+  menuActive = 0;
+  const preview = out.text.length > 80 ? `${out.text.slice(0, 80)}…` : out.text;
+  showMenu(Math.max(4, (innerWidth - 300) / 2), 60, `<div class="picker-titulo">${esc(preview)}</div>${buttons(opts)}`);
+  paintMenu();
+}
+
+async function deliver(out, dest, input, sinItem) {
+  if (dest === "sustituir") {
+    const it = input.items[0];
+    if (!sinItem && input.items.length === 1 && it.src !== "d" && !out.html) {
+      if (await run("edit", { key: it.key, texto: out.text, titulo: it.src === "b" ? it.title ?? null : null })) flash("Sustituido.");
+      return;
+    }
+    if (sinItem) dest = "pegar";
+    else {
+      flash(it?.src === "d" ? "Lo de DOCText no se cambia aquí: guardado como item nuevo." : "Con varios items, el resultado se guarda como item nuevo.");
+      dest = "nuevo";
+    }
+  }
+  if (dest === "nuevo") {
+    if (await run("add_item", { texto: out.text, html: out.html ?? null })) {
+      if (!flashMsg) flash("Guardado como item nuevo.");
+    }
+    return;
+  }
+  paste("uno", [out.html ? { html: out.html, text: out.text } : { text: out.text }]);
+}
+
+/* ---------- Exportar ---------- */
+
+async function exportItems(fmt) {
+  const items = picked.length ? picked.map((k) => all.find((i) => i.key === k)).filter(Boolean) : view.map((v) => v.it);
+  const rows = [];
+  for (const it of items) {
+    if (it.kind === "image") continue;
+    let texto = it.src === "d" ? (it.cat === "snippets" ? it.text : it.insert) : it.text || "";
+    if (it.more) texto = (await call("item_full", { key: it.key }))?.text ?? texto;
+    const grupo = it.src === "h" ? "Historial" : it.catName || "Sin categoría";
+    rows.push({ grupo, titulo: it.title || "", texto, tipo: it.kind, fijado: Boolean(it.pinned) });
+  }
+  if (!rows.length) return flash("No hay texto que exportar.");
+  const omitidas = items.length - rows.length;
+  let contenido;
+  if (fmt === "json") contenido = JSON.stringify(rows, null, 2);
+  else if (fmt === "csv") contenido = Ordenes.toCsv([["categoria", "titulo", "texto", "tipo", "fijado"], ...rows.map((r) => [r.grupo, r.titulo, r.texto, r.tipo, r.fijado ? "sí" : ""])], settings?.csv_separador || ";");
+  else if (fmt === "txt") contenido = rows.map((r) => r.texto).join("\n\n");
+  else {
+    const out = [];
+    let grupo = null;
+    for (const r of rows) {
+      if (r.grupo !== grupo) { grupo = r.grupo; out.push(`${out.length ? "\n" : ""}# ${grupo}\n`); }
+      if (r.titulo) out.push(`## ${r.titulo}\n\n${r.texto}\n`);
+      else if (!r.texto.includes("\n")) out.push(`- ${r.texto}`);
+      else out.push(`---\n\n${r.texto}\n`);
+    }
+    contenido = out.join("\n") + "\n";
+  }
+  const nombre = `DOClipboard ${picked.length ? "marcados" : scopeName(effScope)} ${today()}.${fmt}`;
+  try {
+    const ruta = await call("export_file", { nombre, contenido });
+    flash(`Exportado${omitidas ? ` (sin ${omitidas} imágenes)` : ""}: ${ruta}`);
+  } catch (e) {
+    flash(String(e));
+  }
+}
+
+function paintDatePreview() {
+  const fmts = $form.elements.formatos_fecha.value.split("\n").map((f) => f.trim()).filter(Boolean);
+  $("fechas-vista").innerHTML = fmts.map((f) => `<li><code>${esc(f)}</code><span>${esc(Ordenes.formatDate(f))}</span></li>`).join("");
+}
+
 /* ---------- Ajustes ---------- */
 
 function applyTheme() {
@@ -745,6 +932,10 @@ function fillSettings() {
   if (!settings) return;
   for (const k of TEXT_FIELDS) $form.elements[k].value = settings[k] ?? "";
   $form.elements.sin_formato_por_defecto.checked = Boolean(settings.sin_formato_por_defecto);
+  $form.elements.destino_orden.value = settings.destino_orden || "pegar";
+  $form.elements.csv_separador.value = settings.csv_separador || ";";
+  $form.elements.formatos_fecha.value = (settings.formatos_fecha || []).join("\n");
+  paintDatePreview();
   for (const r of $form.querySelectorAll('input[name="tema"]')) r.checked = r.value === settings.tema;
   $("carpeta-actual").textContent = lib.carpeta || "";
   $("estado-doctext").textContent = doc.estado || "";
@@ -832,6 +1023,9 @@ async function saveSettings(e) {
     equipo: f.equipo.value,
     carpeta_doctext: f.carpeta_doctext.value,
     atajo: f.atajo.value,
+    destino_orden: f.destino_orden.value,
+    csv_separador: f.csv_separador.value,
+    formatos_fecha: f.formatos_fecha.value.split("\n"),
   };
   try {
     settings = (await call("save_settings", { settings: next })) || next;
@@ -844,6 +1038,7 @@ async function saveSettings(e) {
 }
 
 $form.addEventListener("change", saveSettings);
+$form.elements.formatos_fecha.addEventListener("input", paintDatePreview);
 $form.addEventListener("submit", (e) => e.preventDefault());
 $gear.addEventListener("mousedown", (e) => e.preventDefault());
 $gear.addEventListener("click", () => ($ajustes.hidden ? openSettings() : closeSettings()));
@@ -857,12 +1052,18 @@ document.addEventListener("keydown", (e) => {
   // Menús abiertos.
   if (!$menu.hidden) {
     const nav = k === "ArrowDown" || k === "ArrowUp" || k === "Enter" || k === "Escape" || k === "Tab";
-    if (menuMode === "picker" && !nav) return; // se escribe en el buscador de categorías
+    if ((menuMode === "picker" || menuMode === "palette") && !nav) return; // se escribe en el buscador
     e.preventDefault();
     if (k === "Escape" || k === "ContextMenu" || (shift && k === "F10")) { closeMenu(); return; }
     if (!menuItems.length) return;
+    if (menuMode === "destino" && /^[psn]$/i.test(k)) {
+      const n = menuItems.findIndex((m) => m.key.toLowerCase() === k.toLowerCase());
+      if (n >= 0) runMenu(n);
+      return;
+    }
     if (k === "ArrowDown" || (k === "Tab" && !shift)) { menuActive = (menuActive + 1) % menuItems.length; paintMenu(); }
     else if (k === "ArrowUp" || (k === "Tab" && shift)) { menuActive = (menuActive - 1 + menuItems.length) % menuItems.length; paintMenu(); }
+    else if (k === "Enter" && menuMode === "palette") runPalette(menuActive, ctrl ? "sustituir" : alt ? "nuevo" : shift ? "pegar" : null);
     else if (k === "Enter" || (k === " " && menuMode !== "picker")) runMenu(menuActive);
     return;
   }
@@ -936,6 +1137,9 @@ document.addEventListener("keydown", (e) => {
   } else if (ctrl && e.code === "KeyS") {
     e.preventDefault();
     openPicker();
+  } else if (ctrl && e.code === "KeyK") {
+    e.preventDefault();
+    openPalette();
   } else if (ctrl && e.code === "KeyE") {
     e.preventDefault();
     openEditor();

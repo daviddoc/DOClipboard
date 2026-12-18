@@ -499,3 +499,44 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 .cats button:focus-visible { outline: 2px solid var(--seleccion); }
 
 .version { margin: 18px 0 0; color: var(--secundario); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* ---------- Fase 4: paleta de órdenes y ajustes ---------- */
+
+#menu.paleta { width: min(460px, calc(100vw - 16px)); }
+#menu.paleta #palette-q { display: block; width: calc(100% - 16px); margin: 0 8px 4px; }
+#menu.paleta button kbd { font-size: 11px; }
+#menu .picker-titulo { white-space: pre-wrap; overflow-wrap: anywhere; }
+#menu .picker-titulo kbd { color: var(--texto); }
+
+.campo select,
+.campo textarea {
+  padding: 4px 6px;
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+}
+
+.campo.ruta textarea { width: 100%; resize: vertical; line-height: 1.45; }
+.campo select:focus-visible,
+.campo textarea:focus-visible { outline: 2px solid var(--seleccion); outline-offset: -1px; }
+
+.fechas-vista {
+  display: grid;
+  gap: 2px;
+  margin: -6px 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.fechas-vista li { display: flex; justify-content: space-between; gap: 16px; }
+.fechas-vista code { color: var(--secundario); }
+
+.campo-nota { margin: 0 0 12px; color: var(--secundario); font-size: 12px; }
+
+code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.92em;
+}

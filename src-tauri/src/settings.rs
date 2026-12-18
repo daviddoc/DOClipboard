@@ -24,6 +24,19 @@ pub struct Settings {
     pub carpeta_doctext: String,
     /// Atajo global para abrir DOClipboard (solo Windows; en KDE se configura en el sistema).
     pub atajo: String,
+    /// Qué hacer con el resultado de una orden: "pegar", "sustituir", "nuevo" o "preguntar".
+    pub destino_orden: String,
+    /// Formatos de fecha y hora; cada uno es una orden «Insertar fecha».
+    pub formatos_fecha: Vec<String>,
+    /// Separador al convertir tablas a CSV: "," ";" o "\t".
+    pub csv_separador: String,
+}
+
+fn default_date_formats() -> Vec<String> {
+    ["DD/MM/YYYY", "dddd, D [de] MMMM [de] YYYY", "YYYY-MM-DD", "HH:mm", "DD/MM/YYYY HH:mm"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect()
 }
 
 fn default_device() -> String {
@@ -47,6 +60,9 @@ impl Default for Settings {
             equipo: default_device(),
             carpeta_doctext: String::new(),
             atajo: "Ctrl+Alt+V".into(),
+            destino_orden: "pegar".into(),
+            formatos_fecha: default_date_formats(),
+            csv_separador: ";".into(),
         }
     }
 }
@@ -84,6 +100,16 @@ impl Settings {
         self.atajo = self.atajo.trim().to_string();
         if self.atajo.is_empty() {
             self.atajo = "Ctrl+Alt+V".into();
+        }
+        if !["pegar", "sustituir", "nuevo", "preguntar"].contains(&self.destino_orden.as_str()) {
+            self.destino_orden = "pegar".into();
+        }
+        self.formatos_fecha = self.formatos_fecha.iter().map(|f| f.trim().to_string()).filter(|f| !f.is_empty()).collect();
+        if self.formatos_fecha.is_empty() {
+            self.formatos_fecha = default_date_formats();
+        }
+        if ![",", ";", "\t"].contains(&self.csv_separador.as_str()) {
+            self.csv_separador = ";".into();
         }
         self
     }

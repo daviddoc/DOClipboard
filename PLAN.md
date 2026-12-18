@@ -4,7 +4,7 @@ Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunne
 Una biblioteca de items compartida entre casa y trabajo mediante OneDrive educa,
 e historial local en cada equipo.
 
-Estado: **fase 3** en prueba: versión de Windows compilada; falta probarla en el equipo del trabajo y comprobar la sincronización.
+Estado: **fase 4** terminada. Pendiente: probar la fase 3 (Windows y sincronización) en el equipo del trabajo.
 
 ---
 
@@ -308,11 +308,15 @@ Se juntan porque la biblioteca compartida solo es útil cuando también funciona
 - [ ] Prueba real: Kubuntu con Insync y Windows con el cliente oficial.
 - [x] Espacio marca items cuando no se está escribiendo una búsqueda.
 
-### Fase 4 — Órdenes y exportación
+### Fase 4 — Órdenes y exportación ✔
 
-- [ ] Paleta de órdenes y órdenes de serie (incluida «Unir con tabulador»).
-- [ ] Órdenes propias en `ordenes/*.js`, ejecutadas en *worker* aislado.
-- [ ] Exportar a Markdown, JSON, CSV y TXT.
+- [x] Paleta de órdenes (Ctrl+K) con búsqueda; actúa sobre el item activo o los marcados.
+- [x] Órdenes de serie de texto y líneas (incluida «Unir con tabulador»).
+- [x] Conversión de tablas entre Markdown, CSV, Excel (tabuladores) y tabla con formato (HTML).
+- [x] Fechas con formatos propios, cada uno una orden.
+- [x] Destino del resultado configurable (pegar, sustituir, nuevo, preguntar) y elegible con modificadores.
+- [x] Órdenes propias en `ordenes/*.js`, ejecutadas en *worker* aislado con límite de 3 s.
+- [x] Exportar a Markdown, CSV, JSON y TXT en la carpeta de descargas.
 
 ### Fase 5 — Traducción
 

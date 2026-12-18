@@ -56,6 +56,33 @@
           </label>
           <p id="guardado" aria-live="polite"></p>
 
+          <h2>Órdenes (Ctrl K)</h2>
+          <label class="campo">
+            <span>Con el resultado</span>
+            <select name="destino_orden">
+              <option value="pegar">Pegarlo</option>
+              <option value="sustituir">Sustituir el item</option>
+              <option value="nuevo">Guardarlo como item nuevo</option>
+              <option value="preguntar">Preguntar cada vez</option>
+            </select>
+            <small>En la paleta: Mayús+Enter pega, Ctrl+Enter sustituye y Alt+Enter guarda como nuevo.</small>
+          </label>
+          <label class="campo">
+            <span>Separador CSV</span>
+            <select name="csv_separador">
+              <option value=";">Punto y coma (Excel en español)</option>
+              <option value=",">Coma</option>
+              <option value="&#9;">Tabulador</option>
+            </select>
+          </label>
+          <label class="campo ruta">
+            <span>Formatos de fecha y hora</span>
+            <textarea name="formatos_fecha" rows="5" spellcheck="false"></textarea>
+            <small>Uno por línea; cada uno es una orden. YYYY año, MM mes, MMMM nombre del mes, DD día, dddd día de la semana, HH:mm hora; el texto entre [corchetes] se copia tal cual.</small>
+          </label>
+          <ul id="fechas-vista" class="fechas-vista"></ul>
+          <p class="campo-nota">Órdenes propias: archivos <code>.js</code> en la carpeta <code>ordenes</code> de la carpeta compartida.</p>
+
           <h2>Biblioteca</h2>
           <label class="campo ruta">
             <span>Carpeta compartida</span>
@@ -93,6 +120,7 @@
             <dt>Alt Mayús Enter</dt><dd>Rellenar formulario</dd>
             <dt>Ctrl P</dt><dd>Fijar o soltar</dd>
             <dt>Ctrl S</dt><dd>Guardar en una categoría</dd>
+            <dt>Ctrl K</dt><dd>Órdenes: transformar, tablas, fechas, exportar</dd>
             <dt>Ctrl E</dt><dd>Editar</dd>
             <dt>Ctrl ↑ ↓</dt><dd>Reordenar (en una categoría o en los fijados)</dd>
             <dt>Ctrl Tab</dt><dd>Cambiar de ámbito</dd>
@@ -113,6 +141,7 @@
     </footer>
   </div>
   <div id="menu" role="menu" hidden></div>
+  <script src="ordenes.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
