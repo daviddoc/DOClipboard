@@ -288,7 +288,7 @@ async function renderPreview() {
   if (ficha && ficha.key === it.key) return renderFicha(it);
 
   const info = [];
-  if (it.src === "d") info.push(DOC_CATS[it.cat].name, "de DOCText");
+  if (it.src === "d") info.push(DOC_CATS[it.cat].name, "solo lectura (se cambia en DOCText)");
   else if (it.src === "b") info.push(it.catName || "Biblioteca, sin categoría");
   if (it.kind === "image") info.push(it.width ? `${it.width}×${it.height}` : "imagen", size(it.size));
   else if (it.src !== "d") {
@@ -1041,6 +1041,7 @@ window.addEventListener("focus", () => { if ($ajustes.hidden && !editing) $q.foc
     doc = ini.doctext;
     status = ini.status;
     settings = ini.settings;
+    $("version").textContent = `DOClipboard ${ini.version}`;
   }
   applyTheme();
   rebuild();

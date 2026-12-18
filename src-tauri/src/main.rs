@@ -99,6 +99,7 @@ struct Initial {
     doctext: DocSnapshot,
     status: Status,
     settings: Settings,
+    version: &'static str,
 }
 
 #[tauri::command]
@@ -109,6 +110,7 @@ fn initial(state: State<'_, AppState>) -> Initial {
         doctext: state.doctext.lock().unwrap().snapshot.clone(),
         status: state.status.lock().unwrap().clone(),
         settings: state.settings.lock().unwrap().clone(),
+        version: env!("CARGO_PKG_VERSION"),
     }
 }
 
