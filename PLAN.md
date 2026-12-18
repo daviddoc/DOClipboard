@@ -239,7 +239,9 @@ Notas: KDE muestra una notificación al iniciar la sesión del portal (se desact
 - [x] Miniaturas de imágenes e imagen completa en la vista previa.
 - [x] Vista compacta y vista previa (Tab).
 - [x] Ajustes en `ajustes.json` y salir con Ctrl+Q o `--quit`.
-- [ ] Probar en Kubuntu.
+- [x] Menú contextual (botón derecho, tecla Menú o Mayús+F10).
+- [x] Panel de ajustes con engranaje (Ctrl+,): límite, tema y esperas; lista de atajos.
+- [ ] Comprobar en Kubuntu que el pegado conserva el formato.
 
 ### Fase 2 — Organización
 

@@ -11,6 +11,11 @@ const $preview = document.getElementById("preview");
 const $count = document.getElementById("count");
 const $state = document.getElementById("state");
 const $hint = document.getElementById("hint");
+const $ajustes = document.getElementById("ajustes");
+const $form = document.getElementById("form-ajustes");
+const $gear = document.getElementById("engranaje");
+const $menu = document.getElementById("menu");
+const $guardado = document.getElementById("guardado");
 
 let items = [];        // historial, el usado más recientemente primero
 let view = [];         // lo que se muestra: { it, s }
@@ -22,6 +27,9 @@ let status = { capture_error: null, layer_shell: false, portal: "pendiente" };
 let openMs = null;
 let lastError = null;
 const fullCache = new Map(); // id → { text, image }
+let settings = null;
+let menuItems = [];    // acciones del menú abierto
+let menuActive = 0;
 
 /* ---------- Búsqueda difusa ---------- */
 
@@ -191,6 +199,11 @@ const HINTS_MARCADOS = [
 ];
 
 function renderFooter() {
+  if (!$ajustes.hidden) {
+    $state.innerHTML = "";
+    $hint.innerHTML = "<kbd>Esc</kbd> volver al historial";
+    return;
+  }
   const parts = [];
   if (lastError) parts.push(`<span class="mal">${esc(String(lastError))}</span>`);
   if (status.capture_error) parts.push(`<span class="mal">Captura: ${esc(status.capture_error)}</span>`);
@@ -296,11 +309,183 @@ async function paste(mode) {
   }
 }
 
+/* ---------- Ajustes ---------- */
+
+function applyTheme() {
+  const tema = settings?.tema || "sistema";
+  if (tema === "sistema") delete document.documentElement.dataset.tema;
+  else document.documentElement.dataset.tema = tema;
+}
+
+function fillSettings() {
+  if (!settings) return;
+  for (const k of ["max_items", "focus_delay_ms", "step_delay_ms"]) $form.elements[k].value = settings[k];
+  for (const r of $form.querySelectorAll('input[name="tema"]')) r.checked = r.value === settings.tema;
+}
+
+function openSettings() {
+  closeMenu();
+  $ajustes.hidden = false;
+  $list.hidden = true;
+  $preview.dataset.estaba = $preview.hidden ? "" : "1";
+  $preview.hidden = true;
+  $gear.setAttribute("aria-pressed", "true");
+  $guardado.textContent = "";
+  fillSettings();
+  $form.elements.max_items.focus();
+  renderFooter();
+}
+
+function closeSettings() {
+  $ajustes.hidden = true;
+  $list.hidden = false;
+  $preview.hidden = !$preview.dataset.estaba;
+  $gear.setAttribute("aria-pressed", "false");
+  $q.focus();
+  render();
+}
+
+async function saveSettings() {
+  const f = $form.elements;
+  const next = {
+    ...settings,
+    max_items: Number(f.max_items.value) || settings.max_items,
+    focus_delay_ms: Number(f.focus_delay_ms.value),
+    step_delay_ms: Number(f.step_delay_ms.value),
+    tema: $form.querySelector('input[name="tema"]:checked')?.value || "sistema",
+  };
+  try {
+    settings = (await call("save_settings", { settings: next })) || next;
+    applyTheme();
+    fillSettings(); // muestra los valores corregidos si estaban fuera de rango
+    $guardado.textContent = "Guardado.";
+  } catch (e) {
+    $guardado.textContent = `No se pudo guardar: ${e}`;
+  }
+}
+
+$form.addEventListener("change", saveSettings);
+$form.addEventListener("submit", (e) => e.preventDefault());
+$gear.addEventListener("mousedown", (e) => e.preventDefault());
+$gear.addEventListener("click", () => ($ajustes.hidden ? openSettings() : closeSettings()));
+
+/* ---------- Menú contextual ---------- */
+
+function menuFor(it) {
+  const marked = picked.includes(it.id);
+  const m = [
+    { label: "Pegar", key: "Enter", run: () => paste("uno") },
+  ];
+  if (it.kind !== "image") m.push({ label: "Pegar sin formato", key: "Mayús Enter", run: () => paste("plano") });
+  m.push("-");
+  m.push({ label: marked ? "Desmarcar" : "Marcar", key: "Ctrl Espacio", run: toggleMark });
+  m.push({ label: it.pinned ? "Soltar" : "Fijar", key: "Ctrl P", run: togglePin });
+  if (picked.length) {
+    m.push("-");
+    m.push({ label: "Pegar marcados en líneas", key: "Ctrl Enter", run: () => paste("lineas") });
+    m.push({ label: "Pegar marcados seguidos", key: "Alt Enter", run: () => paste("seguido") });
+    m.push({ label: "Pegar marcados en párrafos", key: "Ctrl Mayús Enter", run: () => paste("parrafos") });
+    m.push({ label: "Rellenar formulario", key: "Alt Mayús Enter", run: () => paste("form") });
+    m.push({ label: "Desmarcar todos", key: "Esc", run: () => { picked = []; anchor = null; render(); } });
+  }
+  m.push("-");
+  m.push({ label: "Borrar", key: "Supr", run: deleteActive, danger: true });
+  return m;
+}
+
+function openMenu(x, y) {
+  const it = activeItem();
+  if (!it) return;
+  const entries = menuFor(it);
+  menuItems = entries.filter((e) => e !== "-");
+  menuActive = 0;
+  let n = 0;
+  $menu.innerHTML = entries.map((e) => e === "-" ? "<hr>" :
+    `<button type="button" role="menuitem" data-n="${n++}" class="${e.danger ? "peligro" : ""}">` +
+    `<span>${esc(e.label)}</span><kbd>${e.key}</kbd></button>`).join("");
+  $menu.hidden = false;
+  // Que no se salga de la ventana.
+  const r = $menu.getBoundingClientRect();
+  $menu.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 4))}px`;
+  $menu.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 4))}px`;
+  paintMenu();
+}
+
+function paintMenu() {
+  $menu.querySelectorAll("button").forEach((b) => b.classList.toggle("activo", Number(b.dataset.n) === menuActive));
+}
+
+function closeMenu() {
+  if ($menu.hidden) return false;
+  $menu.hidden = true;
+  return true;
+}
+
+function runMenu(n) {
+  const item = menuItems[n];
+  closeMenu();
+  if (item) item.run();
+}
+
+$menu.addEventListener("mousedown", (e) => e.preventDefault());
+$menu.addEventListener("mousemove", (e) => {
+  const b = e.target.closest("button");
+  if (b && Number(b.dataset.n) !== menuActive) { menuActive = Number(b.dataset.n); paintMenu(); }
+});
+$menu.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) runMenu(Number(b.dataset.n));
+});
+
+document.addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  const li = e.target.closest("#list li[data-i]");
+  if (!li) return;
+  active = Number(li.dataset.i);
+  render();
+  openMenu(e.clientX, e.clientY);
+});
+
+document.addEventListener("mousedown", (e) => {
+  if (!$menu.hidden && !e.target.closest("#menu")) closeMenu();
+}, true);
+
 /* ---------- Teclado ---------- */
 
 document.addEventListener("keydown", (e) => {
   const k = e.key;
   const ctrl = e.ctrlKey, alt = e.altKey, shift = e.shiftKey;
+
+  if (!$menu.hidden) {
+    e.preventDefault();
+    if (k === "ArrowDown") { menuActive = (menuActive + 1) % menuItems.length; paintMenu(); }
+    else if (k === "ArrowUp") { menuActive = (menuActive - 1 + menuItems.length) % menuItems.length; paintMenu(); }
+    else if (k === "Enter" || k === " ") runMenu(menuActive);
+    else if (k === "Escape" || k === "ContextMenu" || (shift && k === "F10")) closeMenu();
+    return;
+  }
+
+  if (ctrl && k === ",") {
+    e.preventDefault();
+    $ajustes.hidden ? openSettings() : closeSettings();
+    return;
+  }
+
+  if (!$ajustes.hidden) {
+    if (k === "Escape") { e.preventDefault(); closeSettings(); }
+    else if (ctrl && e.code === "KeyQ") { e.preventDefault(); call("quit"); }
+    return; // el resto de teclas son para los campos de ajustes
+  }
+
+  if (k === "ContextMenu" || (shift && k === "F10")) {
+    e.preventDefault();
+    const li = $list.children[active];
+    if (li && li.dataset.i !== undefined) {
+      const r = li.getBoundingClientRect();
+      openMenu(r.left + 40, r.bottom);
+    }
+    return;
+  }
 
   if (k === "ArrowDown" || k === "ArrowUp") {
     if (ctrl) return; // reordenar: fase 2
@@ -372,6 +557,8 @@ listen("clip", upsert);
 listen("removed", removeIds);
 listen("status", (s) => { status = s; renderFooter(); });
 listen("shown", (t) => {
+  closeMenu();
+  if (!$ajustes.hidden) closeSettings();
   $q.focus();
   $q.select();
   requestAnimationFrame(() => {
@@ -380,11 +567,13 @@ listen("shown", (t) => {
   });
 });
 
-window.addEventListener("focus", () => $q.focus());
+window.addEventListener("focus", () => { if ($ajustes.hidden) $q.focus(); });
 
 (async () => {
   items = (await call("history_list")) || [];
   status = (await call("status")) || status;
+  settings = await call("get_settings");
+  applyTheme();
   filter();
   render();
   $q.focus();

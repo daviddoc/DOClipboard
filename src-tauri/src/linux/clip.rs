@@ -82,7 +82,7 @@ impl State {
                     return;
                 }
                 match html.and_then(|h| h.join().ok().flatten()) {
-                    Some(h) => Content::Html { html: String::from_utf8_lossy(&h).into_owned(), text },
+                    Some(h) => Content::Html { html: decode_html(&h), text },
                     None => Content::Text(text),
                 }
             } else {
@@ -98,6 +98,23 @@ impl State {
         offer.receive(mime.to_string(), writer.as_fd());
         // `writer` se cierra aquí: si no, la lectura nunca terminaría.
         Some(reader)
+    }
+}
+
+/// Firefox entrega a veces el HTML en UTF-16 con marca de orden de bytes.
+fn decode_html(bytes: &[u8]) -> String {
+    let utf16 = |le: bool| {
+        let units: Vec<u16> = bytes[2..]
+            .chunks_exact(2)
+            .map(|c| if le { u16::from_le_bytes([c[0], c[1]]) } else { u16::from_be_bytes([c[0], c[1]]) })
+            .collect();
+        String::from_utf16_lossy(&units)
+    };
+    match bytes {
+        [0xFF, 0xFE, ..] => utf16(true),
+        [0xFE, 0xFF, ..] => utf16(false),
+        [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
+        _ => String::from_utf8_lossy(bytes).into_owned(),
     }
 }
 
@@ -275,4 +292,17 @@ pub fn set_clipboard(content: &Content) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     rx.recv_timeout(Duration::from_secs(2))
         .map_err(|_| "El compositor no respondió al poner el portapapeles".to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn html_en_utf16() {
+        let mut b = vec![0xFF, 0xFE];
+        for u in "<b>á</b>".encode_utf16() {
+            b.extend(u.to_le_bytes());
+        }
+        assert_eq!(super::decode_html(&b), "<b>á</b>");
+        assert_eq!(super::decode_html("<i>x</i>".as_bytes()), "<i>x</i>");
+    }
 }

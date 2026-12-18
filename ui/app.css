@@ -13,8 +13,20 @@
   color-scheme: dark;
 }
 
+:root[data-tema="claro"] {
+    --fondo: #fcfcfc;
+    --superficie: #e8f4fb;
+    --linea: #d1d5d9;
+    --texto: #232629;
+    --secundario: #6a737d;
+    --sobre-seleccion: #ffffff;
+    --marca: #1a6a9a;
+    --error: #c0392b;
+    color-scheme: light;
+  }
+
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-tema="oscuro"]) {
     --fondo: #fcfcfc;
     --superficie: #e8f4fb;
     --linea: #d1d5d9;
@@ -209,3 +221,119 @@ kbd {
   font: inherit;
   color: var(--texto);
 }
+
+/* ---------- Engranaje y ajustes ---------- */
+
+#engranaje {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--secundario);
+  cursor: default;
+}
+
+#engranaje svg { width: 15px; height: 15px; fill: currentColor; }
+#engranaje:hover, #engranaje[aria-pressed="true"] { color: var(--texto); background: var(--superficie); }
+#engranaje:focus-visible { outline: 2px solid var(--seleccion); }
+
+#ajustes {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 18px 16px;
+  user-select: text;
+}
+
+#ajustes h2 {
+  margin: 14px 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--secundario);
+}
+
+.campo {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.campo small {
+  grid-column: 1 / -1;
+  color: var(--secundario);
+  font-size: 12px;
+}
+
+fieldset.campo legend { float: left; padding: 0; }
+.opciones { display: flex; gap: 14px; justify-content: flex-end; }
+.opciones label { display: flex; align-items: center; gap: 5px; }
+
+.campo input[type="number"] {
+  width: 88px;
+  padding: 4px 6px;
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.campo input:focus-visible { outline: 2px solid var(--seleccion); outline-offset: -1px; }
+input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
+.unidad { color: var(--secundario); }
+
+#guardado { min-height: 1.4em; margin: 0; color: var(--secundario); font-size: 12px; }
+
+.atajos {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3px 18px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.atajos dt { color: var(--texto); font-weight: 600; }
+.atajos dd { margin: 0; color: var(--secundario); }
+
+/* ---------- Menú contextual ---------- */
+
+#menu {
+  position: fixed;
+  z-index: 10;
+  min-width: 220px;
+  padding: 4px 0;
+  border: 1px solid var(--linea);
+  border-radius: 4px;
+  background: var(--fondo);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+}
+
+#menu button {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 5px 12px;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+#menu button.activo { background: var(--seleccion); color: var(--sobre-seleccion); }
+#menu button.activo kbd { color: inherit; }
+#menu button kbd { color: var(--secundario); font-size: 12px; }
+#menu button.peligro:not(.activo) { color: var(--error); }
+#menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--linea); }

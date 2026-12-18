@@ -1,4 +1,4 @@
-//! Ajustes del equipo (fase 1: solo en un archivo JSON, sin pantalla de ajustes).
+//! Ajustes del equipo, en `ajustes.json`. Se editan desde la rueda de configuración.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -12,11 +12,13 @@ pub struct Settings {
     pub focus_delay_ms: u64,
     /// Pausa entre pasos al rellenar un formulario.
     pub step_delay_ms: u64,
+    /// "sistema", "oscuro" o "claro".
+    pub tema: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { max_items: 500, focus_delay_ms: 160, step_delay_ms: 90 }
+        Self { max_items: 500, focus_delay_ms: 160, step_delay_ms: 90, tema: "sistema".into() }
     }
 }
 
@@ -25,7 +27,7 @@ impl Settings {
     /// sea fácil de editar.
     pub fn load(path: &Path) -> Self {
         match std::fs::read_to_string(path) {
-            Ok(s) => serde_json::from_str(&s).unwrap_or_default(),
+            Ok(s) => serde_json::from_str::<Self>(&s).unwrap_or_default().sanitize(),
             Err(_) => {
                 let s = Self::default();
                 if let Some(dir) = path.parent() {
@@ -37,5 +39,23 @@ impl Settings {
                 s
             }
         }
+    }
+
+    /// Corrige valores fuera de rango.
+    pub fn sanitize(mut self) -> Self {
+        self.max_items = self.max_items.clamp(10, 100_000);
+        self.focus_delay_ms = self.focus_delay_ms.clamp(0, 2000);
+        self.step_delay_ms = self.step_delay_ms.clamp(0, 2000);
+        if !["sistema", "oscuro", "claro"].contains(&self.tema.as_str()) {
+            self.tema = "sistema".into();
+        }
+        self
+    }
+
+    pub fn save(&self, path: &Path) -> Result<(), String> {
+        let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
+        let tmp = path.with_extension("json.tmp");
+        std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+        std::fs::rename(&tmp, path).map_err(|e| e.to_string())
     }
 }

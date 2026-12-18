@@ -56,7 +56,9 @@ Cada vez que arranca, KDE avisa con la notificación «Sesión de control remoto
 | Alt+Mayús+Enter | Rellenar formulario: pega, pulsa Tab, pega… |
 | Ctrl+P | Fijar o soltar (los fijados van arriba y no se borran) |
 | Supr | Borrar el item (Mayús+Supr si estás escribiendo en mitad de la búsqueda) |
+| Menú o Mayús+F10 | Menú del item (también con el botón derecho) |
 | Tab | Mostrar u ocultar la vista previa |
+| Ctrl+, | Ajustes (también con el engranaje) |
 | Ctrl+R | Volver a pedir el permiso de pegado |
 | Ctrl+Q | Salir |
 | Esc | Desmarcar, borrar la búsqueda o cerrar |
@@ -70,13 +72,14 @@ También se puede cerrar desde una terminal con `DOClipboard-linux --quit`.
 | Historial | `~/.local/share/es.doc.doclipboard/historial.sqlite` |
 | Ajustes | `~/.config/es.doc.doclipboard/ajustes.json` |
 
-El historial no sale del equipo. Ajustes disponibles (se aplican al reiniciar la app):
+El historial no sale del equipo. Los ajustes se cambian desde el engranaje (Ctrl+,) y se aplican al momento:
 
 | Ajuste | Por defecto | Para qué |
 |---|---|---|
 | `max_items` | 500 | Items no fijados que se conservan |
 | `focus_delay_ms` | 160 | Espera antes de pegar, para que el foco vuelva a la app de destino |
 | `step_delay_ms` | 90 | Pausa entre pasos al rellenar un formulario |
+| `tema` | `sistema` | `sistema`, `oscuro` o `claro` |
 
 Si al pegar a veces no aparece nada, sube `focus_delay_ms`.
 

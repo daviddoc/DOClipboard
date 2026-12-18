@@ -10,16 +10,67 @@
     <header>
       <input id="q" type="text" placeholder="Buscar" autocomplete="off" spellcheck="false" aria-label="Buscar en el historial">
       <span id="count" aria-live="polite"></span>
+      <button id="engranaje" type="button" title="Ajustes (Ctrl+,)" aria-label="Ajustes" aria-pressed="false">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 1h2.8l.4 1.9c.4.2.8.4 1.1.7l1.9-.6 1.4 2.4-1.5 1.3a4.6 4.6 0 0 1 0 1.3l1.5 1.3-1.4 2.4-1.9-.6c-.3.3-.7.5-1.1.7L9.4 15H6.6l-.4-1.9c-.4-.2-.8-.4-1.1-.7l-1.9.6-1.4-2.4 1.5-1.3a4.6 4.6 0 0 1 0-1.3L1.8 6.7l1.4-2.4 1.9.6c.3-.3.7-.5 1.1-.7zM8 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/></svg>
+      </button>
     </header>
     <main>
       <ul id="list" role="listbox" aria-label="Historial"></ul>
       <aside id="preview" hidden></aside>
+      <section id="ajustes" hidden aria-label="Ajustes">
+        <form id="form-ajustes" autocomplete="off">
+          <h2>Ajustes</h2>
+          <label class="campo">
+            <span>Items que se guardan</span>
+            <input name="max_items" type="number" min="10" max="100000" step="10">
+            <small>Sin contar los fijados. Al pasar del límite se borran los más antiguos.</small>
+          </label>
+          <fieldset class="campo">
+            <legend>Tema</legend>
+            <div class="opciones">
+              <label><input type="radio" name="tema" value="sistema"> Del sistema</label>
+              <label><input type="radio" name="tema" value="oscuro"> Oscuro</label>
+              <label><input type="radio" name="tema" value="claro"> Claro</label>
+            </div>
+          </fieldset>
+          <label class="campo">
+            <span>Espera antes de pegar</span>
+            <span class="unidad"><input name="focus_delay_ms" type="number" min="0" max="2000" step="10"> ms</span>
+            <small>Súbela si a veces no se pega nada.</small>
+          </label>
+          <label class="campo">
+            <span>Pausa al rellenar formularios</span>
+            <span class="unidad"><input name="step_delay_ms" type="number" min="0" max="2000" step="10"> ms</span>
+            <small>Súbela si algún campo se queda vacío.</small>
+          </label>
+          <p id="guardado" aria-live="polite"></p>
+
+          <h2>Atajos</h2>
+          <dl class="atajos">
+            <dt>Enter</dt><dd>Pegar</dd>
+            <dt>Mayús Enter</dt><dd>Pegar sin formato</dd>
+            <dt>Ctrl Espacio</dt><dd>Marcar o desmarcar</dd>
+            <dt>Mayús ↑ ↓</dt><dd>Marcar seguidos</dd>
+            <dt>Ctrl Enter</dt><dd>Marcados, uno por línea</dd>
+            <dt>Alt Enter</dt><dd>Marcados, todo seguido</dd>
+            <dt>Ctrl Mayús Enter</dt><dd>Marcados, en párrafos</dd>
+            <dt>Alt Mayús Enter</dt><dd>Rellenar formulario</dd>
+            <dt>Ctrl P</dt><dd>Fijar o soltar</dd>
+            <dt>Supr</dt><dd>Borrar</dd>
+            <dt>Menú, Mayús F10</dt><dd>Menú del item</dd>
+            <dt>Tab</dt><dd>Vista previa</dd>
+            <dt>Ctrl ,</dt><dd>Ajustes</dd>
+            <dt>Ctrl Q</dt><dd>Salir</dd>
+          </dl>
+        </form>
+      </section>
     </main>
     <footer>
       <span id="state"></span>
       <span id="hint"></span>
     </footer>
   </div>
+  <div id="menu" role="menu" hidden></div>
   <script src="app.js"></script>
 </body>
 </html>

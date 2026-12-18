@@ -31,7 +31,8 @@ struct Status {
 
 struct App {
     store: Mutex<Store>,
-    settings: Settings,
+    settings: Mutex<Settings>,
+    settings_path: std::path::PathBuf,
     /// Contenidos que hemos puesto nosotros al pegar: no se vuelven a capturar.
     own: Mutex<VecDeque<u64>>,
     paster: Paster,
@@ -79,6 +80,24 @@ fn set_pinned(state: State<'_, AppState>, id: i64, pinned: bool) -> Option<ClipV
 #[tauri::command]
 fn delete_item(state: State<'_, AppState>, id: i64) -> bool {
     state.store.lock().unwrap().delete(id)
+}
+
+#[tauri::command]
+fn get_settings(state: State<'_, AppState>) -> Settings {
+    state.settings.lock().unwrap().clone()
+}
+
+/// Guarda los ajustes y los aplica al momento. Si baja el límite, recorta el historial.
+#[tauri::command]
+fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Settings) -> Result<Settings, String> {
+    let settings = settings.sanitize();
+    settings.save(&state.settings_path)?;
+    *state.settings.lock().unwrap() = settings.clone();
+    let removed = state.store.lock().unwrap().prune(settings.max_items);
+    if !removed.is_empty() {
+        let _ = app.emit("removed", removed);
+    }
+    Ok(settings)
 }
 
 #[tauri::command]
@@ -175,7 +194,11 @@ async fn paste(
     };
 
     let _ = window.hide();
-    sleep(state.settings.focus_delay_ms).await;
+    let (focus_delay, step) = {
+        let s = state.settings.lock().unwrap();
+        (s.focus_delay_ms, s.step_delay_ms)
+    };
+    sleep(focus_delay).await;
 
     match single {
         Some(content) => {
@@ -189,7 +212,6 @@ async fn paste(
             }
         }
         None => {
-            let step = state.settings.step_delay_ms;
             let last = items.len() - 1;
             for (i, item) in items.into_iter().enumerate() {
                 put(&state, item).await?;
@@ -223,7 +245,8 @@ fn on_capture(app: &AppHandle, state: &AppState, content: Content) {
     let (view, removed) = {
         let s = state.store.lock().unwrap();
         let view = s.add(&content, thumb);
-        (view, s.prune(state.settings.max_items))
+        let max = state.settings.lock().unwrap().max_items;
+        (view, s.prune(max))
     };
     if let Ok(view) = view {
         let _ = app.emit("clip", view);
@@ -256,7 +279,8 @@ fn main() {
 
             let state: AppState = Arc::new(App {
                 store: Mutex::new(store),
-                settings,
+                settings: Mutex::new(settings),
+                settings_path: config_dir.join("ajustes.json"),
                 own: Mutex::new(VecDeque::new()),
                 paster: Paster::new(data_dir.join("portal-token")),
                 status: Mutex::new(Status { portal: "pendiente".into(), ..Default::default() }),
@@ -298,6 +322,8 @@ fn main() {
             item_full,
             set_pinned,
             delete_item,
+            get_settings,
+            save_settings,
             status,
             hide,
             quit,
