@@ -4,7 +4,7 @@ Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunne
 Una biblioteca de items compartida entre casa y trabajo mediante OneDrive educa,
 e historial local en cada equipo.
 
-Estado: **planificación**. No hay código todavía.
+Estado: **fase 1** terminada, pendiente de prueba. La fase 0 funcionó en KDE Plasma (Wayland).
 
 ---
 
@@ -103,14 +103,14 @@ DOClipboard/
 | Función | Detalle |
 |---|---|
 | Captura | Texto, HTML con alternativa en texto, imágenes PNG/JPEG. Sin duplicados: si se repite, sube arriba. Límite de tamaño configurable. |
-| Búsqueda difusa | Mientras se escribe, sobre texto, título y categoría. Motor `nucleo-matcher` en Rust. Prefijos: `#categoria`, `img:`, `fij:`. |
+| Búsqueda difusa | Mientras se escribe, sobre texto, título y categoría, sin tildes ni mayúsculas. Se hace en la interfaz (instantánea con miles de items). Prefijos previstos: `#categoria`, `img:`, `fij:`. |
 | Fijar | Ctrl+P. Los fijados aparecen siempre arriba. |
 | Reordenar | Ctrl+↑/↓ dentro de fijados o de una categoría. |
 | Editar | Ctrl+E abre un editor en el panel de vista previa. |
 | Selección múltiple | Ctrl+Espacio para items sueltos y Shift+↑/↓ para bloques seguidos. Cada item muestra su número de orden de pegado. |
-| Pegar varios | Ctrl+Enter: unidos por salto de línea en un solo pegado. |
-| Pegar con tabulador | Alt+Enter: unidos por `\t` en un solo pegado, útil en hojas de cálculo. |
+| Pegar varios | Ctrl+Enter uno por línea; Alt+Enter todo seguido (un espacio entre items); Ctrl+Shift+Enter en párrafos. |
 | Rellenar formulario | Alt+Shift+Enter: pega el item 1, pulsa Tab, pega el item 2, pulsa Tab… con teclas reales. |
+| Unir con tabulador | Orden de la paleta (fase 4), para hojas de cálculo. Se quitó de los atajos. |
 | Pegar sin formato | Shift+Enter. |
 | Traducir | Ctrl+T. Vista previa del resultado; Enter lo pega y Ctrl+S lo guarda como item. |
 | Categorías | Ctrl+S para guardar el item en una categoría (lo pasa a la biblioteca). |
@@ -193,8 +193,9 @@ Expandida (Tab)
 | Shift+Enter | Pegar sin formato |
 | Ctrl+Espacio | Añadir o quitar de la selección |
 | Shift+↑/↓ | Ampliar la selección |
-| Ctrl+Enter | Pegar varios en líneas |
-| Alt+Enter | Pegar varios con tabulador |
+| Ctrl+Enter | Pegar varios, uno por línea |
+| Alt+Enter | Pegar varios todo seguido |
+| Ctrl+Shift+Enter | Pegar varios en párrafos |
 | Alt+Shift+Enter | Rellenar formulario |
 | Ctrl+↑/↓ | Reordenar |
 | Ctrl+P | Fijar o soltar |
@@ -202,6 +203,7 @@ Expandida (Tab)
 | Ctrl+S | Guardar en categoría |
 | Ctrl+T | Traducir |
 | Ctrl+K | Paleta de órdenes |
+| Ctrl+Q | Salir |
 | Ctrl+X | Exportar |
 | Supr | Borrar |
 | Tab | Expandir o contraer |
@@ -216,25 +218,28 @@ Expandida (Tab)
 
 ## 9. Fases
 
-### Fase 0 — Prueba técnica en Kubuntu (decide si seguimos con Tauri)
+### Fase 0 — Prueba técnica en Kubuntu ✔
 
-- [ ] Binario mínimo compilado con GitHub Actions (Linux x86_64).
-- [ ] Captura texto e imagen con `ext-data-control-v1` y lo muestra en una lista.
-- [ ] `doclipboard --toggle` muestra y oculta la ventana centrada (layer-shell) y recibe el teclado al instante.
-- [ ] Pegar un item en un editor con libei; el permiso solo se pide la primera vez.
-- [ ] Pegar dos items separados por una pulsación real de Tab en un formulario web.
-- [ ] Medir el tiempo de apertura.
+- [x] Binario mínimo compilado con GitHub Actions (Linux x86_64).
+- [x] Captura texto e imagen con `ext-data-control-v1`.
+- [x] `--toggle` muestra y oculta la ventana centrada (layer-shell) y recibe el teclado al instante.
+- [x] Pegar con el portal RemoteDesktop; el permiso solo se pide la primera vez.
+- [x] Rellenar un formulario con pulsaciones reales de Tab.
+- [x] Tiempo de apertura: unos 5 ms.
 
-Si algo de esto falla sin arreglo razonable, se valora Qt 6 antes de seguir.
+Notas: KDE muestra una notificación al iniciar la sesión del portal (se desactiva en Notificaciones). El pegado con tabulador en un solo bloque no funcionó en Kate y se retiró de los atajos.
 
 ### Fase 1 — Base
 
-- [ ] Historial en SQLite, sin duplicados, con límites.
-- [ ] Búsqueda difusa mientras se escribe.
-- [ ] Fijar, borrar, pegar y pegar sin formato.
-- [ ] Miniaturas de imágenes.
-- [ ] Vista compacta y expandida con vista previa.
-- [ ] Ajustes básicos.
+- [x] Historial en SQLite, sin duplicados, con límite (los fijados no cuentan).
+- [x] Captura de texto con formato (HTML) además del texto plano.
+- [x] Búsqueda difusa con resaltado y la línea coincidente a la vista.
+- [x] Fijar, borrar, pegar y pegar sin formato.
+- [x] Modos de pegado: líneas, seguido, párrafos y formulario.
+- [x] Miniaturas de imágenes e imagen completa en la vista previa.
+- [x] Vista compacta y vista previa (Tab).
+- [x] Ajustes en `ajustes.json` y salir con Ctrl+Q o `--quit`.
+- [ ] Probar en Kubuntu.
 
 ### Fase 2 — Organización
 

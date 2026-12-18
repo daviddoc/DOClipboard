@@ -1,25 +1,24 @@
-// DOClipboard — fase 0: prueba técnica en KDE Plasma (Wayland).
+// DOClipboard — gestor de portapapeles para teclado.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 #[cfg(not(target_os = "linux"))]
-compile_error!("La fase 0 solo se compila para Linux.");
+compile_error!("Por ahora DOClipboard solo se compila para Linux.");
 
-mod history;
+mod content;
 mod linux;
+mod settings;
+mod store;
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use history::{now_ms, ClipView, Content, History};
+use content::Content;
 use linux::paste::Paster;
 use serde::Serialize;
+use settings::Settings;
+use store::{ClipView, Full, Store};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
-
-/// Tiempo para que el foco vuelva a la ventana anterior tras ocultar la nuestra.
-const FOCUS_DELAY_MS: u64 = 160;
-/// Pausa entre pasos al rellenar un formulario.
-const STEP_DELAY_MS: u64 = 90;
 
 #[derive(Clone, Serialize, Default)]
 struct Status {
@@ -31,7 +30,8 @@ struct Status {
 }
 
 struct App {
-    history: Mutex<History>,
+    store: Mutex<Store>,
+    settings: Settings,
     /// Contenidos que hemos puesto nosotros al pegar: no se vuelven a capturar.
     own: Mutex<VecDeque<u64>>,
     paster: Paster,
@@ -42,7 +42,7 @@ type AppState = Arc<App>;
 
 fn show(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
-        let t = now_ms();
+        let t = store::now_ms();
         let _ = w.show();
         let _ = w.set_focus();
         let _ = app.emit("shown", t);
@@ -59,9 +59,26 @@ fn toggle(app: &AppHandle) {
     }
 }
 
+/* ---------- Comandos de la interfaz ---------- */
+
 #[tauri::command]
 fn history_list(state: State<'_, AppState>) -> Vec<ClipView> {
-    state.history.lock().unwrap().views()
+    state.store.lock().unwrap().list()
+}
+
+#[tauri::command]
+fn item_full(state: State<'_, AppState>, id: i64) -> Option<Full> {
+    state.store.lock().unwrap().full(id)
+}
+
+#[tauri::command]
+fn set_pinned(state: State<'_, AppState>, id: i64, pinned: bool) -> Option<ClipView> {
+    state.store.lock().unwrap().set_pinned(id, pinned)
+}
+
+#[tauri::command]
+fn delete_item(state: State<'_, AppState>, id: i64) -> bool {
+    state.store.lock().unwrap().delete(id)
 }
 
 #[tauri::command]
@@ -72,6 +89,11 @@ fn status(state: State<'_, AppState>) -> Status {
 #[tauri::command]
 fn hide(window: WebviewWindow) {
     let _ = window.hide();
+}
+
+#[tauri::command]
+fn quit(app: AppHandle) {
+    app.exit(0);
 }
 
 #[tauri::command]
@@ -94,6 +116,8 @@ fn set_portal_status(app: &AppHandle, state: &AppState, result: &Result<(), Stri
     let _ = app.emit("status", snapshot);
 }
 
+/* ---------- Pegado ---------- */
+
 async fn put(state: &AppState, content: Content) -> Result<(), String> {
     {
         let mut own = state.own.lock().unwrap();
@@ -111,49 +135,102 @@ fn sleep(ms: u64) -> tokio::time::Sleep {
     tokio::time::sleep(Duration::from_millis(ms))
 }
 
-/// Modos: `uno` (el item activo), `lineas` (unidos por saltos de línea),
-/// `tab` (unidos por tabuladores), `form` (pega, pulsa Tab, pega…).
+/// Modos:
+/// - `uno`: el item tal cual (con formato si lo tiene);
+/// - `plano`: el item sin formato;
+/// - `lineas`, `seguido`, `parrafos`: varios items unidos como texto;
+/// - `form`: pega, pulsa Tab, pega…
 #[tauri::command]
-async fn paste(window: WebviewWindow, state: State<'_, AppState>, ids: Vec<u64>, mode: String) -> Result<(), String> {
+async fn paste(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    ids: Vec<i64>,
+    mode: String,
+) -> Result<(), String> {
     let items: Vec<Content> = {
-        let h = state.history.lock().unwrap();
-        ids.iter().filter_map(|id| h.get(*id)).collect()
+        let s = state.store.lock().unwrap();
+        ids.iter().filter_map(|id| s.get(*id)).collect()
     };
     if items.is_empty() {
         return Ok(());
     }
     let state = state.inner().clone();
-    let _ = window.hide();
-    sleep(FOCUS_DELAY_MS).await;
 
-    match mode.as_str() {
-        "lineas" | "tab" => {
-            let sep = if mode == "tab" { "\t" } else { "\n" };
-            let text = items.iter().filter_map(Content::as_text).collect::<Vec<_>>().join(sep);
-            if text.is_empty() {
+    // Preparar lo que se va a pegar antes de ocultar la ventana.
+    let single = match mode.as_str() {
+        "lineas" | "seguido" | "parrafos" => {
+            let texts: Vec<&str> = items.iter().filter_map(Content::plain).collect();
+            if texts.is_empty() {
                 return Err("Los items marcados no tienen texto".into());
             }
-            put(&state, Content::Text(text)).await?;
-            state.paster.ctrl_v(false).await?;
+            Some(Content::Text(content::join(&texts, &mode)))
         }
-        "form" => {
+        "plano" => match items[0].plain() {
+            Some(t) => Some(Content::Text(t.to_string())),
+            None => return Err("Una imagen no se puede pegar sin formato".into()),
+        },
+        "form" => None,
+        _ => Some(items[0].clone()),
+    };
+
+    let _ = window.hide();
+    sleep(state.settings.focus_delay_ms).await;
+
+    match single {
+        Some(content) => {
+            put(&state, content).await?;
+            state.paster.ctrl_v(false).await?;
+            // Un item pegado solo sube arriba del historial.
+            if ids.len() == 1 {
+                if let Some(view) = state.store.lock().unwrap().touch(ids[0]) {
+                    let _ = app.emit("clip", view);
+                }
+            }
+        }
+        None => {
+            let step = state.settings.step_delay_ms;
             let last = items.len() - 1;
             for (i, item) in items.into_iter().enumerate() {
                 put(&state, item).await?;
                 state.paster.ctrl_v(false).await?;
-                sleep(STEP_DELAY_MS).await;
+                sleep(step).await;
                 if i < last {
                     state.paster.tab().await?;
-                    sleep(STEP_DELAY_MS).await;
+                    sleep(step).await;
                 }
             }
         }
-        _ => {
-            put(&state, items[0].clone()).await?;
-            state.paster.ctrl_v(false).await?;
-        }
     }
     Ok(())
+}
+
+/* ---------- Captura ---------- */
+
+fn on_capture(app: &AppHandle, state: &AppState, content: Content) {
+    let hash = content.hash64();
+    {
+        let mut own = state.own.lock().unwrap();
+        if let Some(pos) = own.iter().position(|h| *h == hash) {
+            own.remove(pos);
+            return;
+        }
+    }
+    let thumb = match &content {
+        Content::Image { bytes, .. } => content::thumbnail(bytes),
+        _ => None,
+    };
+    let (view, removed) = {
+        let s = state.store.lock().unwrap();
+        let view = s.add(&content, thumb);
+        (view, s.prune(state.settings.max_items))
+    };
+    if let Ok(view) = view {
+        let _ = app.emit("clip", view);
+    }
+    if !removed.is_empty() {
+        let _ = app.emit("removed", removed);
+    }
 }
 
 fn main() {
@@ -163,14 +240,23 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             if argv.iter().any(|a| a == "--toggle") {
                 toggle(app);
+            } else if argv.iter().any(|a| a == "--quit") {
+                app.exit(0);
             } else {
                 show(app);
             }
         }))
         .setup(move |app| {
             let data_dir = app.path().app_data_dir()?;
+            let config_dir = app.path().app_config_dir()?;
+            let settings = Settings::load(&config_dir.join("ajustes.json"));
+            let store = Store::open(&data_dir.join("historial.sqlite"))
+                .map_err(|e| format!("No se pudo abrir el historial: {e}"))?;
+            store.prune(settings.max_items);
+
             let state: AppState = Arc::new(App {
-                history: Mutex::new(History::default()),
+                store: Mutex::new(store),
+                settings,
                 own: Mutex::new(VecDeque::new()),
                 paster: Paster::new(data_dir.join("portal-token")),
                 status: Mutex::new(Status { portal: "pendiente".into(), ..Default::default() }),
@@ -182,18 +268,7 @@ fn main() {
 
             let handle = app.handle().clone();
             let st = state.clone();
-            let capture = linux::clip::spawn_watcher(Arc::new(move |content: Content| {
-                let hash = content.hash64();
-                {
-                    let mut own = st.own.lock().unwrap();
-                    if let Some(pos) = own.iter().position(|h| *h == hash) {
-                        own.remove(pos);
-                        return;
-                    }
-                }
-                let view = st.history.lock().unwrap().push(content);
-                let _ = handle.emit("clip", view);
-            }));
+            let capture = linux::clip::spawn_watcher(Arc::new(move |c: Content| on_capture(&handle, &st, c)));
             {
                 let mut s = state.status.lock().unwrap();
                 s.layer_shell = layer_shell;
@@ -218,7 +293,17 @@ fn main() {
                 let _ = window.hide();
             }
         })
-        .invoke_handler(tauri::generate_handler![history_list, status, hide, paste, connect_portal])
+        .invoke_handler(tauri::generate_handler![
+            history_list,
+            item_full,
+            set_pinned,
+            delete_item,
+            status,
+            hide,
+            quit,
+            paste,
+            connect_portal
+        ])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar DOClipboard");
 }

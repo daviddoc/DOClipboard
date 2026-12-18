@@ -5,6 +5,7 @@
   --texto: #eff0f1;
   --secundario: #a1a9b1;
   --seleccion: #3daee9;
+  --marca: #3daee9;
   --sobre-seleccion: #0d2633;
   --protegido: #f6b93b;
   --error: #ed8796;
@@ -20,6 +21,7 @@
     --texto: #232629;
     --secundario: #6a737d;
     --sobre-seleccion: #ffffff;
+    --marca: #1a6a9a;
     --error: #c0392b;
     color-scheme: light;
   }
@@ -133,6 +135,21 @@ li.marcado .orden {
   font-variant-numeric: tabular-nums;
 }
 
+mark {
+  background: none;
+  color: var(--marca);
+  font-weight: 600;
+}
+
+.tenue { color: var(--secundario); }
+
+.pin {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  fill: var(--secundario);
+}
+
 .mini {
   height: 24px;
   max-width: 96px;
@@ -144,12 +161,22 @@ li.marcado .orden {
 #preview {
   flex: 0 0 44%;
   min-width: 0;
-  padding: 12px 14px;
+  padding: 10px 14px;
   border-left: 1px solid var(--linea);
   overflow: auto;
+  user-select: text;
+}
+
+#preview .cuerpo {
   white-space: pre-wrap;
   word-break: break-word;
-  user-select: text;
+}
+
+#preview .info {
+  margin-bottom: 8px;
+  color: var(--secundario);
+  font-size: 12px;
+  white-space: normal;
 }
 
 #preview img {

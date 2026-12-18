@@ -24,6 +24,9 @@ jobs:
         with:
           workspaces: src-tauri
 
+      - name: Pruebas
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
       - name: Compilar
         run: cargo build --release --manifest-path src-tauri/Cargo.toml
 

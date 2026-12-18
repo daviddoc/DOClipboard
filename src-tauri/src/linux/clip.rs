@@ -23,7 +23,7 @@ use wayland_protocols::ext::data_control::v1::client::{
     ext_data_control_source_v1::{self as source, ExtDataControlSourceV1 as Source},
 };
 
-use crate::history::Content;
+use crate::content::Content;
 
 /// Tamaño máximo que se lee de una selección.
 const MAX_BYTES: u64 = 32 * 1024 * 1024;
@@ -35,6 +35,7 @@ pub const TEXT_MIMES: &[&str] = &[
     "STRING",
     "TEXT",
 ];
+const HTML_MIME: &str = "text/html";
 const IMAGE_MIMES: &[&str] = &["image/png", "image/jpeg", "image/webp", "image/bmp", "image/gif"];
 /// Marca que ponen los gestores de contraseñas (KeePassXC, Bitwarden…) en KDE.
 const PASSWORD_HINT: &str = "x-kde-passwordManagerHint";
@@ -46,13 +47,14 @@ struct State {
     offers: HashMap<ObjectId, Vec<String>>,
     current: Option<Offer>,
     on_capture: Option<OnCapture>,
-    serving: Option<Arc<Vec<u8>>>,
+    /// Lo que servimos al pegar: (tipo MIME, datos).
+    serving: Option<Arc<Vec<(String, Vec<u8>)>>>,
     cancelled: bool,
     finished: bool,
 }
 
 impl State {
-    fn new(conn: Connection, on_capture: Option<OnCapture>, serving: Option<Arc<Vec<u8>>>) -> Self {
+    fn new(conn: Connection, on_capture: Option<OnCapture>, serving: Option<Arc<Vec<(String, Vec<u8>)>>>) -> Self {
         Self { conn, offers: HashMap::new(), current: None, on_capture, serving, cancelled: false, finished: false }
     }
 
@@ -62,27 +64,47 @@ impl State {
             return;
         }
         let Some((mime, is_text)) = pick_mime(&mimes) else { return };
-        let Ok((mut reader, writer)) = std::io::pipe() else { return };
-        offer.receive(mime.clone(), writer.as_fd());
+        let Some(main) = self.request(offer, &mime) else { return };
+        // Si hay texto con formato, se pide también el HTML y se leen a la vez:
+        // leerlos uno tras otro puede bloquearse si la app los escribe en orden.
+        let html = if is_text && mimes.iter().any(|m| m == HTML_MIME) {
+            self.request(offer, HTML_MIME)
+        } else {
+            None
+        };
         let _ = self.conn.flush();
-        drop(writer); // si no se cierra nuestra copia, la lectura nunca termina
         thread::spawn(move || {
-            let mut buf = Vec::new();
-            if (&mut reader).take(MAX_BYTES).read_to_end(&mut buf).is_err() || buf.is_empty() {
-                return;
-            }
+            let html = html.map(|r| thread::spawn(move || read_all(r)));
+            let Some(buf) = read_all(main) else { return };
             let content = if is_text {
                 let text = String::from_utf8_lossy(&buf).into_owned();
                 if text.trim().is_empty() {
                     return;
                 }
-                Content::Text(text)
+                match html.and_then(|h| h.join().ok().flatten()) {
+                    Some(h) => Content::Html { html: String::from_utf8_lossy(&h).into_owned(), text },
+                    None => Content::Text(text),
+                }
             } else {
                 Content::Image { mime, bytes: buf }
             };
             cb(content);
         });
     }
+
+    /// Pide a la app de origen el contenido en `mime`; devuelve el extremo de lectura.
+    fn request(&self, offer: &Offer, mime: &str) -> Option<std::io::PipeReader> {
+        let (reader, writer) = std::io::pipe().ok()?;
+        offer.receive(mime.to_string(), writer.as_fd());
+        // `writer` se cierra aquí: si no, la lectura nunca terminaría.
+        Some(reader)
+    }
+}
+
+fn read_all(mut reader: std::io::PipeReader) -> Option<Vec<u8>> {
+    let mut buf = Vec::new();
+    (&mut reader).take(MAX_BYTES).read_to_end(&mut buf).ok()?;
+    (!buf.is_empty()).then_some(buf)
 }
 
 /// El texto tiene prioridad: muchas apps ofrecen también una imagen de lo copiado
@@ -159,11 +181,13 @@ impl Dispatch<Offer, ()> for State {
 impl Dispatch<Source, ()> for State {
     fn event(state: &mut Self, src: &Source, event: source::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
         match event {
-            source::Event::Send { fd, .. } => {
-                if let Some(data) = state.serving.clone() {
+            source::Event::Send { mime_type, fd } => {
+                if let Some(serving) = state.serving.clone() {
                     let mut file = std::fs::File::from(fd);
                     thread::spawn(move || {
-                        let _ = file.write_all(&data);
+                        if let Some((_, data)) = serving.iter().find(|(m, _)| *m == mime_type) {
+                            let _ = file.write_all(data);
+                        }
                     });
                 }
             }
@@ -207,10 +231,17 @@ pub fn spawn_watcher(cb: OnCapture) -> Result<(), String> {
 
 /// Pone `content` en el portapapeles y vuelve cuando el compositor ya lo tiene.
 pub fn set_clipboard(content: &Content) -> Result<(), String> {
-    let (mimes, data): (Vec<String>, Vec<u8>) = match content {
-        Content::Text(t) => (TEXT_MIMES.iter().map(|s| s.to_string()).collect(), t.as_bytes().to_vec()),
-        Content::Image { mime, bytes } => (vec![mime.clone()], bytes.clone()),
+    let text_entries = |t: &str| TEXT_MIMES.iter().map(|m| (m.to_string(), t.as_bytes().to_vec())).collect::<Vec<_>>();
+    let entries: Vec<(String, Vec<u8>)> = match content {
+        Content::Text(t) => text_entries(t),
+        Content::Html { html, text } => {
+            let mut v = vec![(HTML_MIME.to_string(), html.as_bytes().to_vec())];
+            v.extend(text_entries(text));
+            v
+        }
+        Content::Image { mime, bytes } => vec![(mime.clone(), bytes.clone())],
     };
+    let mimes: Vec<String> = entries.iter().map(|(m, _)| m.clone()).collect();
     let (tx, rx) = mpsc::channel::<Result<(), String>>();
     thread::Builder::new()
         .name("clip-source".into())
@@ -228,7 +259,7 @@ pub fn set_clipboard(content: &Content) -> Result<(), String> {
             }
             let dev = manager.get_data_device(&seat, &qh, ());
             dev.set_selection(Some(&src));
-            let mut state = State::new(conn, None, Some(Arc::new(data)));
+            let mut state = State::new(conn, None, Some(Arc::new(entries)));
             if let Err(e) = queue.roundtrip(&mut state) {
                 let _ = tx.send(Err(e.to_string()));
                 return;

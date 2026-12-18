@@ -3,72 +3,82 @@
 Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunner.
 El plan completo está en [PLAN.md](PLAN.md).
 
-## Estado: fase 0 (prueba técnica)
+**Estado:** fase 1 (historial guardado). Solo para KDE Plasma con Wayland.
 
-Esta versión solo sirve para comprobar que lo difícil funciona en KDE Plasma con Wayland:
-
-- capturar lo que se copia (texto e imagen);
-- abrir una ventana centrada con un atajo y escribir en ella al instante;
-- pegar en otra aplicación, también varios items seguidos con Tab.
-
-El historial solo se guarda en memoria: se pierde al cerrar la aplicación.
-
-## Probar la fase 0 en Kubuntu
-
-### 1. Descargar y preparar
+## Instalar en Kubuntu
 
 ```sh
-# Bibliotecas que necesita (normalmente ya está la primera)
 sudo apt install libwebkit2gtk-4.1-0 libgtk-layer-shell0
-
-chmod +x DOClipboard-linux
+mkdir -p ~/.local/bin
+mv DOClipboard-linux ~/.local/bin/
+chmod +x ~/.local/bin/DOClipboard-linux
 ```
 
-### 2. Arrancar
+### Atajo para abrirlo
 
-```sh
-./DOClipboard-linux
-```
-
-KDE mostrará un diálogo de **control remoto** pidiendo permiso para controlar el teclado.
-Acéptalo. DOClipboard lo usa solo para pulsar Ctrl+V y Tab. El permiso se recuerda para la próxima vez.
-
-### 3. Crear el atajo
-
-Ajustes del sistema → Teclado → Atajos → **Añadir nuevo** → Orden o script:
+Preferencias del sistema → Teclado → Atajos → **Añadir nuevo** → Orden o script:
 
 ```
-/ruta/completa/DOClipboard-linux --toggle
+/home/USUARIO/.local/bin/DOClipboard-linux --toggle
 ```
 
-Asígnale el atajo que quieras. Para usar Meta+V, quítaselo antes a Klipper (mismo panel, en «Klipper» o «Portapapeles»).
+Para usar Meta+V, quítaselo antes a Klipper (en la misma pantalla, busca «Klipper» o «portapapeles»).
 
-### 4. Atajos dentro de la ventana
+### Arrancar con la sesión
+
+En Preferencias del sistema, busca **Inicio automático** → **Añadir** → Añadir aplicación o script, con la orden:
+
+```
+/home/USUARIO/.local/bin/DOClipboard-linux
+```
+
+Así arranca oculto y empieza a guardar lo que copias desde el inicio de la sesión.
+
+### Permiso de pegado
+
+La primera vez, KDE pide permiso de **control remoto**. DOClipboard lo usa solo para pulsar Ctrl+V y Tab. El permiso se recuerda.
+
+Cada vez que arranca, KDE avisa con la notificación «Sesión de control remoto iniciada». Para quitarla: Preferencias del sistema → Notificaciones → Configuración de aplicaciones → **Integración del portal de KDE** → elige el evento de control remoto iniciado y desmarca «Mostrar un mensaje en una ventana emergente».
+
+## Atajos
 
 | Atajo | Acción |
 |---|---|
-| Escribir | Buscar |
-| ↑ / ↓ | Moverse |
-| Enter | Pegar el item activo |
+| Escribir | Buscar (sin tildes ni mayúsculas, letras no seguidas) |
+| ↑ / ↓, Re Pág / Av Pág | Moverse |
+| Enter | Pegar el item (con formato, si lo tiene) |
+| Mayús+Enter | Pegar sin formato |
 | Ctrl+Espacio | Marcar o desmarcar (aparece su número de orden) |
 | Mayús+↑ / ↓ | Marcar seguidos |
 | Ctrl+Enter | Pegar los marcados, uno por línea |
-| Alt+Enter | Pegar los marcados separados por tabulador (hojas de cálculo) |
+| Alt+Enter | Pegar los marcados todo seguido, separados por un espacio |
+| Ctrl+Mayús+Enter | Pegar los marcados en párrafos (línea en blanco entre ellos) |
 | Alt+Mayús+Enter | Rellenar formulario: pega, pulsa Tab, pega… |
+| Ctrl+P | Fijar o soltar (los fijados van arriba y no se borran) |
+| Supr | Borrar el item (Mayús+Supr si estás escribiendo en mitad de la búsqueda) |
 | Tab | Mostrar u ocultar la vista previa |
 | Ctrl+R | Volver a pedir el permiso de pegado |
+| Ctrl+Q | Salir |
 | Esc | Desmarcar, borrar la búsqueda o cerrar |
 
-### 5. Qué comprobar
+También se puede cerrar desde una terminal con `DOClipboard-linux --quit`.
 
-1. **Captura:** copia un texto en cualquier programa y una imagen (por ejemplo, con Spectacle). Abre la ventana: deben estar arriba.
-2. **Ventana:** el atajo la abre centrada, por encima de todo, y puedes escribir sin hacer clic. Esc la cierra.
-3. **Pegado:** en un editor, abre la ventana y pulsa Enter: el texto debe aparecer en el editor.
-4. **Formulario:** en un formulario web con dos campos, marca dos items con Ctrl+Espacio y pulsa Alt+Mayús+Enter. Cada uno debe ir a su campo.
-5. **Permiso:** cierra y vuelve a abrir DOClipboard. No debería volver a pedir permiso.
-6. **Rapidez:** el pie de la ventana muestra «Abierta en N ms».
+## Dónde guarda los datos
 
-Si algo falla, el pie de la ventana muestra el motivo en rojo. También ayuda arrancarlo desde una terminal y copiar lo que escriba.
+| Qué | Dónde |
+|---|---|
+| Historial | `~/.local/share/es.doc.doclipboard/historial.sqlite` |
+| Ajustes | `~/.config/es.doc.doclipboard/ajustes.json` |
+
+El historial no sale del equipo. Ajustes disponibles (se aplican al reiniciar la app):
+
+| Ajuste | Por defecto | Para qué |
+|---|---|---|
+| `max_items` | 500 | Items no fijados que se conservan |
+| `focus_delay_ms` | 160 | Espera antes de pegar, para que el foco vuelva a la app de destino |
+| `step_delay_ms` | 90 | Pausa entre pasos al rellenar un formulario |
+
+Si al pegar a veces no aparece nada, sube `focus_delay_ms`.
 
 ## Compilar
 
@@ -79,4 +89,5 @@ En local (Ubuntu o Kubuntu):
 ```sh
 sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libgtk-layer-shell-dev librsvg2-dev
 cargo build --release --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
