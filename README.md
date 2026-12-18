@@ -122,7 +122,7 @@ Ctrl+T traduce el item activo (o los marcados) sin enviar el texto fuera del equ
 - El idioma del texto se detecta solo. Se traduce al idioma de los ajustes (español por defecto) y, si el texto ya está en él, al segundo idioma (inglés por defecto).
 - Para elegir el idioma, Ctrl+K y escribe «traducir»: hay una orden por idioma.
 - Idiomas: español, inglés, francés, alemán, italiano, portugués y catalán. Entre dos que no son el inglés se pasa por el inglés.
-- La primera vez que hace falta un idioma, DOClipboard ofrece descargar su modelo (unos 50 MB por idioma, ida y vuelta con el inglés) del repositorio oficial de Mozilla y comprueba la huella de cada archivo. También se descargan y se borran en los ajustes.
+- La primera vez que hace falta un idioma, DOClipboard ofrece descargar su modelo (unos 50 MB por idioma, ida y vuelta con el inglés) del servidor de Firefox (el mismo del que los descarga el navegador) y comprueba la huella de cada archivo. Si ese servidor no responde, lo intenta con el repositorio de GitHub de Mozilla. También se descargan y se borran en los ajustes; si una descarga falla, el motivo queda escrito junto al idioma.
 - Lo que se hace con la traducción sigue el ajuste de las órdenes: pegarla, sustituir el item, guardarla como nueva o preguntar.
 
 ## Atajos
@@ -203,4 +203,4 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 ## Licencias de terceros
 
-- Motor de traducción [Bergamot](https://github.com/browsermt/bergamot-translator) (`ui/bergamot/`) y modelos de [Firefox Translations](https://github.com/mozilla/firefox-translations-models): Mozilla Public License 2.0.
+- Motor de traducción [Bergamot](https://github.com/browsermt/bergamot-translator) (`ui/bergamot/`) y modelos de [Firefox Translations](https://github.com/mozilla/translations): Mozilla Public License 2.0.

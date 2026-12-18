@@ -250,7 +250,9 @@ Con vista previa (Tab). No hay panel de categorías: el ámbito se elige en la b
 ## 8. Traducción
 
 - Bergamot compilado a WASM (`ui/bergamot/`, del paquete `@browsermt/bergamot-translator` 0.4.9), ejecutado en un *worker* de la interfaz; se cierra tras 5 minutos sin uso.
-- Modelos de Mozilla (`mozilla/firefox-translations-models`, arquitectura base-memory), fijados al commit `e7957fc`; la huella SHA-256 de cada `.gz` sale de su puntero de Git LFS. Se guardan descomprimidos en `<datos>/traduccion/<par>/`.
+- Modelos de Mozilla, arquitectura base-memory, versión 3 (la que carga el Bergamot incluido; el es→en 3.0 de la CDN es idéntico al probado). Se guardan descomprimidos en `<datos>/traduccion/<par>/`.
+- Fuentes, por orden (0.5.1): 1) lista oficial de Remote Settings (`translations-models-v2`) y archivos `.zst` de `firefox-settings-attachments.cdn.mozilla.net`, comprobando la huella de lo comprimido y de lo descomprimido; 2) la misma CDN con huellas fijadas en `traduccion.rs`, por si la lista no responde; 3) el repositorio de GitHub `mozilla/firefox-translations-models` (archivado en diciembre de 2025), commit `e7957fc`, `.gz` con la huella de Git LFS. Los tres archivos de un par salen de la misma fuente.
+- Certificados del sistema (rustls-platform-verifier), para redes que inspeccionan HTTPS. Si falla todo, el error de cada fuente queda en Ajustes → Traducción.
 - Rust descarga (ureq), comprueba la huella, descomprime (flate2) y entrega los archivos a la interfaz en binario.
 - Idioma de origen detectado con palabras frecuentes y grafías propias; destino y segundo idioma configurables.
 

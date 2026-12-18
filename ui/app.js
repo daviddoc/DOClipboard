@@ -55,10 +55,10 @@ function today() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-function flash(msg) {
+function flash(msg, ms = 3500) {
   flashMsg = msg;
   clearTimeout(flashTimer);
-  flashTimer = setTimeout(() => { flashMsg = null; renderFooter(); }, 3500);
+  flashTimer = setTimeout(() => { flashMsg = null; renderFooter(); }, ms);
   renderFooter();
 }
 
@@ -884,6 +884,9 @@ const T = Traduccion;
 const traductor = new T.Traductor("bergamot/translator-worker.js", (par, tipo) => call("translation_file", { par, tipo }));
 let transStatus = new Map();   // par → { instalado, descarga }
 let downloading = null;        // par que se está descargando
+let downloadPct = 0;
+const transErrors = new Map();  // idioma → último error de descarga (se ve en los ajustes)
+const langOf = (par) => (par.startsWith("en") ? par.slice(2) : par.slice(0, 2));
 
 async function refreshTransStatus() {
   const list = (await call("translation_status")) || [];
@@ -899,12 +902,16 @@ async function downloadPairs(pairs) {
   for (const par of pairs) {
     if (transStatus.get(par)?.instalado) continue;
     downloading = par;
+    downloadPct = 0;
+    transErrors.delete(langOf(par));
+    if (!$ajustes.hidden) renderLangs();
     flash(`Descargando ${T.NAMES[par.slice(0, 2)]} → ${T.NAMES[par.slice(2)]}…`);
     try {
       await call("translation_download", { par });
     } catch (e) {
       downloading = null;
-      flash(String(e));
+      transErrors.set(langOf(par), String(e));
+      flash("No se pudo descargar el modelo. El motivo está en Ajustes → Traducción.", 10000);
       await refreshTransStatus();
       return false;
     }
@@ -961,9 +968,11 @@ function renderLangs() {
     const ok = pairs.every((p) => transStatus.get(p)?.instalado);
     const size = pairs.reduce((n, p) => n + (transStatus.get(p)?.descarga || 0), 0);
     const busy = pairs.includes(downloading);
-    const estado = busy ? "Descargando…" : ok ? "Instalado" : `${mb(size)} MB`;
-    const boton = busy ? "" : ok ? `<button type="button" data-borrar="${l}">Borrar</button>` : `<button type="button" data-descargar="${l}">Descargar</button>`;
-    return `<li><span>${T.NAMES[l][0].toUpperCase()}${T.NAMES[l].slice(1)} ⇄ inglés</span><span class="tenue">${estado}</span>${boton}</li>`;
+    const estado = busy ? `Descargando… ${downloadPct} %` : ok ? "Instalado" : `${mb(size)} MB`;
+    const err = transErrors.get(l);
+    const boton = busy ? "" : ok ? `<button type="button" data-borrar="${l}">Borrar</button>` : `<button type="button" data-descargar="${l}">${err ? "Reintentar" : "Descargar"}</button>`;
+    const fila = `<li><span>${T.NAMES[l][0].toUpperCase()}${T.NAMES[l].slice(1)} ⇄ inglés</span><span class="tenue">${estado}</span>${boton}</li>`;
+    return err && !busy ? `${fila}<li class="idioma-error">${esc(err)}</li>` : fila;
   }).join("");
 }
 
@@ -982,6 +991,9 @@ $("idiomas").addEventListener("click", async (e) => {
 
 listen("traduccion-progreso", (p) => {
   const pct = p.total ? Math.floor((p.hecho / p.total) * 100) : 0;
+  if (pct === downloadPct && pct) return;
+  downloadPct = pct;
+  if (!$ajustes.hidden) renderLangs();
   flash(`Descargando ${T.NAMES[p.par.slice(0, 2)]} → ${T.NAMES[p.par.slice(2)]}: ${pct} %`);
 });
 
