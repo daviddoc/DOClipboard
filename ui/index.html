@@ -34,6 +34,11 @@
               <label><input type="radio" name="tema" value="claro"> Claro</label>
             </div>
           </fieldset>
+          <label class="campo solo-windows" hidden>
+            <span>Atajo para abrir</span>
+            <input name="atajo" type="text" spellcheck="false">
+            <small>Por ejemplo Ctrl+Alt+V o Ctrl+Shift+Space. Win+V lo usa Windows.</small>
+          </label>
           <label class="campo">
             <span>Pegar sin formato por defecto</span>
             <input name="sin_formato_por_defecto" type="checkbox">
@@ -80,7 +85,7 @@
           <dl class="atajos">
             <dt>Enter</dt><dd>Pegar</dd>
             <dt>Mayús Enter</dt><dd>Pegar sin formato</dd>
-            <dt>Ctrl Espacio</dt><dd>Marcar o desmarcar</dd>
+            <dt>Espacio</dt><dd>Marcar o desmarcar (si no estás escribiendo; si no, Ctrl Espacio)</dd>
             <dt>Mayús ↑ ↓</dt><dd>Marcar seguidos</dd>
             <dt>Ctrl Enter</dt><dd>Marcados, uno por línea</dd>
             <dt>Alt Enter</dt><dd>Marcados, todo seguido</dd>

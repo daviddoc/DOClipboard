@@ -4,7 +4,7 @@ pub mod paste;
 /// Convierte la ventana en una superficie layer-shell: centrada, por encima de
 /// todo y con el teclado para ella mientras está visible.
 /// Debe llamarse antes de que la ventana se muestre por primera vez.
-pub fn setup_layer_shell(window: &tauri::WebviewWindow) -> bool {
+pub fn setup_window(window: &tauri::WebviewWindow) -> bool {
     use gtk::prelude::*;
     use gtk_layer_shell::{KeyboardMode, Layer, LayerShell};
 
@@ -22,3 +22,7 @@ pub fn setup_layer_shell(window: &tauri::WebviewWindow) -> bool {
     gw.set_size_request(680, 440);
     true
 }
+
+/// En Wayland el foco vuelve solo a la ventana anterior al ocultar la nuestra.
+pub fn remember_foreground() {}
+pub fn restore_foreground() {}

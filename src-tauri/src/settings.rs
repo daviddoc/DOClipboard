@@ -22,6 +22,8 @@ pub struct Settings {
     pub equipo: String,
     /// Carpeta `.doctext` (o la bóveda que la contiene). Vacía = sin DOCText.
     pub carpeta_doctext: String,
+    /// Atajo global para abrir DOClipboard (solo Windows; en KDE se configura en el sistema).
+    pub atajo: String,
 }
 
 fn default_device() -> String {
@@ -44,6 +46,7 @@ impl Default for Settings {
             carpeta_biblioteca: String::new(),
             equipo: default_device(),
             carpeta_doctext: String::new(),
+            atajo: "Ctrl+Alt+V".into(),
         }
     }
 }
@@ -78,6 +81,10 @@ impl Settings {
         self.equipo = if self.equipo.trim().is_empty() { default_device() } else { crate::library::clean_device(&self.equipo) };
         self.carpeta_biblioteca = self.carpeta_biblioteca.trim().to_string();
         self.carpeta_doctext = self.carpeta_doctext.trim().to_string();
+        self.atajo = self.atajo.trim().to_string();
+        if self.atajo.is_empty() {
+            self.atajo = "Ctrl+Alt+V".into();
+        }
         self
     }
 

@@ -1,15 +1,23 @@
 // DOClipboard — gestor de portapapeles para teclado.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-#[cfg(not(target_os = "linux"))]
-compile_error!("Por ahora DOClipboard solo se compila para Linux.");
+#[cfg(not(any(target_os = "linux", windows)))]
+compile_error!("DOClipboard se compila para Linux y Windows.");
 
 mod content;
 mod doctext;
 mod library;
-mod linux;
 mod settings;
 mod store;
+
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+use linux as platform;
+#[cfg(windows)]
+mod win;
+#[cfg(windows)]
+use win as platform;
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -19,7 +27,7 @@ use std::time::Duration;
 use content::Content;
 use doctext::{DocSnapshot, DocText};
 use library::{Cat, Library, Snapshot};
-use linux::paste::Paster;
+use platform::paste::Paster;
 use serde::{Deserialize, Serialize};
 use settings::Settings;
 use store::{ClipView, Full, Store};
@@ -32,6 +40,8 @@ struct Status {
     layer_shell: bool,
     /// "pendiente", "ok" o el error del portal.
     portal: String,
+    /// Error al registrar el atajo global (Windows).
+    atajo_error: Option<String>,
 }
 
 struct App {
@@ -56,6 +66,9 @@ fn library_root(data_dir: &std::path::Path, s: &Settings) -> PathBuf {
 
 fn show(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
+        if !w.is_visible().unwrap_or(false) {
+            platform::remember_foreground();
+        }
         let t = store::now_ms();
         let _ = w.show();
         let _ = w.set_focus();
@@ -100,6 +113,7 @@ struct Initial {
     status: Status,
     settings: Settings,
     version: &'static str,
+    plataforma: &'static str,
 }
 
 #[tauri::command]
@@ -111,6 +125,7 @@ fn initial(state: State<'_, AppState>) -> Initial {
         status: state.status.lock().unwrap().clone(),
         settings: state.settings.lock().unwrap().clone(),
         version: env!("CARGO_PKG_VERSION"),
+        plataforma: if cfg!(windows) { "windows" } else { "linux" },
     }
 }
 
@@ -305,6 +320,10 @@ fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Settings)
         *state.doctext.lock().unwrap() = DocText::open(&settings.carpeta_doctext);
         emit_doctext(&app, &state);
     }
+    #[cfg(windows)]
+    if old.atajo != settings.atajo {
+        register_shortcut(&app, &state, &settings.atajo);
+    }
     Ok(settings)
 }
 
@@ -333,6 +352,22 @@ fn set_portal_status(app: &AppHandle, state: &AppState, result: &Res<()>) {
             Ok(()) => "ok".into(),
             Err(e) => e.clone(),
         };
+        s.clone()
+    };
+    let _ = app.emit("status", snapshot);
+}
+
+/* ---------- Atajo global (Windows; en KDE lo pone el usuario) ---------- */
+
+#[cfg(windows)]
+fn register_shortcut(app: &AppHandle, state: &AppState, atajo: &str) {
+    use tauri_plugin_global_shortcut::GlobalShortcutExt;
+    let gs = app.global_shortcut();
+    let _ = gs.unregister_all();
+    let result = gs.register(atajo).map_err(|e| format!("No se pudo usar el atajo {atajo}: {e}"));
+    let snapshot = {
+        let mut s = state.status.lock().unwrap();
+        s.atajo_error = result.err();
         s.clone()
     };
     let _ = app.emit("status", snapshot);
@@ -376,7 +411,7 @@ async fn put(state: &AppState, content: Content) -> Res<()> {
             own.pop_front();
         }
     }
-    tauri::async_runtime::spawn_blocking(move || linux::clip::set_clipboard(&content))
+    tauri::async_runtime::spawn_blocking(move || platform::clip::set_clipboard(&content))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -425,6 +460,7 @@ async fn paste(
         let s = state.settings.lock().unwrap();
         (s.focus_delay_ms, s.step_delay_ms)
     };
+    platform::restore_foreground();
     let _ = window.hide();
     sleep(focus_delay).await;
 
@@ -562,11 +598,11 @@ fn main() {
             app.manage(state.clone());
 
             let window = app.get_webview_window("main").expect("falta la ventana principal");
-            let layer_shell = linux::setup_layer_shell(&window);
+            let layer_shell = platform::setup_window(&window);
 
             let handle = app.handle().clone();
             let st = state.clone();
-            let capture = linux::clip::spawn_watcher(Arc::new(move |c: Content| on_capture(&handle, &st, c)));
+            let capture = platform::clip::spawn_watcher(Arc::new(move |c: Content| on_capture(&handle, &st, c)));
             {
                 let mut s = state.status.lock().unwrap();
                 s.layer_shell = layer_shell;
@@ -574,6 +610,22 @@ fn main() {
             }
 
             spawn_folder_watcher(app.handle().clone(), state.clone());
+
+            #[cfg(windows)]
+            {
+                use tauri_plugin_global_shortcut::ShortcutState;
+                app.handle().plugin(
+                    tauri_plugin_global_shortcut::Builder::new()
+                        .with_handler(|app, _shortcut, event| {
+                            if event.state == ShortcutState::Pressed {
+                                toggle(app);
+                            }
+                        })
+                        .build(),
+                )?;
+                let atajo = state.settings.lock().unwrap().atajo.clone();
+                register_shortcut(app.handle(), &state, &atajo);
+            }
 
             // Pedir el permiso de pegado al arrancar, no en el primer pegado.
             let handle = app.handle().clone();

@@ -20,6 +20,7 @@ let view = [];                                   // lo que se ve: [{ it, s }]
 let active = 0;
 let picked = [];                                 // claves marcadas, en orden de pegado
 let anchor = null;
+let navegando = false;                           // tras moverse con flechas, Espacio marca
 let scope = "todo";                              // ámbito elegido
 let effScope = "todo";                           // ámbito efectivo (con prefijo)
 let terms = [];
@@ -319,8 +320,8 @@ async function renderPreview() {
 }
 
 const HINTS = {
-  normal: [["Enter", "pegar"], ["Ctrl Espacio", "marcar"], ["Ctrl S", "guardar"], ["Ctrl P", "fijar"], ["Tab", "vista previa"]],
-  persona: [["Enter", "pegar nombre"], ["Tab", "ficha"], ["Ctrl Espacio", "marcar"]],
+  normal: [["Enter", "pegar"], ["Espacio", "marcar"], ["Ctrl S", "guardar"], ["Ctrl P", "fijar"], ["Tab", "vista previa"]],
+  persona: [["Enter", "pegar nombre"], ["Tab", "ficha"], ["Espacio", "marcar"]],
   marcados: [["Ctrl Enter", "líneas"], ["Alt Enter", "seguido"], ["Ctrl Mayús Enter", "párrafos"], ["Alt Mayús Enter", "formulario"]],
   ficha: [["Espacio", "marcar campo"], ["Enter", "pegar"], ["Alt Mayús Enter", "formulario"], ["Esc", "volver"]],
   editor: [["Ctrl Enter", "guardar"], ["Esc", "cancelar"]],
@@ -337,6 +338,7 @@ function renderFooter() {
   else {
     if (lastError) parts.push(`<span class="mal">${esc(String(lastError))}</span>`);
     if (status.capture_error) parts.push(`<span class="mal">Captura: ${esc(status.capture_error)}</span>`);
+    if (status.atajo_error) parts.push(`<span class="mal">${esc(status.atajo_error)}</span>`);
     if (status.portal === "pendiente") parts.push("Pegado: esperando permiso");
     else if (status.portal !== "ok") parts.push(`<span class="mal">Pegado: ${esc(status.portal)}</span>  <kbd>Ctrl R</kbd> reintentar`);
     if (!status.layer_shell) parts.push(`<span class="mal">Sin layer-shell</span>`);
@@ -353,6 +355,7 @@ function renderFooter() {
 const activeItem = () => view[active]?.it;
 
 function move(delta, extend) {
+  navegando = true;
   if (!view.length) return;
   const key = activeItem().key;
   if (extend) {
@@ -736,7 +739,7 @@ function applyTheme() {
   else document.documentElement.dataset.tema = tema;
 }
 
-const TEXT_FIELDS = ["max_items", "focus_delay_ms", "step_delay_ms", "carpeta_biblioteca", "equipo", "carpeta_doctext"];
+const TEXT_FIELDS = ["max_items", "focus_delay_ms", "step_delay_ms", "carpeta_biblioteca", "equipo", "carpeta_doctext", "atajo"];
 
 function fillSettings() {
   if (!settings) return;
@@ -828,6 +831,7 @@ async function saveSettings(e) {
     carpeta_biblioteca: f.carpeta_biblioteca.value,
     equipo: f.equipo.value,
     carpeta_doctext: f.carpeta_doctext.value,
+    atajo: f.atajo.value,
   };
   try {
     settings = (await call("save_settings", { settings: next })) || next;
@@ -909,7 +913,8 @@ document.addEventListener("keydown", (e) => {
   } else if (ctrl && (k === "Home" || k === "End")) {
     e.preventDefault();
     move(k === "End" ? view.length : -view.length, false);
-  } else if (ctrl && e.code === "Space") {
+  } else if ((ctrl && e.code === "Space") || (k === " " && !ctrl && !alt && (navegando || !$q.value))) {
+    // Espacio marca si no se está escribiendo una búsqueda (o tras moverse con las flechas).
     e.preventDefault();
     toggleMark();
   } else if (k === "Enter") {
@@ -954,7 +959,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-$q.addEventListener("input", () => { active = 0; ficha = null; filter(); render(); });
+$q.addEventListener("input", () => { navegando = false; active = 0; ficha = null; filter(); render(); });
 
 /* ---------- Ratón ---------- */
 
@@ -964,6 +969,7 @@ $list.addEventListener("mousedown", (e) => {
   e.preventDefault(); // no quitar el foco al buscador
   active = Number(li.dataset.i);
   ficha = null;
+  navegando = true;
   if (e.ctrlKey) toggleMark(); else render();
 });
 
@@ -1042,6 +1048,7 @@ window.addEventListener("focus", () => { if ($ajustes.hidden && !editing) $q.foc
     status = ini.status;
     settings = ini.settings;
     $("version").textContent = `DOClipboard ${ini.version}`;
+    document.querySelectorAll(".solo-windows").forEach((el) => (el.hidden = ini.plataforma !== "windows"));
   }
   applyTheme();
   rebuild();

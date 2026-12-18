@@ -40,6 +40,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html, body {
   margin: 0;
@@ -422,7 +423,8 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 #menu input,
 .cats input[type="text"],
 .campo.ruta input,
-.campo input[name="equipo"] {
+.campo input[name="equipo"],
+.campo input[name="atajo"] {
   padding: 5px 7px;
   border: 1px solid var(--linea);
   border-radius: 3px;
@@ -458,7 +460,8 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 /* Ajustes: rutas y categorías */
 .campo.ruta { grid-template-columns: 1fr; }
 .campo.ruta input { width: 100%; }
-.campo input[name="equipo"] { width: 160px; }
+.campo input[name="equipo"],
+.campo input[name="atajo"] { width: 160px; }
 .campo input[type="checkbox"] { accent-color: var(--seleccion); margin: 0; justify-self: end; }
 #carpeta-actual { word-break: break-all; }
 
