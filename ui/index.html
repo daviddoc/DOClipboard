@@ -9,6 +9,7 @@
   <div id="app">
     <header>
       <input id="q" type="text" placeholder="Buscar" autocomplete="off" spellcheck="false" aria-label="Buscar en el historial">
+      <button id="ambito" type="button" title="Ámbito de búsqueda (Ctrl+Tab)" aria-haspopup="menu">Todo</button>
       <span id="count" aria-live="polite"></span>
       <button id="engranaje" type="button" title="Ajustes (Ctrl+,)" aria-label="Ajustes" aria-pressed="false">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 1h2.8l.4 1.9c.4.2.8.4 1.1.7l1.9-.6 1.4 2.4-1.5 1.3a4.6 4.6 0 0 1 0 1.3l1.5 1.3-1.4 2.4-1.9-.6c-.3.3-.7.5-1.1.7L9.4 15H6.6l-.4-1.9c-.4-.2-.8-.4-1.1-.7l-1.9.6-1.4-2.4 1.5-1.3a4.6 4.6 0 0 1 0-1.3L1.8 6.7l1.4-2.4 1.9.6c.3-.3.7-.5 1.1-.7zM8 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/></svg>
@@ -34,6 +35,11 @@
             </div>
           </fieldset>
           <label class="campo">
+            <span>Pegar sin formato por defecto</span>
+            <input name="sin_formato_por_defecto" type="checkbox">
+            <small>Enter pega sin formato y Mayús+Enter con formato.</small>
+          </label>
+          <label class="campo">
             <span>Espera antes de pegar</span>
             <span class="unidad"><input name="focus_delay_ms" type="number" min="0" max="2000" step="10"> ms</span>
             <small>Súbela si a veces no se pega nada.</small>
@@ -44,6 +50,31 @@
             <small>Súbela si algún campo se queda vacío.</small>
           </label>
           <p id="guardado" aria-live="polite"></p>
+
+          <h2>Biblioteca</h2>
+          <label class="campo ruta">
+            <span>Carpeta compartida</span>
+            <input name="carpeta_biblioteca" type="text" spellcheck="false" placeholder="Solo en este equipo">
+            <small>Para tenerla en casa y en el trabajo, una carpeta de OneDrive. Ahora: <span id="carpeta-actual"></span></small>
+          </label>
+          <label class="campo">
+            <span>Nombre de este equipo</span>
+            <input name="equipo" type="text" spellcheck="false">
+            <small>Cada equipo escribe en su propio archivo; por ejemplo, casa y trabajo.</small>
+          </label>
+          <div class="campo">
+            <span>Categorías</span>
+            <span></span>
+            <small>Una categoría protegida no deja borrar sus items sin confirmar.</small>
+          </div>
+          <ul id="cats" class="cats"></ul>
+
+          <h2>DOCText</h2>
+          <label class="campo ruta">
+            <span>Carpeta .doctext</span>
+            <input name="carpeta_doctext" type="text" spellcheck="false" placeholder="Sin DOCText">
+            <small id="estado-doctext"></small>
+          </label>
 
           <h2>Atajos</h2>
           <dl class="atajos">
@@ -56,9 +87,14 @@
             <dt>Ctrl Mayús Enter</dt><dd>Marcados, en párrafos</dd>
             <dt>Alt Mayús Enter</dt><dd>Rellenar formulario</dd>
             <dt>Ctrl P</dt><dd>Fijar o soltar</dd>
+            <dt>Ctrl S</dt><dd>Guardar en una categoría</dd>
+            <dt>Ctrl E</dt><dd>Editar</dd>
+            <dt>Ctrl ↑ ↓</dt><dd>Reordenar (en una categoría o en los fijados)</dd>
+            <dt>Ctrl Tab</dt><dd>Cambiar de ámbito</dd>
+            <dt># / @</dt><dd>Buscar en etiquetas, snippets o personas</dd>
             <dt>Supr</dt><dd>Borrar</dd>
             <dt>Menú, Mayús F10</dt><dd>Menú del item</dd>
-            <dt>Tab</dt><dd>Vista previa</dd>
+            <dt>Tab</dt><dd>Vista previa; en una persona, su ficha</dd>
             <dt>Ctrl ,</dt><dd>Ajustes</dd>
             <dt>Ctrl Q</dt><dd>Salir</dd>
           </dl>

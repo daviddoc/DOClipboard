@@ -5,17 +5,22 @@
 compile_error!("Por ahora DOClipboard solo se compila para Linux.");
 
 mod content;
+mod doctext;
+mod library;
 mod linux;
 mod settings;
 mod store;
 
 use std::collections::VecDeque;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use content::Content;
+use doctext::{DocSnapshot, DocText};
+use library::{Cat, Library, Snapshot};
 use linux::paste::Paster;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use settings::Settings;
 use store::{ClipView, Full, Store};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
@@ -31,8 +36,11 @@ struct Status {
 
 struct App {
     store: Mutex<Store>,
+    library: Mutex<Library>,
+    doctext: Mutex<DocText>,
     settings: Mutex<Settings>,
-    settings_path: std::path::PathBuf,
+    settings_path: PathBuf,
+    data_dir: PathBuf,
     /// Contenidos que hemos puesto nosotros al pegar: no se vuelven a capturar.
     own: Mutex<VecDeque<u64>>,
     paster: Paster,
@@ -40,6 +48,11 @@ struct App {
 }
 
 type AppState = Arc<App>;
+type Res<T> = Result<T, String>;
+
+fn library_root(data_dir: &std::path::Path, s: &Settings) -> PathBuf {
+    if s.carpeta_biblioteca.is_empty() { data_dir.to_path_buf() } else { PathBuf::from(&s.carpeta_biblioteca) }
+}
 
 fn show(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
@@ -60,49 +73,237 @@ fn toggle(app: &AppHandle) {
     }
 }
 
-/* ---------- Comandos de la interfaz ---------- */
+fn emit_library(app: &AppHandle, state: &AppState) {
+    let snap = state.library.lock().unwrap().snapshot();
+    let _ = app.emit("biblioteca", snap);
+}
 
-#[tauri::command]
-fn history_list(state: State<'_, AppState>) -> Vec<ClipView> {
-    state.store.lock().unwrap().list()
+fn emit_doctext(app: &AppHandle, state: &AppState) {
+    let snap = state.doctext.lock().unwrap().snapshot.clone();
+    let _ = app.emit("doctext", snap);
+}
+
+/// Separa `h:12` en ("h", "12").
+fn split_key(key: &str) -> (&str, &str) {
+    key.split_once(':').unwrap_or(("", key))
+}
+
+const DOCTEXT_READONLY: &str = "Este item se cambia en DOCText.";
+
+/* ---------- Estado inicial y vistas ---------- */
+
+#[derive(Serialize)]
+struct Initial {
+    historial: Vec<ClipView>,
+    biblioteca: Snapshot,
+    doctext: DocSnapshot,
+    status: Status,
+    settings: Settings,
 }
 
 #[tauri::command]
-fn item_full(state: State<'_, AppState>, id: i64) -> Option<Full> {
-    state.store.lock().unwrap().full(id)
+fn initial(state: State<'_, AppState>) -> Initial {
+    Initial {
+        historial: state.store.lock().unwrap().list(),
+        biblioteca: state.library.lock().unwrap().snapshot(),
+        doctext: state.doctext.lock().unwrap().snapshot.clone(),
+        status: state.status.lock().unwrap().clone(),
+        settings: state.settings.lock().unwrap().clone(),
+    }
 }
 
 #[tauri::command]
-fn set_pinned(state: State<'_, AppState>, id: i64, pinned: bool) -> Option<ClipView> {
-    state.store.lock().unwrap().set_pinned(id, pinned)
+fn item_full(state: State<'_, AppState>, key: String) -> Option<Full> {
+    match split_key(&key) {
+        ("h", id) => state.store.lock().unwrap().full(id.parse().ok()?),
+        ("b", id) => {
+            let lib = state.library.lock().unwrap();
+            let it = lib.item(id)?;
+            Some(Full { text: it.texto, image: lib.image_url(id) })
+        }
+        _ => None,
+    }
+}
+
+/* ---------- Organizar ---------- */
+
+/// Ctrl+P: un item del historial pasa a la biblioteca como fijado;
+/// uno de la biblioteca se fija o se suelta.
+#[tauri::command]
+fn pin(app: AppHandle, state: State<'_, AppState>, key: String) -> Res<()> {
+    match split_key(&key) {
+        ("h", id) => {
+            let id: i64 = id.parse().map_err(|_| "Item no válido")?;
+            let content = state.store.lock().unwrap().get(id).ok_or("El item ya no existe")?;
+            state.library.lock().unwrap().add_content(&content, None, true)?;
+        }
+        ("b", id) => {
+            let mut lib = state.library.lock().unwrap();
+            let mut it = lib.item(id).ok_or("El item ya no existe")?;
+            it.fijado = !it.fijado;
+            if it.fijado {
+                it.orden_fijado = lib.min_pinned_order() - 1.0;
+            }
+            lib.put(it)?;
+        }
+        _ => return Err(DOCTEXT_READONLY.into()),
+    }
+    emit_library(&app, &state);
+    Ok(())
+}
+
+/// Ctrl+S: guarda en una categoría (o la crea). `categoria = None` y `nueva = None`
+/// significa «sin categoría».
+#[tauri::command]
+fn save_to(app: AppHandle, state: State<'_, AppState>, keys: Vec<String>, categoria: Option<String>, nueva: Option<String>) -> Res<()> {
+    let mut lib = state.library.lock().unwrap();
+    let cat = match (categoria, nueva) {
+        (_, Some(n)) if !n.trim().is_empty() => Some(lib.new_cat(&n)?.id),
+        (c, _) => c,
+    };
+    let mut skipped = 0;
+    for key in &keys {
+        match split_key(key) {
+            ("h", id) => {
+                let id: i64 = id.parse().map_err(|_| "Item no válido")?;
+                let content = state.store.lock().unwrap().get(id);
+                if let Some(c) = content {
+                    lib.add_content(&c, cat.clone(), false)?;
+                }
+            }
+            ("b", id) => {
+                if let Some(mut it) = lib.item(id) {
+                    if it.categoria != cat {
+                        it.orden = lib.items().filter(|i| i.categoria == cat).map(|i| i.orden).fold(0.0_f64, f64::max) + 1.0;
+                        it.categoria = cat.clone();
+                        lib.put(it)?;
+                    }
+                }
+            }
+            _ => skipped += 1,
+        }
+    }
+    drop(lib);
+    emit_library(&app, &state);
+    if skipped == keys.len() {
+        return Err(DOCTEXT_READONLY.into());
+    }
+    Ok(())
 }
 
 #[tauri::command]
-fn delete_item(state: State<'_, AppState>, id: i64) -> bool {
-    state.store.lock().unwrap().delete(id)
+fn delete(app: AppHandle, state: State<'_, AppState>, key: String) -> Res<()> {
+    match split_key(&key) {
+        ("h", id) => {
+            let id: i64 = id.parse().map_err(|_| "Item no válido")?;
+            state.store.lock().unwrap().delete(id);
+            let _ = app.emit("removed", vec![id]);
+        }
+        ("b", id) => {
+            state.library.lock().unwrap().delete(id)?;
+            emit_library(&app, &state);
+        }
+        _ => return Err(DOCTEXT_READONLY.into()),
+    }
+    Ok(())
+}
+
+/// Ctrl+E: cambia el texto (y el título, en la biblioteca).
+#[tauri::command]
+fn edit(app: AppHandle, state: State<'_, AppState>, key: String, texto: Option<String>, titulo: Option<String>) -> Res<()> {
+    match split_key(&key) {
+        ("h", id) => {
+            let id: i64 = id.parse().map_err(|_| "Item no válido")?;
+            if let Some(t) = texto {
+                let view = state.store.lock().unwrap().update_text(id, &t).ok_or("No se pudo guardar")?;
+                let _ = app.emit("clip", view);
+            }
+        }
+        ("b", id) => {
+            let mut lib = state.library.lock().unwrap();
+            let mut it = lib.item(id).ok_or("El item ya no existe")?;
+            if let Some(t) = texto {
+                if it.tipo != "image" && it.texto.as_deref() != Some(t.as_str()) {
+                    it.texto = Some(t);
+                    it.html = None; // editado a mano: se queda sin formato
+                    it.tipo = "text".into();
+                }
+            }
+            it.titulo = titulo.map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+            lib.put(it)?;
+            drop(lib);
+            emit_library(&app, &state);
+        }
+        _ => return Err(DOCTEXT_READONLY.into()),
+    }
+    Ok(())
+}
+
+/// Ctrl+↑/↓: nuevo orden de un item de la biblioteca (`campo` = "orden" u "orden_fijado").
+#[tauri::command]
+fn reorder(app: AppHandle, state: State<'_, AppState>, id: String, campo: String, valor: f64) -> Res<()> {
+    let mut lib = state.library.lock().unwrap();
+    let mut it = lib.item(&id).ok_or("El item ya no existe")?;
+    if campo == "orden_fijado" {
+        it.orden_fijado = valor;
+    } else {
+        it.orden = valor;
+    }
+    lib.put(it)?;
+    drop(lib);
+    emit_library(&app, &state);
+    Ok(())
 }
 
 #[tauri::command]
-fn get_settings(state: State<'_, AppState>) -> Settings {
-    state.settings.lock().unwrap().clone()
+fn category_create(app: AppHandle, state: State<'_, AppState>, nombre: String) -> Res<Cat> {
+    let cat = state.library.lock().unwrap().new_cat(&nombre)?;
+    emit_library(&app, &state);
+    Ok(cat)
 }
 
-/// Guarda los ajustes y los aplica al momento. Si baja el límite, recorta el historial.
 #[tauri::command]
-fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Settings) -> Result<Settings, String> {
+fn category_update(app: AppHandle, state: State<'_, AppState>, id: String, nombre: String, protegida: bool) -> Res<()> {
+    let mut lib = state.library.lock().unwrap();
+    let mut cat: Cat = lib.cat(&id).ok_or("La categoría ya no existe")?;
+    if !nombre.trim().is_empty() {
+        cat.nombre = nombre.trim().to_string();
+    }
+    cat.protegida = protegida;
+    lib.put_cat(cat)?;
+    drop(lib);
+    emit_library(&app, &state);
+    Ok(())
+}
+
+#[tauri::command]
+fn category_delete(app: AppHandle, state: State<'_, AppState>, id: String) -> Res<()> {
+    state.library.lock().unwrap().delete_cat(&id)?;
+    emit_library(&app, &state);
+    Ok(())
+}
+
+/* ---------- Ajustes y estado ---------- */
+
+#[tauri::command]
+fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Settings) -> Res<Settings> {
     let settings = settings.sanitize();
     settings.save(&state.settings_path)?;
-    *state.settings.lock().unwrap() = settings.clone();
+    let old = std::mem::replace(&mut *state.settings.lock().unwrap(), settings.clone());
+
     let removed = state.store.lock().unwrap().prune(settings.max_items);
     if !removed.is_empty() {
         let _ = app.emit("removed", removed);
     }
+    if old.carpeta_biblioteca != settings.carpeta_biblioteca || old.equipo != settings.equipo {
+        *state.library.lock().unwrap() = Library::open(&library_root(&state.data_dir, &settings), &settings.equipo);
+        emit_library(&app, &state);
+    }
+    if old.carpeta_doctext != settings.carpeta_doctext {
+        *state.doctext.lock().unwrap() = DocText::open(&settings.carpeta_doctext);
+        emit_doctext(&app, &state);
+    }
     Ok(settings)
-}
-
-#[tauri::command]
-fn status(state: State<'_, AppState>) -> Status {
-    state.status.lock().unwrap().clone()
 }
 
 #[tauri::command]
@@ -116,14 +317,14 @@ fn quit(app: AppHandle) {
 }
 
 #[tauri::command]
-async fn connect_portal(app: AppHandle, window: WebviewWindow, state: State<'_, AppState>) -> Result<(), String> {
+async fn connect_portal(app: AppHandle, window: WebviewWindow, state: State<'_, AppState>) -> Res<()> {
     let _ = window.hide();
     let result = state.paster.connect().await;
     set_portal_status(&app, &state, &result);
     result
 }
 
-fn set_portal_status(app: &AppHandle, state: &AppState, result: &Result<(), String>) {
+fn set_portal_status(app: &AppHandle, state: &AppState, result: &Res<()>) {
     let snapshot = {
         let mut s = state.status.lock().unwrap();
         s.portal = match result {
@@ -137,7 +338,35 @@ fn set_portal_status(app: &AppHandle, state: &AppState, result: &Result<(), Stri
 
 /* ---------- Pegado ---------- */
 
-async fn put(state: &AppState, content: Content) -> Result<(), String> {
+/// Lo que se pega: un item (por su clave) o un texto suelto (campos de una ficha).
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Ref {
+    Key { key: String },
+    Text { text: String },
+}
+
+fn resolve(state: &AppState, r: &Ref, hoy: &str) -> Option<Content> {
+    match r {
+        Ref::Text { text } => Some(Content::Text(text.clone())),
+        Ref::Key { key } => match split_key(key) {
+            ("h", id) => state.store.lock().unwrap().get(id.parse().ok()?),
+            ("b", id) => state.library.lock().unwrap().content(id),
+            ("d", _) => {
+                let doc = state.doctext.lock().unwrap();
+                let it = doc.item(key)?;
+                Some(Content::Text(if it.cat == "snippets" {
+                    doctext::expand_snippet(&it.insert, hoy)
+                } else {
+                    it.insert.clone()
+                }))
+            }
+            _ => None,
+        },
+    }
+}
+
+async fn put(state: &AppState, content: Content) -> Res<()> {
     {
         let mut own = state.own.lock().unwrap();
         own.push_back(content.hash64());
@@ -155,28 +384,25 @@ fn sleep(ms: u64) -> tokio::time::Sleep {
 }
 
 /// Modos:
-/// - `uno`: el item tal cual (con formato si lo tiene);
-/// - `plano`: el item sin formato;
-/// - `lineas`, `seguido`, `parrafos`: varios items unidos como texto;
+/// - `uno`: el primer item tal cual (con formato si lo tiene);
+/// - `plano`: el primer item sin formato;
+/// - `lineas`, `seguido`, `parrafos`: varios unidos como texto;
 /// - `form`: pega, pulsa Tab, pega…
 #[tauri::command]
 async fn paste(
     app: AppHandle,
     window: WebviewWindow,
     state: State<'_, AppState>,
-    ids: Vec<i64>,
+    refs: Vec<Ref>,
     mode: String,
-) -> Result<(), String> {
-    let items: Vec<Content> = {
-        let s = state.store.lock().unwrap();
-        ids.iter().filter_map(|id| s.get(*id)).collect()
-    };
-    if items.is_empty() {
-        return Ok(());
-    }
+    hoy: String,
+) -> Res<()> {
     let state = state.inner().clone();
+    let items: Vec<Content> = refs.iter().filter_map(|r| resolve(&state, r, &hoy)).collect();
+    if items.is_empty() {
+        return Err("No hay nada que pegar".into());
+    }
 
-    // Preparar lo que se va a pegar antes de ocultar la ventana.
     let single = match mode.as_str() {
         "lineas" | "seguido" | "parrafos" => {
             let texts: Vec<&str> = items.iter().filter_map(Content::plain).collect();
@@ -193,21 +419,24 @@ async fn paste(
         _ => Some(items[0].clone()),
     };
 
-    let _ = window.hide();
     let (focus_delay, step) = {
         let s = state.settings.lock().unwrap();
         (s.focus_delay_ms, s.step_delay_ms)
     };
+    let _ = window.hide();
     sleep(focus_delay).await;
 
     match single {
         Some(content) => {
             put(&state, content).await?;
             state.paster.ctrl_v(false).await?;
-            // Un item pegado solo sube arriba del historial.
-            if ids.len() == 1 {
-                if let Some(view) = state.store.lock().unwrap().touch(ids[0]) {
-                    let _ = app.emit("clip", view);
+            // Un item del historial pegado solo sube arriba.
+            if let [Ref::Key { key }] = refs.as_slice() {
+                if let ("h", id) = split_key(key) {
+                    let view = id.parse().ok().and_then(|id| state.store.lock().unwrap().touch(id));
+                    if let Some(view) = view {
+                        let _ = app.emit("clip", view);
+                    }
                 }
             }
         }
@@ -227,7 +456,7 @@ async fn paste(
     Ok(())
 }
 
-/* ---------- Captura ---------- */
+/* ---------- Captura y vigilancia ---------- */
 
 fn on_capture(app: &AppHandle, state: &AppState, content: Content) {
     let hash = content.hash64();
@@ -242,10 +471,10 @@ fn on_capture(app: &AppHandle, state: &AppState, content: Content) {
         Content::Image { bytes, .. } => content::thumbnail(bytes),
         _ => None,
     };
+    let max = state.settings.lock().unwrap().max_items;
     let (view, removed) = {
         let s = state.store.lock().unwrap();
         let view = s.add(&content, thumb);
-        let max = state.settings.lock().unwrap().max_items;
         (view, s.prune(max))
     };
     if let Ok(view) = view {
@@ -254,6 +483,38 @@ fn on_capture(app: &AppHandle, state: &AppState, content: Content) {
     if !removed.is_empty() {
         let _ = app.emit("removed", removed);
     }
+}
+
+/// Recarga la biblioteca y DOCText cuando cambian sus archivos (p. ej. por Insync).
+fn spawn_folder_watcher(app: AppHandle, state: AppState) {
+    std::thread::Builder::new()
+        .name("vigilancia".into())
+        .spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(2));
+            let lib_changed = {
+                let mut lib = state.library.lock().unwrap();
+                let changed = lib.changed();
+                if changed {
+                    lib.reload();
+                }
+                changed
+            };
+            if lib_changed {
+                emit_library(&app, &state);
+            }
+            let doc_changed = {
+                let mut doc = state.doctext.lock().unwrap();
+                let changed = doc.changed();
+                if changed {
+                    doc.reload();
+                }
+                changed
+            };
+            if doc_changed {
+                emit_doctext(&app, &state);
+            }
+        })
+        .expect("no se pudo iniciar la vigilancia de carpetas");
 }
 
 fn main() {
@@ -272,15 +533,26 @@ fn main() {
         .setup(move |app| {
             let data_dir = app.path().app_data_dir()?;
             let config_dir = app.path().app_config_dir()?;
-            let settings = Settings::load(&config_dir.join("ajustes.json"));
+            let settings_path = config_dir.join("ajustes.json");
+            let settings = Settings::load(&settings_path);
             let store = Store::open(&data_dir.join("historial.sqlite"))
                 .map_err(|e| format!("No se pudo abrir el historial: {e}"))?;
             store.prune(settings.max_items);
 
+            let mut library = Library::open(&library_root(&data_dir, &settings), &settings.equipo);
+            // Los fijados de la versión anterior pasan a la biblioteca.
+            for c in store.take_pinned() {
+                let _ = library.add_content(&c, None, true);
+            }
+            let doctext = DocText::open(&settings.carpeta_doctext);
+
             let state: AppState = Arc::new(App {
                 store: Mutex::new(store),
+                library: Mutex::new(library),
+                doctext: Mutex::new(doctext),
                 settings: Mutex::new(settings),
-                settings_path: config_dir.join("ajustes.json"),
+                settings_path,
+                data_dir: data_dir.clone(),
                 own: Mutex::new(VecDeque::new()),
                 paster: Paster::new(data_dir.join("portal-token")),
                 status: Mutex::new(Status { portal: "pendiente".into(), ..Default::default() }),
@@ -298,6 +570,8 @@ fn main() {
                 s.layer_shell = layer_shell;
                 s.capture_error = capture.err();
             }
+
+            spawn_folder_watcher(app.handle().clone(), state.clone());
 
             // Pedir el permiso de pegado al arrancar, no en el primer pegado.
             let handle = app.handle().clone();
@@ -318,13 +592,17 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            history_list,
+            initial,
             item_full,
-            set_pinned,
-            delete_item,
-            get_settings,
+            pin,
+            save_to,
+            delete,
+            edit,
+            reorder,
+            category_create,
+            category_update,
+            category_delete,
             save_settings,
-            status,
             hide,
             quit,
             paste,

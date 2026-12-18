@@ -888,6 +888,7 @@ dependencies = [
  "gtk",
  "gtk-layer-shell",
  "image",
+ "regex",
  "rusqlite",
  "serde",
  "serde_json",

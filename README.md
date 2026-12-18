@@ -3,7 +3,7 @@
 Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunner.
 El plan completo está en [PLAN.md](PLAN.md).
 
-**Estado:** fase 1 (historial guardado). Solo para KDE Plasma con Wayland.
+**Estado:** fase 2 (biblioteca, categorías y DOCText). Solo para KDE Plasma con Wayland.
 
 ## Instalar en Kubuntu
 
@@ -40,6 +40,27 @@ La primera vez, KDE pide permiso de **control remoto**. DOClipboard lo usa solo 
 
 Cada vez que arranca, KDE avisa con la notificación «Sesión de control remoto iniciada». Para quitarla: Preferencias del sistema → Notificaciones → Configuración de aplicaciones → **Integración del portal de KDE** → elige el evento de control remoto iniciado y desmarca «Mostrar un mensaje en una ventana emergente».
 
+## Historial y biblioteca
+
+- **Historial:** lo que copias. Se queda en este equipo y se borra solo al pasar del límite.
+- **Biblioteca:** lo que decides guardar, con categorías y orden a mano. No se borra nunca sola.
+  - Ctrl+S guarda el item en una categoría (escribe para buscarla o crear una nueva).
+  - Ctrl+P lo fija: lo guarda en la biblioteca y lo muestra arriba al abrir.
+  - Una categoría **protegida** pide pulsar Supr dos veces para borrar sus items.
+- **DOCText:** si indicas la carpeta `.doctext` (o la de la bóveda) en los ajustes, sus etiquetas, snippets y personas aparecen como categorías, con los iconos `#`, `/` y `@`. Son de solo lectura: se cambian en DOCText y DOClipboard se actualiza solo.
+
+Al abrir se ven los fijados y el historial. Al buscar se busca en todo. Para buscar en un sitio concreto:
+
+| Escribe o pulsa | Busca en |
+|---|---|
+| `#texto` | Etiquetas |
+| `/texto` | Snippets |
+| `@texto` | Personas |
+| Ctrl+Tab, Ctrl+Mayús+Tab o clic en el ámbito | Todo, Historial, Biblioteca o una categoría |
+| ` #texto` (con un espacio delante) | Todo, buscando el `#` tal cual |
+
+**Personas:** Enter pega el nombre, igual que «@» en DOCText. Tab abre su ficha: Espacio marca campos (aparece su número de orden) y Enter los pega; Alt+Mayús+Enter rellena un formulario con ellos.
+
 ## Atajos
 
 | Atajo | Acción |
@@ -54,10 +75,14 @@ Cada vez que arranca, KDE avisa con la notificación «Sesión de control remoto
 | Alt+Enter | Pegar los marcados todo seguido, separados por un espacio |
 | Ctrl+Mayús+Enter | Pegar los marcados en párrafos (línea en blanco entre ellos) |
 | Alt+Mayús+Enter | Rellenar formulario: pega, pulsa Tab, pega… |
-| Ctrl+P | Fijar o soltar (los fijados van arriba y no se borran) |
+| Ctrl+P | Fijar o soltar |
+| Ctrl+S | Guardar en una categoría de la biblioteca |
+| Ctrl+E | Editar el texto (y el título, en la biblioteca); Ctrl+Enter guarda |
+| Ctrl+↑ / ↓ | Reordenar dentro de una categoría o entre los fijados |
+| Ctrl+Tab / Ctrl+Mayús+Tab | Cambiar de ámbito |
 | Supr | Borrar el item (Mayús+Supr si estás escribiendo en mitad de la búsqueda) |
 | Menú o Mayús+F10 | Menú del item (también con el botón derecho) |
-| Tab | Mostrar u ocultar la vista previa |
+| Tab | Mostrar u ocultar la vista previa; en una persona, su ficha |
 | Ctrl+, | Ajustes (también con el engranaje) |
 | Ctrl+R | Volver a pedir el permiso de pegado |
 | Ctrl+Q | Salir |
@@ -70,7 +95,10 @@ También se puede cerrar desde una terminal con `DOClipboard-linux --quit`.
 | Qué | Dónde |
 |---|---|
 | Historial | `~/.local/share/es.doc.doclipboard/historial.sqlite` |
+| Biblioteca | La carpeta compartida de los ajustes; si está vacía, `~/.local/share/es.doc.doclipboard/` |
 | Ajustes | `~/.config/es.doc.doclipboard/ajustes.json` |
+
+La biblioteca guarda en `biblioteca/<equipo>.jsonl` los cambios de cada equipo y en `img/` sus imágenes. Cada equipo solo escribe en su propio archivo, así que se puede sincronizar con OneDrive sin conflictos. Para compartirla entre casa y el trabajo, pon en los dos equipos la misma carpeta de OneDrive y un nombre de equipo distinto.
 
 El historial no sale del equipo. Los ajustes se cambian desde el engranaje (Ctrl+,) y se aplican al momento:
 
@@ -80,6 +108,10 @@ El historial no sale del equipo. Los ajustes se cambian desde el engranaje (Ctrl
 | `focus_delay_ms` | 160 | Espera antes de pegar, para que el foco vuelva a la app de destino |
 | `step_delay_ms` | 90 | Pausa entre pasos al rellenar un formulario |
 | `tema` | `sistema` | `sistema`, `oscuro` o `claro` |
+| `sin_formato_por_defecto` | no | Enter pega sin formato y Mayús+Enter con formato |
+| `carpeta_biblioteca` | vacía | Carpeta compartida de la biblioteca |
+| `equipo` | nombre del equipo | Nombre de este equipo en la biblioteca |
+| `carpeta_doctext` | vacía | Carpeta `.doctext` o la bóveda que la contiene |
 
 Si al pegar a veces no aparece nada, sube `focus_delay_ms`.
 

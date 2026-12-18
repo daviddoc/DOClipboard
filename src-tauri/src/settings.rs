@@ -14,11 +14,37 @@ pub struct Settings {
     pub step_delay_ms: u64,
     /// "sistema", "oscuro" o "claro".
     pub tema: String,
+    /// Enter pega sin formato y Mayús+Enter con formato.
+    pub sin_formato_por_defecto: bool,
+    /// Carpeta de datos compartidos (biblioteca). Vacía = la carpeta de datos local.
+    pub carpeta_biblioteca: String,
+    /// Nombre de este equipo en la biblioteca (casa, trabajo…).
+    pub equipo: String,
+    /// Carpeta `.doctext` (o la bóveda que la contiene). Vacía = sin DOCText.
+    pub carpeta_doctext: String,
+}
+
+fn default_device() -> String {
+    let host = std::fs::read_to_string("/etc/hostname")
+        .ok()
+        .or_else(|| std::env::var("COMPUTERNAME").ok())
+        .or_else(|| std::env::var("HOSTNAME").ok())
+        .unwrap_or_default();
+    crate::library::clean_device(&host)
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { max_items: 500, focus_delay_ms: 160, step_delay_ms: 90, tema: "sistema".into() }
+        Self {
+            max_items: 500,
+            focus_delay_ms: 160,
+            step_delay_ms: 90,
+            tema: "sistema".into(),
+            sin_formato_por_defecto: false,
+            carpeta_biblioteca: String::new(),
+            equipo: default_device(),
+            carpeta_doctext: String::new(),
+        }
     }
 }
 
@@ -49,6 +75,9 @@ impl Settings {
         if !["sistema", "oscuro", "claro"].contains(&self.tema.as_str()) {
             self.tema = "sistema".into();
         }
+        self.equipo = if self.equipo.trim().is_empty() { default_device() } else { crate::library::clean_device(&self.equipo) };
+        self.carpeta_biblioteca = self.carpeta_biblioteca.trim().to_string();
+        self.carpeta_doctext = self.carpeta_doctext.trim().to_string();
         self
     }
 

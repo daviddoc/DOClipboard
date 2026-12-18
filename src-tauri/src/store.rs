@@ -31,6 +31,8 @@ pub struct ClipView {
     pub size: usize,
     pub pinned: bool,
     pub used: i64,
+    /// Huella del contenido (la misma que usa la biblioteca).
+    pub hash: String,
 }
 
 /// Contenido completo para la vista previa.
@@ -44,7 +46,7 @@ pub struct Store {
     db: Connection,
 }
 
-const COLUMNS: &str = "id, kind, substr(text, 1, ?1), length(text), thumb, width, height, size, pinned, used";
+const COLUMNS: &str = "id, kind, substr(text, 1, ?1), length(text), thumb, width, height, size, pinned, used, hash";
 
 fn view_from_row(r: &Row) -> rusqlite::Result<ClipView> {
     let text: Option<String> = r.get(2)?;
@@ -62,6 +64,7 @@ fn view_from_row(r: &Row) -> rusqlite::Result<ClipView> {
         size: r.get::<_, i64>(7)?.max(0) as usize,
         pinned: r.get::<_, i64>(8)? != 0,
         used: r.get(9)?,
+        hash: format!("{:016x}", r.get::<_, i64>(10)? as u64),
     })
 }
 
@@ -193,9 +196,35 @@ impl Store {
         self.view(id)
     }
 
+    #[allow(dead_code)] // los fijados viven ahora en la biblioteca; se usa en pruebas
     pub fn set_pinned(&self, id: i64, pinned: bool) -> Option<ClipView> {
         self.db.execute("UPDATE items SET pinned = ?2 WHERE id = ?1", params![id, pinned as i64]).ok()?;
         self.view(id)
+    }
+
+    /// Cambia el texto de un item (pierde el formato, porque se ha editado).
+    pub fn update_text(&self, id: i64, text: &str) -> Option<ClipView> {
+        let hash = Content::Text(text.to_string()).hash64() as i64;
+        // Si el texto nuevo ya existe en otro item, ese se sustituye por este.
+        let _ = self.db.execute("DELETE FROM items WHERE hash = ?1 AND id != ?2", params![hash, id]);
+        self.db
+            .execute(
+                "UPDATE items SET kind = 'text', text = ?2, html = NULL, hash = ?3, size = ?4, used = ?5 WHERE id = ?1 AND kind != 'image'",
+                params![id, text, hash, text.len() as i64, now_ms()],
+            )
+            .ok()?;
+        self.view(id)
+    }
+
+    /// Items fijados con la versión anterior (ahora los fijados viven en la biblioteca).
+    pub fn take_pinned(&self) -> Vec<Content> {
+        let ids: Vec<i64> = match self.db.prepare("SELECT id FROM items WHERE pinned = 1 ORDER BY used DESC") {
+            Ok(mut st) => st.query_map([], |r| r.get(0)).map(|r| r.filter_map(Result::ok).collect()).unwrap_or_default(),
+            Err(_) => Vec::new(),
+        };
+        let out = ids.iter().filter_map(|id| self.get(*id)).collect();
+        let _ = self.db.execute("UPDATE items SET pinned = 0 WHERE pinned = 1", []);
+        out
     }
 
     pub fn delete(&self, id: i64) -> bool {

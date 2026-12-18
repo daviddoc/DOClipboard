@@ -4,72 +4,183 @@
 const tauri = window.__TAURI__;
 const call = (cmd, args) => (tauri ? tauri.core.invoke(cmd, args) : Promise.resolve(null));
 const listen = (ev, fn) => tauri && tauri.event.listen(ev, (e) => fn(e.payload));
+const $ = (id) => document.getElementById(id);
 
-const $q = document.getElementById("q");
-const $list = document.getElementById("list");
-const $preview = document.getElementById("preview");
-const $count = document.getElementById("count");
-const $state = document.getElementById("state");
-const $hint = document.getElementById("hint");
-const $ajustes = document.getElementById("ajustes");
-const $form = document.getElementById("form-ajustes");
-const $gear = document.getElementById("engranaje");
-const $menu = document.getElementById("menu");
-const $guardado = document.getElementById("guardado");
+const $q = $("q"), $list = $("list"), $preview = $("preview"), $count = $("count");
+const $state = $("state"), $hint = $("hint"), $ajustes = $("ajustes"), $form = $("form-ajustes");
+const $gear = $("engranaje"), $menu = $("menu"), $guardado = $("guardado"), $ambito = $("ambito");
 
-let items = [];        // historial, el usado más recientemente primero
-let view = [];         // lo que se muestra: { it, s }
-let active = 0;        // posición del item activo en `view`
-let picked = [];       // ids marcados, en orden de pegado
+/* ---------- Estado ---------- */
+
+let hist = [];                                   // historial (vistas de Rust)
+let lib = { items: [], cats: [], carpeta: "", equipo: "" };
+let doc = { items: [], estado: "", carpeta: "" };
+let all = [];                                    // todo, normalizado
+let view = [];                                   // lo que se ve: [{ it, s }]
+let active = 0;
+let picked = [];                                 // claves marcadas, en orden de pegado
 let anchor = null;
-let terms = [];        // términos de búsqueda ya normalizados
+let scope = "todo";                              // ámbito elegido
+let effScope = "todo";                           // ámbito efectivo (con prefijo)
+let terms = [];
 let status = { capture_error: null, layer_shell: false, portal: "pendiente" };
-let openMs = null;
-let lastError = null;
-const fullCache = new Map(); // id → { text, image }
 let settings = null;
-let menuItems = [];    // acciones del menú abierto
-let menuActive = 0;
+let lastError = null;
+let flashMsg = null, flashTimer = null;
+let confirmDel = null;                           // { key, until } para categorías protegidas
+let ficha = null;                                // { key, idx, picked: [] }
+let editing = null;                              // clave del item en edición
+let menuMode = null;                             // "menu" | "picker" | "scopes"
+let menuItems = [], menuActive = 0, pickerKeys = [];
+const fullCache = new Map();
 
-/* ---------- Búsqueda difusa ---------- */
+const DOC_CATS = { etiquetas: { name: "Etiquetas", icon: "#" }, snippets: { name: "Snippets", icon: "/" }, personas: { name: "Personas", icon: "@" } };
+const PREFIX = { "#": "etiquetas", "/": "snippets", "@": "personas" };
 
-// Minúsculas y sin tildes, carácter a carácter (misma longitud que el original).
+/* ---------- Utilidades ---------- */
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const foldChar = (c) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().charAt(0) || c;
 const fold = (s) => Array.from(s, foldChar).join("");
+
+function size(n) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1048576) return `${Math.round(n / 1024)} KB`;
+  return `${(n / 1048576).toFixed(1)} MB`;
+}
+
+function today() {
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function flash(msg) {
+  flashMsg = msg;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { flashMsg = null; renderFooter(); }, 3500);
+  renderFooter();
+}
+
+const catName = (id) => lib.cats.find((c) => c.id === id)?.nombre || null;
+const catOf = (it) => (it.src === "b" ? lib.cats.find((c) => c.id === it.cat) : null);
+
+/* ---------- Datos ---------- */
+
+function rebuild() {
+  const keep = activeItem()?.key;
+  const libHashes = new Set(lib.items.map((i) => i.hash));
+  all = [
+    ...lib.items.map((i) => ({ ...i, key: `b:${i.id}`, src: "b", catName: catName(i.cat) })),
+    ...doc.items.map((d) => ({
+      key: d.key, src: "d", kind: d.cat, cat: d.cat, catName: DOC_CATS[d.cat].name,
+      title: d.title, text: d.text, insert: d.insert, detail: d.detail, fields: d.fields, more: 0,
+    })),
+    // Lo que ya está en la biblioteca no se repite desde el historial.
+    ...hist.filter((h) => !libHashes.has(h.hash)).map((h) => ({ ...h, key: `h:${h.id}`, src: "h", pinned: false })),
+  ];
+  const known = new Set(all.map((i) => i.key));
+  picked = picked.filter((k) => known.has(k));
+  filter();
+  const i = keep ? view.findIndex((v) => v.it.key === keep) : -1;
+  active = i >= 0 ? i : Math.min(active, Math.max(view.length - 1, 0));
+}
+
+function scopes() {
+  const out = [
+    { id: "todo", name: "Todo" },
+    { id: "historial", name: "Historial" },
+    { id: "biblioteca", name: "Biblioteca" },
+    ...lib.cats.map((c) => ({ id: `cat:${c.id}`, name: c.nombre, prot: c.protegida })),
+  ];
+  if (lib.items.some((i) => !i.cat)) out.push({ id: "sin", name: "Sin categoría" });
+  for (const [id, c] of Object.entries(DOC_CATS)) {
+    if (doc.items.some((d) => d.cat === id)) out.push({ id, name: c.name, icon: c.icon });
+  }
+  return out;
+}
+
+const scopeName = (id) => scopes().find((s) => s.id === id)?.name || DOC_CATS[id]?.name || "Todo";
+
+function inScope(it, sc) {
+  switch (sc) {
+    case "todo": return true;
+    case "historial": return it.src === "h";
+    case "biblioteca": return it.src !== "h";
+    case "sin": return it.src === "b" && !it.cat;
+    default:
+      if (sc.startsWith("cat:")) return it.src === "b" && it.cat === sc.slice(4);
+      return it.src === "d" && it.cat === sc;
+  }
+}
+
+/* ---------- Búsqueda difusa ---------- */
 
 function score(hay, needle) {
   const exact = hay.indexOf(needle);
   if (exact >= 0) {
-    const wordStart = exact === 0 || /[\s\-_/.,:;([@]/.test(hay[exact - 1]);
+    const wordStart = exact === 0 || /[\s\-_/.,:;([@#]/.test(hay[exact - 1]);
     return 100 + needle.length * 4 + (wordStart ? 20 : 0) + (exact === 0 ? 10 : 0) - Math.min(exact, 50) / 10;
   }
-  let s = 0, run = 0, from = 0;
+  let s = 0, run = 0, from = 0, first = -1;
   for (const ch of needle) {
     const i = hay.indexOf(ch, from);
     if (i < 0) return 0;
+    if (first < 0) first = i;
     run = i === from ? run + 1 : 0;
-    const wordStart = i === 0 || /[\s\-_/.,:;([@]/.test(hay[i - 1]);
+    const wordStart = i === 0 || /[\s\-_/.,:;([@#]/.test(hay[i - 1]);
     s += 1 + run * 2 + (wordStart ? 3 : 0);
     from = i + 1;
   }
+  // Letras demasiado dispersas no cuentan como coincidencia.
+  if (from - first > needle.length * 3 + 3) return 0;
   return s;
 }
 
 function hayOf(it) {
   if (it._hay === undefined) {
-    it._hay = fold(it.kind === "image" ? "imagen" : (it.text || ""));
+    const parts = [it.title, it.kind === "image" ? "imagen" : it.text, it.detail, it.catName];
+    if (it.fields) parts.push(...it.fields.map((f) => f[1]));
+    it._hay = fold(parts.filter(Boolean).join("\n"));
   }
   return it._hay;
 }
 
+function parseQuery() {
+  const raw = $q.value;
+  let text = raw;
+  effScope = scope;
+  if (raw.startsWith(" ")) {
+    text = raw.trimStart(); // espacio delante: el símbolo se busca tal cual
+  } else if (PREFIX[raw[0]]) {
+    effScope = PREFIX[raw[0]];
+    text = raw.slice(1);
+  }
+  terms = fold(text.trim()).split(/\s+/).filter(Boolean);
+}
+
+const byOrder = (f) => (a, b) => (a[f] ?? 0) - (b[f] ?? 0);
+
 function filter() {
-  terms = fold($q.value.trim()).split(/\s+/).filter(Boolean);
+  parseQuery();
+  const pool = all.filter((it) => inScope(it, effScope));
   if (!terms.length) {
-    // Sin búsqueda: primero los fijados, luego el resto, por uso.
-    view = [...items.filter((it) => it.pinned), ...items.filter((it) => !it.pinned)].map((it) => ({ it, s: 0 }));
+    if (effScope === "todo") {
+      // Al abrir: los fijados y después el historial.
+      const pins = pool.filter((i) => i.src === "b" && i.pinned).sort(byOrder("orden_fijado"));
+      view = [...pins, ...pool.filter((i) => i.src === "h")].map((it) => ({ it, s: 0 }));
+    } else if (effScope === "biblioteca") {
+      const catIdx = new Map(lib.cats.map((c, i) => [c.id, i]));
+      const own = pool.filter((i) => i.src === "b").sort((a, b) =>
+        (catIdx.get(a.cat) ?? -1) - (catIdx.get(b.cat) ?? -1) || a.orden - b.orden);
+      view = [...own, ...pool.filter((i) => i.src === "d")].map((it) => ({ it, s: 0 }));
+    } else if (effScope === "sin" || effScope.startsWith("cat:")) {
+      view = pool.sort(byOrder("orden")).map((it) => ({ it, s: 0 }));
+    } else {
+      view = pool.map((it) => ({ it, s: 0 }));
+    }
   } else {
     view = [];
-    for (const it of items) {
+    for (const it of pool) {
       const hay = hayOf(it);
       let total = 0;
       for (const t of terms) {
@@ -77,7 +188,7 @@ function filter() {
         if (!s) { total = 0; break; }
         total += s;
       }
-      if (total) view.push({ it, s: total + (it.pinned ? 5 : 0) });
+      if (total) view.push({ it, s: total + (it.src !== "h" ? 8 : 0) + (it.pinned ? 5 : 0) });
     }
     view.sort((a, b) => b.s - a.s);
   }
@@ -86,9 +197,6 @@ function filter() {
 
 /* ---------- Pintado ---------- */
 
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-// Marca en `line` las letras que coinciden con la búsqueda.
 function highlight(line) {
   if (!terms.length) return esc(line);
   const chars = Array.from(line);
@@ -96,10 +204,7 @@ function highlight(line) {
   const hit = new Array(chars.length).fill(false);
   for (const t of terms) {
     const i = folded.indexOf(t);
-    if (i >= 0) {
-      for (let k = i; k < i + t.length; k++) hit[k] = true;
-      continue;
-    }
+    if (i >= 0) { for (let k = i; k < i + t.length; k++) hit[k] = true; continue; }
     let from = 0;
     const pos = [];
     for (const ch of t) {
@@ -118,196 +223,510 @@ function highlight(line) {
   return open ? out + "</mark>" : out;
 }
 
-function size(n) {
-  if (n < 1024) return `${n} B`;
-  if (n < 1048576) return `${Math.round(n / 1024)} KB`;
-  return `${(n / 1048576).toFixed(1)} MB`;
+const PIN = '<svg class="pin" viewBox="0 0 16 16" aria-label="Fijado"><path d="M10 1.5 14.5 6l-1.4.6-2.6 2.6.4 3.3-1.2 1.2L7 10.9l-3.6 3.6-.9-.9L6.1 10 3.3 7.3l1.2-1.2 3.3.4 2.6-2.6z"/></svg>';
+const LOCK = '<svg class="candado" viewBox="0 0 16 16" aria-label="Protegida"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2h1v7h-9V7zm1.5 0h4V5a2 2 0 0 0-4 0z"/></svg>';
+
+function firstLine(text) {
+  const lines = (text || "").split("\n");
+  const hitLine = terms.length ? lines.find((l) => fold(l).includes(terms[0])) : null;
+  return { line: (hitLine || lines.find((l) => l.trim()) || "").trim().slice(0, 300), count: lines.length };
 }
 
-const PIN = '<svg class="pin" viewBox="0 0 16 16" aria-label="Fijado"><path d="M10 1.5 14.5 6l-1.4.6-2.6 2.6.4 3.3-1.2 1.2L7 10.9l-3.6 3.6-.9-.9L6.1 10 3.3 7.3l1.2-1.2 3.3.4 2.6-2.6z"/></svg>';
-
 function rowHtml(it, i) {
-  const n = picked.indexOf(it.id);
+  const n = picked.indexOf(it.key);
   const cls = [i === active ? "activo" : "", n >= 0 ? "marcado" : ""].join(" ");
   const orden = `<span class="orden">${n >= 0 ? n + 1 : ""}</span>`;
+  const icon = `<span class="icono" aria-hidden="true">${it.src === "d" ? DOC_CATS[it.cat].icon : ""}</span>`;
   const pin = it.pinned ? PIN : "";
+  const showCat = it.src === "b" && it.catName && !effScope.startsWith("cat:");
+  let body, meta = "";
+
   if (it.kind === "image") {
     const dims = it.width ? `${it.width}×${it.height}` : "";
-    return `<li class="${cls}" data-i="${i}" role="option">${orden}` +
-      (it.thumb ? `<img class="mini" src="${it.thumb}" alt="">` : "") +
-      `<span class="texto">Imagen <span class="tenue">${dims}</span></span>` +
-      `<span class="meta">${size(it.size)}</span>${pin}</li>`;
+    body = (it.thumb ? `<img class="mini" src="${it.thumb}" alt="">` : "") +
+      `<span class="texto">${it.title ? highlight(it.title) : "Imagen"} <span class="tenue">${dims}</span></span>`;
+    meta = showCat ? esc(it.catName) : size(it.size);
+  } else if (it.src === "d" && it.cat === "personas") {
+    body = `<span class="texto">${highlight(it.title)}${it.detail ? ` <span class="tenue">${highlight(it.detail)}</span>` : ""}</span>`;
+  } else if (it.title) {
+    const { line } = firstLine(it.text);
+    body = `<span class="texto"><span class="titulo">${highlight(it.title)}</span> <span class="tenue">${highlight(line)}</span></span>`;
+    if (showCat) meta = esc(it.catName);
+  } else {
+    const { line, count } = firstLine(it.text);
+    body = `<span class="texto">${highlight(line)}</span>`;
+    meta = showCat ? esc(it.catName) : count > 1 ? `+${count - 1}${it.more ? "…" : ""} líneas` : "";
   }
-  const text = it.text || "";
-  const lines = text.split("\n");
-  // Con búsqueda, se muestra la línea donde está la coincidencia.
-  const hitLine = terms.length ? lines.find((l) => fold(l).includes(terms[0])) : null;
-  const first = (hitLine || lines.find((l) => l.trim()) || "").trim().slice(0, 300);
-  const extra = lines.length > 1 ? `+${lines.length - 1}${it.more ? "…" : ""} líneas` : "";
-  return `<li class="${cls}" data-i="${i}" role="option">${orden}` +
-    `<span class="texto">${highlight(first)}</span><span class="meta">${extra}</span>${pin}</li>`;
+  return `<li class="${cls}" data-i="${i}" role="option">${orden}${icon}${body}<span class="meta">${meta}</span>${pin}</li>`;
 }
 
 function render() {
   if (!view.length) {
-    $list.innerHTML = `<li class="vacio">${items.length ? "Nada coincide con la búsqueda." : "Copia algo y aparecerá aquí."}</li>`;
+    let msg;
+    if (terms.length) msg = "Nada coincide con la búsqueda.";
+    else if (effScope === "todo" || effScope === "historial") msg = "Copia algo y aparecerá aquí.";
+    else if (DOC_CATS[effScope]) msg = doc.carpeta ? `No hay ${DOC_CATS[effScope].name.toLowerCase()} en DOCText.` : "Indica la carpeta de DOCText en los ajustes (Ctrl+,).";
+    else msg = "Esta categoría está vacía. Guarda items aquí con Ctrl+S.";
+    $list.innerHTML = `<li class="vacio">${msg}</li>`;
   } else {
     $list.innerHTML = view.map((v, i) => rowHtml(v.it, i)).join("");
     $list.children[active]?.scrollIntoView({ block: "nearest" });
   }
+  const sc = scopes().find((s) => s.id === effScope);
+  $ambito.innerHTML = `${sc?.icon ? `<span class="icono">${sc.icon}</span>` : ""}${esc(scopeName(effScope))}${sc?.prot ? LOCK : ""}`;
+  $ambito.classList.toggle("filtrado", effScope !== "todo");
   $count.textContent = picked.length ? `${picked.length} marcados` : `${view.length}`;
   renderPreview();
   renderFooter();
 }
 
 async function renderPreview() {
-  if ($preview.hidden) return;
-  const it = view[active]?.it;
+  if ($preview.hidden || editing) return;
+  const it = activeItem();
   if (!it) { $preview.innerHTML = ""; return; }
+
+  if (ficha && ficha.key === it.key) return renderFicha(it);
+
   const info = [];
-  if (it.kind === "image") info.push(`${it.width}×${it.height}`, size(it.size));
-  else {
-    const chars = (it.text || "").length + it.more;
-    info.push(`${chars.toLocaleString("es")} caracteres`);
+  if (it.src === "d") info.push(DOC_CATS[it.cat].name, "de DOCText");
+  else if (it.src === "b") info.push(it.catName || "Biblioteca, sin categoría");
+  if (it.kind === "image") info.push(it.width ? `${it.width}×${it.height}` : "imagen", size(it.size));
+  else if (it.src !== "d") {
+    info.push(`${((it.text || "").length + it.more).toLocaleString("es")} caracteres`);
     if (it.kind === "html") info.push("con formato");
   }
   if (it.pinned) info.push("fijado");
-  const head = `<div class="info">${info.join(", ")}</div>`;
+  const head = `<div class="info">${info.map(esc).join(", ")}</div>` + (it.title && it.cat !== "personas" ? `<div class="pv-titulo">${esc(it.title)}</div>` : "");
 
-  if (it.kind === "image" || it.more) {
-    $preview.innerHTML = head + (it.kind === "image" && it.thumb ? `<img src="${it.thumb}" alt="">` : `<div class="cuerpo">${esc(it.text || "")}</div>`);
-    let full = fullCache.get(it.id);
-    if (!full) {
-      full = await call("item_full", { id: it.id });
-      if (full) fullCache.set(it.id, full);
-      if (fullCache.size > 20) fullCache.delete(fullCache.keys().next().value);
-    }
-    if (!full || view[active]?.it.id !== it.id) return; // el usuario ya se movió
-    $preview.innerHTML = head + (full.image
-      ? `<img src="${full.image}" alt="Vista previa de la imagen">`
-      : `<div class="cuerpo">${esc(full.text || "")}</div>`);
-  } else {
-    $preview.innerHTML = head + `<div class="cuerpo">${esc(it.text || "")}</div>`;
+  if (it.src === "d" && it.cat === "personas") {
+    $preview.innerHTML = head + `<div class="cuerpo">${esc(it.fields.map((f) => `${f[0]}: ${f[1]}`).join("\n"))}</div><div class="info">Tab: elegir campos para pegar</div>`;
+    return;
   }
+  const simple = it.kind !== "image" && !it.more;
+  if (simple) {
+    $preview.innerHTML = head + `<div class="cuerpo">${esc(it.text || "")}</div>`;
+    return;
+  }
+  $preview.innerHTML = head + (it.thumb ? `<img src="${it.thumb}" alt="">` : `<div class="cuerpo">${esc(it.text || "")}</div>`);
+  let full = fullCache.get(it.key);
+  if (!full) {
+    full = await call("item_full", { key: it.key });
+    if (full) fullCache.set(it.key, full);
+    if (fullCache.size > 20) fullCache.delete(fullCache.keys().next().value);
+  }
+  if (!full || activeItem()?.key !== it.key || ficha || editing) return;
+  $preview.innerHTML = head + (full.image ? `<img src="${full.image}" alt="Vista previa de la imagen">` : `<div class="cuerpo">${esc(full.text || "")}</div>`);
 }
 
-const HINTS_NORMAL = [
-  ["Enter", "pegar"], ["Mayús Enter", "sin formato"], ["Ctrl Espacio", "marcar"], ["Ctrl P", "fijar"], ["Tab", "vista previa"],
-];
-const HINTS_MARCADOS = [
-  ["Ctrl Enter", "líneas"], ["Alt Enter", "seguido"], ["Ctrl Mayús Enter", "párrafos"], ["Alt Mayús Enter", "formulario"],
-];
+const HINTS = {
+  normal: [["Enter", "pegar"], ["Ctrl Espacio", "marcar"], ["Ctrl S", "guardar"], ["Ctrl P", "fijar"], ["Tab", "vista previa"]],
+  persona: [["Enter", "pegar nombre"], ["Tab", "ficha"], ["Ctrl Espacio", "marcar"]],
+  marcados: [["Ctrl Enter", "líneas"], ["Alt Enter", "seguido"], ["Ctrl Mayús Enter", "párrafos"], ["Alt Mayús Enter", "formulario"]],
+  ficha: [["Espacio", "marcar campo"], ["Enter", "pegar"], ["Alt Mayús Enter", "formulario"], ["Esc", "volver"]],
+  editor: [["Ctrl Enter", "guardar"], ["Esc", "cancelar"]],
+};
 
 function renderFooter() {
   if (!$ajustes.hidden) {
     $state.innerHTML = "";
-    $hint.innerHTML = "<kbd>Esc</kbd> volver al historial";
+    $hint.innerHTML = "<kbd>Esc</kbd> volver";
     return;
   }
   const parts = [];
-  if (lastError) parts.push(`<span class="mal">${esc(String(lastError))}</span>`);
-  if (status.capture_error) parts.push(`<span class="mal">Captura: ${esc(status.capture_error)}</span>`);
-  if (status.portal === "pendiente") parts.push("Pegado: esperando permiso");
-  else if (status.portal !== "ok") parts.push(`<span class="mal">Pegado: ${esc(status.portal)}</span>  <kbd>Ctrl R</kbd> reintentar`);
-  if (!status.layer_shell) parts.push(`<span class="mal">Sin layer-shell</span>`);
+  if (flashMsg) parts.push(`<span class="aviso">${esc(flashMsg)}</span>`);
+  else {
+    if (lastError) parts.push(`<span class="mal">${esc(String(lastError))}</span>`);
+    if (status.capture_error) parts.push(`<span class="mal">Captura: ${esc(status.capture_error)}</span>`);
+    if (status.portal === "pendiente") parts.push("Pegado: esperando permiso");
+    else if (status.portal !== "ok") parts.push(`<span class="mal">Pegado: ${esc(status.portal)}</span>  <kbd>Ctrl R</kbd> reintentar`);
+    if (!status.layer_shell) parts.push(`<span class="mal">Sin layer-shell</span>`);
+  }
   $state.innerHTML = parts.join("   ");
-  const hints = picked.length ? HINTS_MARCADOS : (parts.length ? HINTS_NORMAL.slice(0, 3) : HINTS_NORMAL);
+  const it = activeItem();
+  const set = editing ? "editor" : ficha ? "ficha" : picked.length ? "marcados" : it?.cat === "personas" ? "persona" : "normal";
+  const hints = parts.length && set === "normal" ? HINTS.normal.slice(0, 3) : HINTS[set];
   $hint.innerHTML = hints.map(([k, a]) => `<kbd>${k}</kbd> ${a}`).join("   ");
-  $hint.title = openMs !== null ? `Abierta en ${openMs} ms` : "";
 }
 
-/* ---------- Acciones ---------- */
+/* ---------- Acciones sobre items ---------- */
 
 const activeItem = () => view[active]?.it;
 
 function move(delta, extend) {
   if (!view.length) return;
-  const id = activeItem().id;
+  const key = activeItem().key;
   if (extend) {
-    if (anchor === null) anchor = id;
-    if (!picked.includes(id)) picked.push(id);
-  } else {
-    anchor = null;
-  }
+    if (anchor === null) anchor = key;
+    if (!picked.includes(key)) picked.push(key);
+  } else anchor = null;
   active = Math.max(0, Math.min(view.length - 1, active + delta));
-  if (extend && !picked.includes(activeItem().id)) picked.push(activeItem().id);
+  if (extend && !picked.includes(activeItem().key)) picked.push(activeItem().key);
   render();
 }
 
 function toggleMark() {
   const it = activeItem();
   if (!it) return;
-  const i = picked.indexOf(it.id);
-  if (i >= 0) picked.splice(i, 1); else picked.push(it.id);
+  const i = picked.indexOf(it.key);
+  if (i >= 0) picked.splice(i, 1); else picked.push(it.key);
   anchor = null;
   render();
-}
-
-function upsert(clip) {
-  const keep = activeItem()?.id;
-  const old = items.findIndex((it) => it.id === clip.id);
-  if (old >= 0) items.splice(old, 1);
-  fullCache.delete(clip.id);
-  // Insertar en su sitio por fecha de uso (normalmente, el primero).
-  const at = items.findIndex((it) => it.used <= clip.used);
-  items.splice(at < 0 ? items.length : at, 0, clip);
-  filter();
-  const i = view.findIndex((v) => v.it.id === keep);
-  active = i >= 0 ? i : 0;
-  render();
-}
-
-function removeIds(ids) {
-  const gone = new Set(ids);
-  items = items.filter((it) => !gone.has(it.id));
-  picked = picked.filter((id) => !gone.has(id));
-  ids.forEach((id) => fullCache.delete(id));
-  filter();
-  render();
-}
-
-async function togglePin() {
-  const it = activeItem();
-  if (!it) return;
-  const v = await call("set_pinned", { id: it.id, pinned: !it.pinned });
-  if (v) {
-    Object.assign(it, { pinned: v.pinned });
-    filter();
-    active = Math.max(0, view.findIndex((x) => x.it.id === it.id));
-    render();
-  }
-}
-
-async function deleteActive() {
-  const it = activeItem();
-  if (!it) return;
-  await call("delete_item", { id: it.id });
-  removeIds([it.id]);
 }
 
 function reset() {
   picked = [];
   anchor = null;
+  ficha = null;
   $q.value = "";
   active = 0;
   filter();
   render();
 }
 
-async function paste(mode) {
+async function paste(mode, refs) {
   const it = activeItem();
-  if (!it) return;
-  const multi = ["lineas", "seguido", "parrafos", "form"].includes(mode);
-  const ids = multi && picked.length ? [...picked] : [it.id];
+  if (!refs) {
+    if (!it) return;
+    const multi = ["lineas", "seguido", "parrafos", "form"].includes(mode);
+    refs = (multi && picked.length ? picked : [it.key]).map((key) => ({ key }));
+  }
   lastError = null;
   try {
-    await call("paste", { ids, mode });
+    await call("paste", { refs, mode, hoy: today() });
     reset();
   } catch (e) {
     lastError = e; // la ventana ya está oculta: se verá al volver a abrirla
     renderFooter();
   }
 }
+
+// Enter normal: con formato salvo que los ajustes digan lo contrario.
+function pasteMain(invert) {
+  const plain = Boolean(settings?.sin_formato_por_defecto) !== Boolean(invert);
+  const it = activeItem();
+  paste(plain && it?.kind !== "image" ? "plano" : "uno");
+}
+
+async function run(cmd, args) {
+  try {
+    await call(cmd, args);
+    return true;
+  } catch (e) {
+    flash(String(e));
+    return false;
+  }
+}
+
+async function togglePin() {
+  const it = activeItem();
+  if (!it) return;
+  if (it.src === "d") return flash("Este item se cambia en DOCText.");
+  if (await run("pin", { key: it.key })) flash(it.pinned ? "Soltado." : it.src === "h" ? "Guardado en la biblioteca y fijado." : "Fijado.");
+}
+
+async function deleteActive() {
+  const it = activeItem();
+  if (!it) return;
+  if (it.src === "d") return flash("Este item se borra en DOCText.");
+  const cat = catOf(it);
+  if (cat?.protegida && !(confirmDel?.key === it.key && Date.now() < confirmDel.until)) {
+    confirmDel = { key: it.key, until: Date.now() + 3000 };
+    return flash(`«${cat.nombre}» está protegida: pulsa Supr otra vez para borrar.`);
+  }
+  confirmDel = null;
+  // Respuesta inmediata en la lista; Rust confirma con su evento.
+  if (it.src === "h") hist = hist.filter((h) => `h:${h.id}` !== it.key);
+  else lib.items = lib.items.filter((b) => `b:${b.id}` !== it.key);
+  rebuild();
+  render();
+  run("delete", { key: it.key });
+}
+
+/* Ctrl+↑/↓: solo donde el orden es manual. */
+function reorderActive(dir) {
+  const it = activeItem();
+  if (!it || terms.length) return flash("Para reordenar, borra la búsqueda.");
+  let field, list;
+  if ((effScope === "sin" || effScope.startsWith("cat:")) && it.src === "b") {
+    field = "orden";
+    list = view.map((v) => v.it);
+  } else if (effScope === "todo" && it.src === "b" && it.pinned) {
+    field = "orden_fijado";
+    list = view.map((v) => v.it).filter((x) => x.src === "b" && x.pinned);
+  } else {
+    return flash("Se reordena dentro de una categoría (Ctrl+Tab) o entre los fijados.");
+  }
+  const i = list.findIndex((x) => x.key === it.key);
+  const j = i + dir;
+  if (j < 0 || j >= list.length) return;
+  const far = list[j + dir];
+  const value = far ? (list[j][field] + far[field]) / 2 : list[j][field] + dir;
+  const src = lib.items.find((b) => `b:${b.id}` === it.key);
+  if (src) src[field] = value;
+  rebuild();
+  render();
+  run("reorder", { id: it.id, campo: field, valor: value });
+}
+
+/* ---------- Ámbitos ---------- */
+
+function setScope(id) {
+  scope = id;
+  if (PREFIX[$q.value[0]]) $q.value = $q.value.slice(1);
+  active = 0;
+  ficha = null;
+  filter();
+  render();
+}
+
+function cycleScope(dir) {
+  const list = scopes();
+  const i = Math.max(0, list.findIndex((s) => s.id === effScope));
+  setScope(list[(i + dir + list.length) % list.length].id);
+}
+
+/* ---------- Ficha de persona ---------- */
+
+function openFicha() {
+  const it = activeItem();
+  if (!it || it.cat !== "personas" || it.src !== "d") return false;
+  ficha = { key: it.key, idx: 0, picked: [], hadPreview: !$preview.hidden };
+  $preview.hidden = false;
+  render();
+  return true;
+}
+
+function closeFicha() {
+  if (!ficha) return;
+  $preview.hidden = !ficha.hadPreview;
+  ficha = null;
+  render();
+}
+
+function renderFicha(it) {
+  const rows = it.fields.map(([k, v], i) => {
+    const n = ficha.picked.indexOf(i);
+    return `<li class="${i === ficha.idx ? "activo" : ""} ${n >= 0 ? "marcado" : ""}" data-f="${i}">` +
+      `<span class="orden">${n >= 0 ? n + 1 : ""}</span><span class="campo-k">${esc(k)}</span><span class="campo-v">${esc(v)}</span></li>`;
+  }).join("");
+  $preview.innerHTML = `<div class="pv-titulo">${esc(it.title)}</div><ul class="ficha">${rows}</ul>`;
+}
+
+function fichaPaste(mode) {
+  const it = activeItem();
+  const idx = ficha.picked.length ? ficha.picked : [ficha.idx];
+  const refs = idx.map((i) => ({ text: it.fields[i][1] }));
+  paste(mode === "uno" && refs.length > 1 ? "lineas" : mode, refs);
+}
+
+function fichaKey(e) {
+  const it = activeItem();
+  const k = e.key;
+  if (k === "ArrowDown" || k === "ArrowUp") {
+    ficha.idx = Math.max(0, Math.min(it.fields.length - 1, ficha.idx + (k === "ArrowDown" ? 1 : -1)));
+  } else if (k === " " || (e.ctrlKey && e.code === "Space")) {
+    const n = ficha.picked.indexOf(ficha.idx);
+    if (n >= 0) ficha.picked.splice(n, 1); else ficha.picked.push(ficha.idx);
+  } else if (k === "Enter") {
+    if (e.altKey && e.shiftKey) fichaPaste("form");
+    else if (e.ctrlKey && e.shiftKey) fichaPaste("parrafos");
+    else if (e.altKey) fichaPaste("seguido");
+    else if (e.ctrlKey) fichaPaste("lineas");
+    else fichaPaste("uno");
+    return;
+  } else if (k === "Escape" || k === "Tab") {
+    if (k === "Escape" && ficha.picked.length) ficha.picked = [];
+    else return closeFicha();
+  } else return;
+  renderFicha(it);
+  renderFooter();
+}
+
+/* ---------- Editor ---------- */
+
+function openEditor() {
+  const it = activeItem();
+  if (!it) return;
+  if (it.src === "d") return flash("Este item se cambia en DOCText.");
+  if (it.src === "h" && it.kind === "image") return flash("Las imágenes del historial no se editan; guárdala con Ctrl+S para ponerle título.");
+  editing = it.key;
+  ficha = null;
+  $preview.dataset.antes = $preview.hidden ? "" : "1";
+  $preview.hidden = false;
+  const titulo = it.src === "b"
+    ? `<label class="ed-campo"><span>Título</span><input id="ed-titulo" type="text" value="${esc(it.title || "")}" placeholder="Opcional, para encontrarlo antes"></label>` : "";
+  const texto = it.kind === "image" ? "" : `<textarea id="ed-texto" spellcheck="false"></textarea>`;
+  const aviso = it.kind === "html" ? `<div class="info">Si cambias el texto, se guarda sin formato.</div>` : "";
+  $preview.innerHTML = `<div class="editor">${titulo}${texto}${aviso}</div>`;
+  const $t = $("ed-texto");
+  if ($t) {
+    $t.value = it.text || "";
+    if (it.more) call("item_full", { key: it.key }).then((f) => { if (f?.text && editing === it.key) $t.value = f.text; });
+  }
+  ($("ed-titulo") || $t)?.focus();
+  renderFooter();
+}
+
+function closeEditor() {
+  editing = null;
+  $preview.hidden = !$preview.dataset.antes;
+  $q.focus();
+  render();
+}
+
+async function saveEditor() {
+  const it = all.find((x) => x.key === editing);
+  if (!it) return closeEditor();
+  const $t = $("ed-texto"), $ti = $("ed-titulo");
+  const texto = $t && $t.value !== it.text ? $t.value : null;
+  const ok = await run("edit", { key: it.key, texto, titulo: $ti ? $ti.value : null });
+  if (ok) { fullCache.delete(it.key); flash("Guardado."); }
+  closeEditor();
+}
+
+/* ---------- Menús: contextual, ámbitos y categorías ---------- */
+
+function showMenu(x, y, html) {
+  $menu.innerHTML = html;
+  $menu.hidden = false;
+  const r = $menu.getBoundingClientRect();
+  $menu.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 4))}px`;
+  $menu.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 4))}px`;
+}
+
+function buttons(list) {
+  let n = 0;
+  return list.map((e) => e === "-" ? "<hr>" :
+    `<button type="button" role="menuitem" data-n="${n++}" class="${e.danger ? "peligro" : ""} ${e.current ? "actual" : ""}">` +
+    `<span>${e.icon ? `<span class="icono">${e.icon}</span>` : ""}${esc(e.label)}</span><kbd>${e.key || ""}</kbd></button>`).join("");
+}
+
+function paintMenu() {
+  $menu.querySelectorAll("button").forEach((b) => b.classList.toggle("activo", Number(b.dataset.n) === menuActive));
+  $menu.querySelector("button.activo")?.scrollIntoView({ block: "nearest" });
+}
+
+function closeMenu() {
+  if ($menu.hidden) return false;
+  $menu.hidden = true;
+  menuMode = null;
+  $q.focus();
+  return true;
+}
+
+function runMenu(n) {
+  const item = menuItems[n];
+  closeMenu();
+  item?.run();
+}
+
+function menuFor(it) {
+  const marked = picked.includes(it.key);
+  const m = [{ label: it.cat === "personas" ? "Pegar nombre" : "Pegar", key: "Enter", run: () => pasteMain(false) }];
+  if (it.kind !== "image" && it.src !== "d") m.push({ label: "Pegar sin formato", key: "Mayús Enter", run: () => paste("plano") });
+  if (it.cat === "personas") m.push({ label: "Elegir campos…", key: "Tab", run: openFicha });
+  m.push("-");
+  m.push({ label: marked ? "Desmarcar" : "Marcar", key: "Ctrl Espacio", run: toggleMark });
+  if (it.src !== "d") {
+    m.push({ label: it.pinned ? "Soltar" : "Fijar", key: "Ctrl P", run: togglePin });
+    m.push({ label: "Guardar en categoría…", key: "Ctrl S", run: () => openPicker() });
+    m.push({ label: "Editar", key: "Ctrl E", run: openEditor });
+  }
+  if (picked.length) {
+    m.push("-");
+    m.push({ label: "Pegar marcados en líneas", key: "Ctrl Enter", run: () => paste("lineas") });
+    m.push({ label: "Pegar marcados seguidos", key: "Alt Enter", run: () => paste("seguido") });
+    m.push({ label: "Pegar marcados en párrafos", key: "Ctrl Mayús Enter", run: () => paste("parrafos") });
+    m.push({ label: "Rellenar formulario", key: "Alt Mayús Enter", run: () => paste("form") });
+    m.push({ label: "Desmarcar todos", key: "Esc", run: () => { picked = []; anchor = null; render(); } });
+  }
+  if (it.src !== "d") {
+    m.push("-");
+    m.push({ label: "Borrar", key: "Supr", run: deleteActive, danger: true });
+  }
+  return m;
+}
+
+function openMenu(x, y) {
+  const it = activeItem();
+  if (!it) return;
+  const entries = menuFor(it);
+  menuMode = "menu";
+  menuItems = entries.filter((e) => e !== "-");
+  menuActive = 0;
+  showMenu(x, y, buttons(entries));
+  paintMenu();
+}
+
+function openScopes() {
+  const list = scopes();
+  menuMode = "scopes";
+  menuItems = list.map((s) => ({ label: s.name, icon: s.icon, current: s.id === effScope, run: () => setScope(s.id) }));
+  menuActive = Math.max(0, list.findIndex((s) => s.id === effScope));
+  const r = $ambito.getBoundingClientRect();
+  showMenu(r.left, r.bottom + 2, buttons(menuItems));
+  paintMenu();
+}
+
+/* Ctrl+S: elegir o crear categoría escribiendo. */
+function openPicker() {
+  const it = activeItem();
+  if (!it) return;
+  pickerKeys = (picked.length ? picked : [it.key]).filter((k) => !k.startsWith("d:"));
+  if (!pickerKeys.length) return flash("Los items de DOCText se organizan en DOCText.");
+  menuMode = "picker";
+  const n = pickerKeys.length;
+  showMenu(Math.max(4, (innerWidth - 300) / 2), 60,
+    `<div class="picker-titulo">Guardar ${n > 1 ? `${n} items` : ""} en…</div><input id="picker-q" type="text" placeholder="Categoría (escribe para crear una)" autocomplete="off" spellcheck="false"><div id="picker-lista"></div>`);
+  $("picker-q").addEventListener("input", paintPicker);
+  paintPicker();
+  $("picker-q").focus();
+}
+
+function paintPicker() {
+  const q = $("picker-q").value.trim();
+  const fq = fold(q);
+  const opts = lib.cats.filter((c) => !fq || fold(c.nombre).includes(fq))
+    .map((c) => ({ label: c.nombre, run: () => saveTo(c.id, null) }));
+  if (q && !lib.cats.some((c) => fold(c.nombre) === fq)) opts.push({ label: `Crear «${q}»`, run: () => saveTo(null, q) });
+  if (!q) opts.push({ label: "Sin categoría", run: () => saveTo(null, null) });
+  menuItems = opts;
+  menuActive = 0;
+  $("picker-lista").innerHTML = buttons(opts);
+  paintMenu();
+}
+
+async function saveTo(categoria, nueva) {
+  if (await run("save_to", { keys: pickerKeys, categoria, nueva })) {
+    picked = [];
+    flash(`Guardado en ${nueva || catName(categoria) || "la biblioteca, sin categoría"}.`);
+  }
+}
+
+$menu.addEventListener("mousedown", (e) => { if (!e.target.closest("input")) e.preventDefault(); });
+$menu.addEventListener("mousemove", (e) => {
+  const b = e.target.closest("button");
+  if (b && Number(b.dataset.n) !== menuActive) { menuActive = Number(b.dataset.n); paintMenu(); }
+});
+$menu.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) runMenu(Number(b.dataset.n));
+});
+$ambito.addEventListener("mousedown", (e) => e.preventDefault());
+$ambito.addEventListener("click", () => (menuMode === "scopes" ? closeMenu() : openScopes()));
+
+document.addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  const li = e.target.closest("#list li[data-i]");
+  if (!li) return;
+  active = Number(li.dataset.i);
+  render();
+  openMenu(e.clientX, e.clientY);
+});
+
+document.addEventListener("mousedown", (e) => {
+  if (!$menu.hidden && !e.target.closest("#menu") && !e.target.closest("#ambito")) closeMenu();
+}, true);
 
 /* ---------- Ajustes ---------- */
 
@@ -317,14 +736,65 @@ function applyTheme() {
   else document.documentElement.dataset.tema = tema;
 }
 
+const TEXT_FIELDS = ["max_items", "focus_delay_ms", "step_delay_ms", "carpeta_biblioteca", "equipo", "carpeta_doctext"];
+
 function fillSettings() {
   if (!settings) return;
-  for (const k of ["max_items", "focus_delay_ms", "step_delay_ms"]) $form.elements[k].value = settings[k];
+  for (const k of TEXT_FIELDS) $form.elements[k].value = settings[k] ?? "";
+  $form.elements.sin_formato_por_defecto.checked = Boolean(settings.sin_formato_por_defecto);
   for (const r of $form.querySelectorAll('input[name="tema"]')) r.checked = r.value === settings.tema;
+  $("carpeta-actual").textContent = lib.carpeta || "";
+  $("estado-doctext").textContent = doc.estado || "";
+  renderCats();
 }
+
+function renderCats() {
+  const counts = new Map();
+  lib.items.forEach((i) => counts.set(i.cat, (counts.get(i.cat) || 0) + 1));
+  $("cats").innerHTML = lib.cats.map((c) =>
+    `<li data-cat="${esc(c.id)}"><input class="cat-nombre" type="text" value="${esc(c.nombre)}" aria-label="Nombre de la categoría">` +
+    `<span class="tenue">${counts.get(c.id) || 0}</span>` +
+    `<label class="cat-prot"><input type="checkbox" ${c.protegida ? "checked" : ""}> Protegida</label>` +
+    `<button type="button" class="cat-borrar">Borrar</button></li>`).join("") +
+    `<li class="cat-nueva"><input id="cat-nueva" type="text" placeholder="Nueva categoría" aria-label="Nueva categoría"><button type="button" id="cat-crear">Añadir</button></li>`;
+}
+
+$("cats").addEventListener("change", (e) => {
+  const li = e.target.closest("li[data-cat]");
+  if (!li) return;
+  run("category_update", {
+    id: li.dataset.cat,
+    nombre: li.querySelector(".cat-nombre").value,
+    protegida: li.querySelector(".cat-prot input").checked,
+  });
+});
+
+$("cats").addEventListener("click", async (e) => {
+  if (e.target.id === "cat-crear") {
+    const $n = $("cat-nueva");
+    if ($n.value.trim() && await run("category_create", { nombre: $n.value })) $n.value = "";
+    return;
+  }
+  const b = e.target.closest(".cat-borrar");
+  if (!b) return;
+  const li = b.closest("li");
+  const prot = li.querySelector(".cat-prot input").checked;
+  if (b.dataset.confirmar !== "1") {
+    b.dataset.confirmar = "1";
+    b.textContent = prot ? "Protegida: ¿borrar?" : "¿Seguro?";
+    setTimeout(() => { if (b.isConnected) { b.dataset.confirmar = ""; b.textContent = "Borrar"; } }, 3000);
+    return;
+  }
+  run("category_delete", { id: li.dataset.cat });
+});
+
+$("cats").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.id === "cat-nueva") { e.preventDefault(); $("cat-crear").click(); }
+});
 
 function openSettings() {
   closeMenu();
+  ficha = null;
   $ajustes.hidden = false;
   $list.hidden = true;
   $preview.dataset.estaba = $preview.hidden ? "" : "1";
@@ -345,7 +815,8 @@ function closeSettings() {
   render();
 }
 
-async function saveSettings() {
+async function saveSettings(e) {
+  if (e?.target?.closest("#cats")) return; // las categorías se guardan aparte
   const f = $form.elements;
   const next = {
     ...settings,
@@ -353,14 +824,18 @@ async function saveSettings() {
     focus_delay_ms: Number(f.focus_delay_ms.value),
     step_delay_ms: Number(f.step_delay_ms.value),
     tema: $form.querySelector('input[name="tema"]:checked')?.value || "sistema",
+    sin_formato_por_defecto: f.sin_formato_por_defecto.checked,
+    carpeta_biblioteca: f.carpeta_biblioteca.value,
+    equipo: f.equipo.value,
+    carpeta_doctext: f.carpeta_doctext.value,
   };
   try {
     settings = (await call("save_settings", { settings: next })) || next;
     applyTheme();
-    fillSettings(); // muestra los valores corregidos si estaban fuera de rango
+    fillSettings();
     $guardado.textContent = "Guardado.";
-  } catch (e) {
-    $guardado.textContent = `No se pudo guardar: ${e}`;
+  } catch (err) {
+    $guardado.textContent = `No se pudo guardar: ${err}`;
   }
 }
 
@@ -369,99 +844,22 @@ $form.addEventListener("submit", (e) => e.preventDefault());
 $gear.addEventListener("mousedown", (e) => e.preventDefault());
 $gear.addEventListener("click", () => ($ajustes.hidden ? openSettings() : closeSettings()));
 
-/* ---------- Menú contextual ---------- */
-
-function menuFor(it) {
-  const marked = picked.includes(it.id);
-  const m = [
-    { label: "Pegar", key: "Enter", run: () => paste("uno") },
-  ];
-  if (it.kind !== "image") m.push({ label: "Pegar sin formato", key: "Mayús Enter", run: () => paste("plano") });
-  m.push("-");
-  m.push({ label: marked ? "Desmarcar" : "Marcar", key: "Ctrl Espacio", run: toggleMark });
-  m.push({ label: it.pinned ? "Soltar" : "Fijar", key: "Ctrl P", run: togglePin });
-  if (picked.length) {
-    m.push("-");
-    m.push({ label: "Pegar marcados en líneas", key: "Ctrl Enter", run: () => paste("lineas") });
-    m.push({ label: "Pegar marcados seguidos", key: "Alt Enter", run: () => paste("seguido") });
-    m.push({ label: "Pegar marcados en párrafos", key: "Ctrl Mayús Enter", run: () => paste("parrafos") });
-    m.push({ label: "Rellenar formulario", key: "Alt Mayús Enter", run: () => paste("form") });
-    m.push({ label: "Desmarcar todos", key: "Esc", run: () => { picked = []; anchor = null; render(); } });
-  }
-  m.push("-");
-  m.push({ label: "Borrar", key: "Supr", run: deleteActive, danger: true });
-  return m;
-}
-
-function openMenu(x, y) {
-  const it = activeItem();
-  if (!it) return;
-  const entries = menuFor(it);
-  menuItems = entries.filter((e) => e !== "-");
-  menuActive = 0;
-  let n = 0;
-  $menu.innerHTML = entries.map((e) => e === "-" ? "<hr>" :
-    `<button type="button" role="menuitem" data-n="${n++}" class="${e.danger ? "peligro" : ""}">` +
-    `<span>${esc(e.label)}</span><kbd>${e.key}</kbd></button>`).join("");
-  $menu.hidden = false;
-  // Que no se salga de la ventana.
-  const r = $menu.getBoundingClientRect();
-  $menu.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 4))}px`;
-  $menu.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 4))}px`;
-  paintMenu();
-}
-
-function paintMenu() {
-  $menu.querySelectorAll("button").forEach((b) => b.classList.toggle("activo", Number(b.dataset.n) === menuActive));
-}
-
-function closeMenu() {
-  if ($menu.hidden) return false;
-  $menu.hidden = true;
-  return true;
-}
-
-function runMenu(n) {
-  const item = menuItems[n];
-  closeMenu();
-  if (item) item.run();
-}
-
-$menu.addEventListener("mousedown", (e) => e.preventDefault());
-$menu.addEventListener("mousemove", (e) => {
-  const b = e.target.closest("button");
-  if (b && Number(b.dataset.n) !== menuActive) { menuActive = Number(b.dataset.n); paintMenu(); }
-});
-$menu.addEventListener("click", (e) => {
-  const b = e.target.closest("button");
-  if (b) runMenu(Number(b.dataset.n));
-});
-
-document.addEventListener("contextmenu", (e) => {
-  e.preventDefault();
-  const li = e.target.closest("#list li[data-i]");
-  if (!li) return;
-  active = Number(li.dataset.i);
-  render();
-  openMenu(e.clientX, e.clientY);
-});
-
-document.addEventListener("mousedown", (e) => {
-  if (!$menu.hidden && !e.target.closest("#menu")) closeMenu();
-}, true);
-
 /* ---------- Teclado ---------- */
 
 document.addEventListener("keydown", (e) => {
   const k = e.key;
   const ctrl = e.ctrlKey, alt = e.altKey, shift = e.shiftKey;
 
+  // Menús abiertos.
   if (!$menu.hidden) {
+    const nav = k === "ArrowDown" || k === "ArrowUp" || k === "Enter" || k === "Escape" || k === "Tab";
+    if (menuMode === "picker" && !nav) return; // se escribe en el buscador de categorías
     e.preventDefault();
-    if (k === "ArrowDown") { menuActive = (menuActive + 1) % menuItems.length; paintMenu(); }
-    else if (k === "ArrowUp") { menuActive = (menuActive - 1 + menuItems.length) % menuItems.length; paintMenu(); }
-    else if (k === "Enter" || k === " ") runMenu(menuActive);
-    else if (k === "Escape" || k === "ContextMenu" || (shift && k === "F10")) closeMenu();
+    if (k === "Escape" || k === "ContextMenu" || (shift && k === "F10")) { closeMenu(); return; }
+    if (!menuItems.length) return;
+    if (k === "ArrowDown" || (k === "Tab" && !shift)) { menuActive = (menuActive + 1) % menuItems.length; paintMenu(); }
+    else if (k === "ArrowUp" || (k === "Tab" && shift)) { menuActive = (menuActive - 1 + menuItems.length) % menuItems.length; paintMenu(); }
+    else if (k === "Enter" || (k === " " && menuMode !== "picker")) runMenu(menuActive);
     return;
   }
 
@@ -474,7 +872,19 @@ document.addEventListener("keydown", (e) => {
   if (!$ajustes.hidden) {
     if (k === "Escape") { e.preventDefault(); closeSettings(); }
     else if (ctrl && e.code === "KeyQ") { e.preventDefault(); call("quit"); }
-    return; // el resto de teclas son para los campos de ajustes
+    return;
+  }
+
+  if (editing) {
+    if (k === "Escape") { e.preventDefault(); closeEditor(); }
+    else if ((ctrl && k === "Enter") || (ctrl && e.code === "KeyS")) { e.preventDefault(); saveEditor(); }
+    return;
+  }
+
+  if (ficha) {
+    e.preventDefault();
+    fichaKey(e);
+    return;
   }
 
   if (k === "ContextMenu" || (shift && k === "F10")) {
@@ -487,10 +897,12 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
+  if (ctrl && k === "Tab") { e.preventDefault(); cycleScope(shift ? -1 : 1); return; }
+
   if (k === "ArrowDown" || k === "ArrowUp") {
-    if (ctrl) return; // reordenar: fase 2
     e.preventDefault();
-    move(k === "ArrowDown" ? 1 : -1, shift);
+    if (ctrl) reorderActive(k === "ArrowDown" ? 1 : -1);
+    else move(k === "ArrowDown" ? 1 : -1, shift);
   } else if (k === "PageDown" || k === "PageUp") {
     e.preventDefault();
     move(k === "PageDown" ? 8 : -8, shift);
@@ -506,15 +918,22 @@ document.addEventListener("keydown", (e) => {
     else if (ctrl && shift) paste("parrafos");
     else if (alt) paste("seguido");
     else if (ctrl) paste("lineas");
-    else if (shift) paste("plano");
-    else paste("uno");
+    else pasteMain(shift);
   } else if (k === "Tab") {
     e.preventDefault();
-    $preview.hidden = !$preview.hidden;
-    renderPreview();
+    if (!openFicha()) {
+      $preview.hidden = !$preview.hidden;
+      renderPreview();
+    }
   } else if (ctrl && e.code === "KeyP") {
     e.preventDefault();
     togglePin();
+  } else if (ctrl && e.code === "KeyS") {
+    e.preventDefault();
+    openPicker();
+  } else if (ctrl && e.code === "KeyE") {
+    e.preventDefault();
+    openEditor();
   } else if (ctrl && e.code === "KeyQ") {
     e.preventDefault();
     call("quit");
@@ -524,18 +943,18 @@ document.addEventListener("keydown", (e) => {
     renderFooter();
     call("connect_portal").catch(() => {});
   } else if (k === "Delete" && ($q.selectionStart === $q.value.length || shift)) {
-    // Supr borra el item si no queda texto por borrar a la derecha del cursor.
     e.preventDefault();
     deleteActive();
   } else if (k === "Escape") {
     e.preventDefault();
     if (picked.length) { picked = []; anchor = null; render(); }
-    else if ($q.value) { $q.value = ""; filter(); render(); }
+    else if ($q.value) { $q.value = ""; active = 0; filter(); render(); }
+    else if (scope !== "todo") setScope("todo");
     else call("hide");
   }
 });
 
-$q.addEventListener("input", () => { active = 0; filter(); render(); });
+$q.addEventListener("input", () => { active = 0; ficha = null; filter(); render(); });
 
 /* ---------- Ratón ---------- */
 
@@ -544,37 +963,87 @@ $list.addEventListener("mousedown", (e) => {
   if (!li) return;
   e.preventDefault(); // no quitar el foco al buscador
   active = Number(li.dataset.i);
+  ficha = null;
   if (e.ctrlKey) toggleMark(); else render();
 });
 
 $list.addEventListener("dblclick", (e) => {
-  if (e.target.closest("li[data-i]")) paste("uno");
+  if (e.target.closest("li[data-i]")) pasteMain(false);
+});
+
+$preview.addEventListener("mousedown", (e) => {
+  const li = e.target.closest("li[data-f]");
+  if (!li || !ficha) return;
+  e.preventDefault();
+  ficha.idx = Number(li.dataset.f);
+  if (e.ctrlKey) {
+    const n = ficha.picked.indexOf(ficha.idx);
+    if (n >= 0) ficha.picked.splice(n, 1); else ficha.picked.push(ficha.idx);
+  }
+  renderFicha(activeItem());
+});
+
+$preview.addEventListener("dblclick", (e) => {
+  if (e.target.closest("li[data-f]") && ficha) fichaPaste("uno");
 });
 
 /* ---------- Eventos del núcleo ---------- */
 
-listen("clip", upsert);
-listen("removed", removeIds);
+listen("clip", (clip) => {
+  hist = hist.filter((h) => h.id !== clip.id);
+  const at = hist.findIndex((h) => h.used <= clip.used);
+  hist.splice(at < 0 ? hist.length : at, 0, clip);
+  fullCache.delete(`h:${clip.id}`);
+  rebuild();
+  render();
+});
+
+listen("removed", (ids) => {
+  const gone = new Set(ids);
+  hist = hist.filter((h) => !gone.has(h.id));
+  rebuild();
+  render();
+});
+
+listen("biblioteca", (snap) => {
+  lib = snap;
+  [...fullCache.keys()].filter((k) => k.startsWith("b:")).forEach((k) => fullCache.delete(k));
+  rebuild();
+  render();
+  if (!$ajustes.hidden) { renderCats(); $("carpeta-actual").textContent = lib.carpeta; }
+});
+
+listen("doctext", (snap) => {
+  doc = snap;
+  rebuild();
+  render();
+  if (!$ajustes.hidden) $("estado-doctext").textContent = doc.estado;
+});
+
 listen("status", (s) => { status = s; renderFooter(); });
-listen("shown", (t) => {
+
+listen("shown", () => {
   closeMenu();
+  if (editing) closeEditor();
+  if (ficha) closeFicha();
   if (!$ajustes.hidden) closeSettings();
   $q.focus();
   $q.select();
-  requestAnimationFrame(() => {
-    openMs = Math.max(0, Date.now() - t);
-    renderFooter();
-  });
 });
 
-window.addEventListener("focus", () => { if ($ajustes.hidden) $q.focus(); });
+window.addEventListener("focus", () => { if ($ajustes.hidden && !editing) $q.focus(); });
 
 (async () => {
-  items = (await call("history_list")) || [];
-  status = (await call("status")) || status;
-  settings = await call("get_settings");
+  const ini = await call("initial");
+  if (ini) {
+    hist = ini.historial;
+    lib = ini.biblioteca;
+    doc = ini.doctext;
+    status = ini.status;
+    settings = ini.settings;
+  }
   applyTheme();
-  filter();
+  rebuild();
   render();
   $q.focus();
 })();

@@ -87,6 +87,7 @@ header {
 main {
   display: flex;
   min-height: 0;
+  overflow: hidden;
 }
 
 #list {
@@ -173,6 +174,7 @@ mark {
 #preview {
   flex: 0 0 44%;
   min-width: 0;
+  overflow-x: hidden;
   padding: 10px 14px;
   border-left: 1px solid var(--linea);
   overflow: auto;
@@ -337,3 +339,158 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 #menu button kbd { color: var(--secundario); font-size: 12px; }
 #menu button.peligro:not(.activo) { color: var(--error); }
 #menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--linea); }
+
+/* ---------- Fase 2: ámbitos, iconos, ficha, editor, selector ---------- */
+
+#ambito {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 180px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--secundario);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+
+#ambito:hover { background: var(--superficie); color: var(--texto); }
+#ambito.filtrado { border-color: var(--seleccion); color: var(--texto); }
+#ambito .candado { width: 11px; height: 11px; fill: var(--protegido); }
+
+/* Símbolo de la categoría de DOCText: el mismo que la invoca allí. */
+.icono {
+  flex: none;
+  width: 12px;
+  color: var(--secundario);
+  font-weight: 600;
+  text-align: center;
+}
+
+#menu .icono { display: inline-block; margin-right: 6px; }
+#menu button.actual span:first-child { font-weight: 600; }
+
+.titulo { font-weight: 600; }
+
+.pv-titulo {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+/* Ficha de persona */
+.ficha {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ficha li {
+  display: grid;
+  grid-template-columns: 20px 82px 1fr;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 6px;
+  border-left: 2px solid transparent;
+}
+
+.ficha li.activo { background: var(--superficie); border-left-color: var(--seleccion); }
+.ficha li.marcado .orden { background: var(--seleccion); color: var(--sobre-seleccion); }
+.ficha .orden { align-self: center; }
+.campo-k { color: var(--secundario); font-size: 12px; }
+.campo-v { white-space: pre-wrap; word-break: break-word; }
+
+/* Editor */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+}
+
+.ed-campo { display: grid; gap: 3px; color: var(--secundario); font-size: 12px; }
+
+.editor input,
+.editor textarea,
+#menu input,
+.cats input[type="text"],
+.campo.ruta input,
+.campo input[name="equipo"] {
+  padding: 5px 7px;
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+}
+
+.editor input,
+.editor textarea { width: 100%; min-width: 0; }
+
+.editor textarea {
+  flex: 1;
+  min-height: 120px;
+  resize: none;
+  line-height: 1.45;
+}
+
+.editor input:focus-visible,
+.editor textarea:focus-visible,
+#menu input:focus-visible,
+.cats input:focus-visible,
+.campo input:focus-visible { outline: 2px solid var(--seleccion); outline-offset: -1px; }
+
+/* Selector de categoría (Ctrl+S) */
+#menu .picker-titulo { padding: 4px 12px 6px; color: var(--secundario); font-size: 12px; }
+#menu #picker-q { display: block; width: calc(100% - 16px); margin: 0 8px 4px; }
+#menu { max-height: calc(100vh - 16px); overflow-y: auto; }
+
+/* Mensajes breves en el pie */
+.aviso { color: var(--texto); }
+
+/* Ajustes: rutas y categorías */
+.campo.ruta { grid-template-columns: 1fr; }
+.campo.ruta input { width: 100%; }
+.campo input[name="equipo"] { width: 160px; }
+.campo input[type="checkbox"] { accent-color: var(--seleccion); margin: 0; justify-self: end; }
+#carpeta-actual { word-break: break-all; }
+
+.cats {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.cats li {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.cats li.cat-nueva { grid-template-columns: 1fr auto; }
+.cat-prot { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+.cat-prot input { accent-color: var(--protegido); margin: 0; }
+
+.cats button {
+  padding: 4px 10px;
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  cursor: default;
+}
+
+.cats button[data-confirmar="1"] { border-color: var(--error); color: var(--error); }
+.cats button:focus-visible { outline: 2px solid var(--seleccion); }

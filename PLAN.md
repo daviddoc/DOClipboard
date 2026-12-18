@@ -4,7 +4,7 @@ Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunne
 Una biblioteca de items compartida entre casa y trabajo mediante OneDrive educa,
 e historial local en cada equipo.
 
-Estado: **fase 1** terminada y probada en KDE Plasma (Wayland). Siguiente: fase 2.
+Estado: **fase 2** terminada, pendiente de prueba en Kubuntu.
 
 ---
 
@@ -281,14 +281,19 @@ Notas: KDE muestra una notificación al iniciar la sesión del portal (se desact
 
 ### Fase 2 — Biblioteca y organización
 
-- [ ] Biblioteca con categorías, en el formato de registro por equipo (4.2), en carpeta configurable.
-- [ ] Fijar = guardar en la biblioteca y mostrar arriba; categorías protegidas.
-- [ ] Categorías vinculadas a DOCText (etiquetas, snippets, personas), solo lectura y con recarga automática.
-- [ ] Ficha de persona con campos marcables y formulario.
-- [ ] Ámbitos: prefijos `#`, `/`, `@`, Ctrl+Tab e indicador en la barra.
-- [ ] Iconos de categoría.
-- [ ] Editor de items y títulos (Ctrl+E).
-- [ ] Reordenar (Ctrl+↑/↓) en fijados y categorías.
+- [x] Biblioteca con categorías, en el formato de registro por equipo (4.2), en carpeta configurable.
+- [x] Fijar = guardar en la biblioteca y mostrar arriba; categorías protegidas (Supr dos veces).
+- [x] Categorías vinculadas a DOCText (etiquetas, snippets, personas), solo lectura y con recarga automática (cada 2 s).
+- [x] Ficha de persona con campos marcables y formulario.
+- [x] Ámbitos: prefijos `#`, `/`, `@`, Ctrl+Tab e indicador en la barra.
+- [x] Iconos de categoría.
+- [x] Editor de items y títulos (Ctrl+E).
+- [x] Reordenar (Ctrl+↑/↓) en fijados y categorías.
+- [x] Opción «Pegar sin formato por defecto».
+- [x] Los fijados de la fase 1 pasan solos a la biblioteca.
+- [ ] Probar en Kubuntu con la carpeta `.doctext` real.
+
+La vigilancia de carpetas de la fase 3 ya está hecha: la biblioteca se recarga cuando Insync trae cambios.
 
 ### Fase 3 — Sincronización y Windows
 
@@ -321,6 +326,5 @@ Se juntan porque la biblioteca compartida solo es útil cuando también funciona
 
 ## 11. Pendiente de decidir
 
-- Opción «Pegar sin formato por defecto» (Enter sin formato, Mayús+Enter con formato).
 - Ruta exacta de la carpeta de la biblioteca en OneDrive educa y de `.doctext`.
 - Si los items que no estén en DOCText necesitan importarse desde algún otro sitio.
