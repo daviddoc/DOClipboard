@@ -14,11 +14,13 @@ Estado: **fase 3** en prueba: versión de Windows compilada; falta probarla en e
 |---|---|---|
 | Kubuntu 26.10 · KDE Plasma 6 · Wayland | 1 | Equipo de casa. Es el entorno difícil. |
 | Windows 11 (políticas M365 de la Junta) | 2 | Equipo del trabajo. `.exe` portable. |
-| Android | Futuro | No se diseña para Android ahora, pero tampoco se cierra la puerta. |
+| Android | Futuro | No se diseña para Android ahora, pero tampoco se cierra la puerta. Icono elegido: `assets/icono-android.svg` (trazo blanco, monocromo). |
 
 GNOME no es un objetivo: Mutter no implementa ningún protocolo de control del portapapeles.
 
 ## 2. Decisiones tomadas
+
+- **Icono de escritorio:** `assets/icono.svg` (azul `#0EA5E9`); de él salen `icon.png` e `icon.ico`.
 
 - **Tecnología:** Tauri 2, con núcleo en Rust e interfaz en HTML, CSS y JS sin framework ni paso de compilación de frontend.
 - **Sincronización:** carpeta en OneDrive educa, sincronizada con Insync en Kubuntu y con el cliente oficial en Windows.
