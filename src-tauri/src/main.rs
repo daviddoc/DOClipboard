@@ -6,6 +6,7 @@ compile_error!("DOClipboard se compila para Linux y Windows.");
 
 // Núcleo común con Android: `nucleo/`.
 use nucleo::{content, doctext, library};
+mod bandeja;
 mod settings;
 mod store;
 mod traduccion;
@@ -42,6 +43,8 @@ struct Status {
     portal: String,
     /// Error al registrar el atajo global (Windows).
     atajo_error: Option<String>,
+    /// Por qué no hay icono en la bandeja, si no lo hay.
+    bandeja: Option<String>,
 }
 
 struct App {
@@ -704,8 +707,15 @@ fn spawn_folder_watcher(app: AppHandle, state: AppState) {
         .name("vigilancia".into())
         .spawn(move || {
             let mut seen: Option<(PathBuf, Option<std::time::SystemTime>)> = None;
+            let mut tema_bandeja: Option<bool> = None;
+            let mut vuelta: u32 = 0;
             loop {
             std::thread::sleep(Duration::from_secs(2));
+            // Tema de la bandeja: cada 10 s basta.
+            if vuelta % 5 == 0 {
+                bandeja::seguir_tema(&app, &mut tema_bandeja);
+            }
+            vuelta = vuelta.wrapping_add(1);
             let lib_changed = {
                 let mut lib = state.library.lock().unwrap();
                 let changed = lib.changed();
@@ -793,10 +803,12 @@ fn main() {
             let handle = app.handle().clone();
             let st = state.clone();
             let capture = platform::clip::spawn_watcher(Arc::new(move |c: Content| on_capture(&handle, &st, c)));
+            let bandeja = bandeja::crear(app.handle());
             {
                 let mut s = state.status.lock().unwrap();
                 s.layer_shell = layer_shell;
                 s.capture_error = capture.err();
+                s.bandeja = bandeja;
             }
 
             spawn_folder_watcher(app.handle().clone(), state.clone());

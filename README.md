@@ -3,12 +3,12 @@
 Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunner.
 El plan completo está en [PLAN.md](PLAN.md).
 
-**Estado:** fase 5 (traducción sin conexión). Para KDE Plasma con Wayland y Windows 11.
+**Estado:** 0.6 (biblioteca en Markdown y primera versión de Android). Para KDE Plasma con Wayland, Windows 11 y Android.
 
 ## Instalar en Windows
 
 1. Descarga `DOClipboard-windows` de la última ejecución de «Compilar para Windows» (pestaña **Actions**) y descomprime `DOClipboard.exe` donde quieras. No necesita instalación.
-2. Ábrelo: arranca oculto. **Ctrl+Alt+V** muestra la ventana; el atajo se cambia en los ajustes (Ctrl+,).
+2. Ábrelo: arranca oculto, con su icono en la bandeja. **Ctrl+Alt+V** o un clic en el icono muestran la ventana; el atajo se cambia en los ajustes (Ctrl+,). El menú del icono tiene Abrir, Ajustes y Salir.
 3. Para que arranque con Windows: Win+R → `shell:startup` → crea ahí un acceso directo a `DOClipboard.exe`.
 
 En Windows no hace falta ningún permiso para pegar.
@@ -16,11 +16,13 @@ En Windows no hace falta ningún permiso para pegar.
 ## Instalar en Kubuntu
 
 ```sh
-sudo apt install libwebkit2gtk-4.1-0 libgtk-layer-shell0
+sudo apt install libwebkit2gtk-4.1-0 libgtk-layer-shell0 libayatana-appindicator3-1
 mkdir -p ~/.local/bin
 mv DOClipboard-linux ~/.local/bin/
 chmod +x ~/.local/bin/DOClipboard-linux
 ```
+
+`libayatana-appindicator3-1` es para el icono de la bandeja (suele venir instalada); sin ella DOClipboard funciona igual, sin icono. El menú del icono tiene Abrir, Ajustes y Salir.
 
 ### Atajo para abrirlo
 

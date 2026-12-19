@@ -316,6 +316,7 @@ function renderFooter() {
     if (lastError) parts.push(`<span class="mal">${esc(String(lastError))}</span>`);
     if (status.capture_error) parts.push(`<span class="mal">Captura: ${esc(status.capture_error)}</span>`);
     if (status.atajo_error) parts.push(`<span class="mal">${esc(status.atajo_error)}</span>`);
+    if (status.bandeja) parts.push(`<span class="mal">${esc(status.bandeja)}</span>`);
     if (status.portal === "pendiente") parts.push("Pegado: esperando permiso");
     else if (status.portal !== "ok") parts.push(`<span class="mal">Pegado: ${esc(status.portal)}</span>  <kbd>Ctrl R</kbd> reintentar`);
     if (!status.layer_shell) parts.push(`<span class="mal">Sin layer-shell</span>`);
@@ -1360,6 +1361,8 @@ listen("biblioteca", (snap) => {
   render();
   if (!$ajustes.hidden) { renderCats(); renderLibraryInfo(); }
 });
+
+listen("abrir-ajustes", () => openSettings());
 
 listen("ajustes", (s) => {
   // Ajustes compartidos cambiados en otro equipo.

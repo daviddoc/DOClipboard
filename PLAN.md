@@ -28,6 +28,7 @@ GNOME no es un objetivo: Mutter no implementa ningún protocolo de control del p
 ## 2. Decisiones tomadas
 
 - **Icono de escritorio:** `assets/icono.svg` (azul `#0EA5E9`); de él salen `icon.png` e `icon.ico`.
+- **Icono de la bandeja (0.6):** solo el símbolo de copiar, `assets/bandeja-oscura.svg` (blanco, para bandejas oscuras) y `assets/bandeja-clara.svg` (gris oscuro), en PNG de 64 px en `src-tauri/icons/`. Cambia solo con el tema: en Windows, el de la barra de tareas (`SystemUsesLightTheme`); en KDE, el fondo de las ventanas del esquema de color (`kdeglobals`). Menú: Abrir, Ajustes y Salir; en Windows, el clic abre. En Linux necesita `libayatana-appindicator3-1`; si falta, no hay icono y la barra de estado lo dice.
 
 - **Tecnología:** Tauri 2, con núcleo en Rust e interfaz en HTML, CSS y JS sin framework ni paso de compilación de frontend.
 - **Sincronización:** la carpeta `.doctext` de DOCText, en OneDrive educa, sincronizada con Insync en Kubuntu y con el cliente oficial en Windows.
