@@ -76,6 +76,12 @@ Hechas las fases A0 y A1 (pendientes de probar en el Realme):
     que Gradle copia al compilar.
 - Uso de cada item (más usados arriba) guardado en el propio panel, por dispositivo.
 - Pulsación larga en un item: texto completo; en una persona, su ficha.
+- Aspecto de DOCText: sus colores (claro y oscuro, según el sistema), radio de 8 px
+  e iconos con su mismo trazo (24×24, línea de 2, puntas redondas).
+- Altura del teclado elegible (media 46 %, alta 60 % por defecto, muy alta 75 %,
+  hasta arriba 92 % de la pantalla): botón de flechas del teclado o ajustes de la
+  app. Con el teclado reducido abierto se ocultan los ámbitos para dejar sitio a
+  la lista.
 
 ### Fases propuestas
 

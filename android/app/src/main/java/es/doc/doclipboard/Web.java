@@ -21,7 +21,7 @@ final class Web {
         s.setAllowContentAccess(false);
         s.setTextZoom(100);
         boolean oscuro = (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        w.setBackgroundColor(oscuro ? Color.parseColor("#1B1E20") : Color.parseColor("#FCFCFC"));
+        w.setBackgroundColor(oscuro ? Color.parseColor("#1B1C20") : Color.parseColor("#FCFCFB"));
         w.setVerticalScrollBarEnabled(false);
         puente.web = w;
         w.addJavascriptInterface(puente, "android");

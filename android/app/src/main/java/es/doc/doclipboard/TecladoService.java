@@ -24,15 +24,28 @@ public class TecladoService extends InputMethodService implements Puente.Anfitri
         if (web == null) web = Web.crear(this, new Puente(this, this), "teclado");
         if (web.getParent() instanceof ViewGroup) ((ViewGroup) web.getParent()).removeView(web);
         FrameLayout marco = new FrameLayout(this);
-        int alto = (int) (getResources().getDisplayMetrics().heightPixels * 0.46);
-        int minimo = (int) (300 * getResources().getDisplayMetrics().density);
-        marco.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(alto, minimo)));
+        marco.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, alto()));
         return marco;
+    }
+
+    /** Alto elegido en los ajustes (% de la pantalla), nunca menos de 300 dp. */
+    private int alto() {
+        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+        int alto = (int) (m.heightPixels * Puente.leerAltura(this) / 100f);
+        return Math.max(alto, (int) (300 * m.density));
+    }
+
+    @Override
+    public void aplicarAltura() {
+        if (web == null || web.getLayoutParams() == null) return;
+        web.getLayoutParams().height = alto();
+        web.requestLayout();
     }
 
     @Override
     public void onStartInputView(EditorInfo info, boolean reiniciando) {
         super.onStartInputView(info, reiniciando);
+        aplicarAltura(); // por si se cambió en la app o se giró la pantalla
         Web.js(web, "window.panel && panel.alAbrir()");
     }
 

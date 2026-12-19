@@ -14,7 +14,16 @@ const $ = (id) => document.getElementById(id);
 
 const DOC_CATS = { etiquetas: { name: "Etiquetas", icon: "#" }, snippets: { name: "Snippets", icon: "/" }, personas: { name: "Personas", icon: "@" } };
 const PREFIX = { "#": "etiquetas", "/": "snippets", "@": "personas" };
-const PIN = '<svg class="pin" viewBox="0 0 16 16" aria-label="Fijado"><path d="M10 1.5 14.5 6l-1.4.6-2.6 2.6.4 3.3-1.2 1.2L7 10.9l-3.6 3.6-.9-.9L6.1 10 3.3 7.3l1.2-1.2 3.3.4 2.6-2.6z"/></svg>';
+// Iconos con el trazo de los de DOCText (24×24, línea de 2, puntas redondas).
+const ico = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICO = {
+  pin: '<path d="M12 17v5"/><path d="M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9a2 2 0 0 1-1.1-1.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+  ocultar: '<path d="M6 9l6 6 6-6"/>',
+  borrar: '<path d="M10 5a2 2 0 0 0-1.3.5l-6.3 5.7a1 1 0 0 0 0 1.5l6.3 5.8A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="M12 9l6 6M18 9l-6 6"/>',
+  usar: '<path d="M9 10l-5 5 5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>',
+};
+const PIN = `<svg class="ico pin" viewBox="0 0 24 24" aria-label="Fijado">${ICO.pin}</svg>`;
+const ALTURAS = [[46, "Media"], [60, "Alta"], [75, "Muy alta"], [92, "Hasta arriba"]];
 const USADOS = 8;
 
 let lib = { items: [], cats: [] };
@@ -363,8 +372,8 @@ const SIGNOS = ["1234567890", "-_.,:;()'\"", "▾!?¿¡%+=&⌫"];
 function pintarTeclas() {
   const filas = (numeros ? SIGNOS : LETRAS).map((f) =>
     `<div class="fila-teclas">${Array.from(f).map((k) => {
-      if (k === "▾") return `<button class="tecla media" type="button" data-tecla="ocultar" aria-label="Ocultar el teclado">▾</button>`;
-      if (k === "⌫") return `<button class="tecla media" type="button" data-tecla="borrar" aria-label="Borrar">⌫</button>`;
+      if (k === "▾") return `<button class="tecla media" type="button" data-tecla="ocultar" aria-label="Ocultar el teclado">${ico(ICO.ocultar)}</button>`;
+      if (k === "⌫") return `<button class="tecla media" type="button" data-tecla="borrar" aria-label="Borrar">${ico(ICO.borrar)}</button>`;
       return `<button class="tecla" type="button" data-tecla="${esc(k)}">${esc(k)}</button>`;
     }).join("")}</div>`).join("");
   $("teclas").innerHTML = filas +
@@ -374,13 +383,14 @@ function pintarTeclas() {
     `<button class="tecla prefijo" type="button" data-tecla="/">/</button>` +
     `<button class="tecla prefijo" type="button" data-tecla="@">@</button>` +
     `<button class="tecla ancha" type="button" data-tecla=" " aria-label="Espacio">espacio</button>` +
-    `<button class="tecla media" type="button" data-tecla="usar" aria-label="Usar el primero">↵</button>` +
+    `<button class="tecla media" type="button" data-tecla="usar" aria-label="Usar el primero">${ico(ICO.usar)}</button>` +
     `</div>`;
 }
 
 function mostrarTeclas(si) {
   $("teclas").hidden = !si;
   $("caja").classList.toggle("escribiendo", si);
+  $("panel").classList.toggle("con-teclas", si);
   if (si) pintarTeclas();
 }
 
@@ -415,6 +425,25 @@ function pintarAjustes() {
     : "El teclado DOClipboard aún no está activado.";
   $("b-activar").textContent = e.tecladoActivo ? "Ajustes de teclados" : "Activar el teclado DOClipboard";
   $("o-volver").checked = volverSolo();
+  pintarAlturas();
+}
+
+/* ---------- Altura del teclado ---------- */
+
+const alturaActual = () => { try { return A.altura(); } catch { return 60; } };
+
+function pintarAlturas() {
+  const h = alturaActual();
+  $("alturas").innerHTML = ALTURAS.map(([v, n]) =>
+    `<button type="button" data-altura="${v}" aria-pressed="${v === h}">${n}</button>`).join("");
+}
+
+function siguienteAltura() {
+  const h = alturaActual();
+  const i = ALTURAS.findIndex(([v]) => v === h);
+  const [v, n] = ALTURAS[(i + 1) % ALTURAS.length];
+  A.ponerAltura(v);
+  aviso(`Altura: ${n.toLowerCase()}`, 1200);
 }
 
 /* ---------- Aviso ---------- */
@@ -476,6 +505,13 @@ $("hoja-cerrar").addEventListener("click", cerrarHoja);
 $("ajustes-cerrar").addEventListener("click", () => { $("ajustes").hidden = true; });
 $("engranaje").addEventListener("click", abrirAjustes);
 $("volver").addEventListener("click", () => A.volver());
+$("altura").addEventListener("click", siguienteAltura);
+$("alturas").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-altura]");
+  if (!b) return;
+  A.ponerAltura(+b.dataset.altura);
+  pintarAlturas();
+});
 $("limpiar").addEventListener("click", (e) => { e.preventDefault(); query = ""; if (MODO === "app") $("q").value = ""; render(); });
 
 $("q").addEventListener("input", () => { query = $("q").value; render(); });

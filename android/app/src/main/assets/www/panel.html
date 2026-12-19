@@ -9,15 +9,16 @@
 <body>
   <div id="panel">
     <header id="cabecera">
-      <button id="volver" class="boton-icono solo-teclado" type="button" aria-label="Volver al teclado">ABC</button>
+      <button id="volver" class="boton-icono solo-teclado" type="button" aria-label="Volver al teclado"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M10 13h4M8 16h8"/></svg></button>
       <label id="caja" class="caja">
-        <svg class="lupa" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 1a5.5 5.5 0 0 1 4.4 8.8l3.6 3.6-1.1 1.1-3.6-3.6A5.5 5.5 0 1 1 6.5 1zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
         <input id="q" class="solo-app" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Buscar · # / @">
         <span id="qfalso" class="solo-teclado falso" role="searchbox" aria-label="Buscar"></span>
-        <button id="limpiar" class="limpiar" type="button" aria-label="Borrar la búsqueda" hidden>×</button>
+        <button id="limpiar" class="limpiar" type="button" aria-label="Borrar la búsqueda" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </label>
+      <button id="altura" class="boton-icono solo-teclado" type="button" aria-label="Cambiar la altura del teclado"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></svg></button>
       <button id="engranaje" class="boton-icono solo-app" type="button" aria-label="Ajustes">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2l.4 1.9 1.3.6 1.7-1 1.4 1.4-1 1.7.6 1.3L15 7v2l-1.9.4-.6 1.3 1 1.7-1.4 1.4-1.7-1-1.3.6L9 15H7l-.4-1.9-1.3-.6-1.7 1-1.4-1.4 1-1.7-.6-1.3L1 9V7l1.9-.4.6-1.3-1-1.7 1.4-1.4 1.7 1 1.3-.6zm1 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
       </button>
     </header>
 
@@ -28,7 +29,7 @@
     <!-- Ficha de una persona, o el texto completo de un item -->
     <section id="hoja" class="hoja" hidden>
       <header>
-        <button id="hoja-cerrar" class="boton-icono" type="button" aria-label="Cerrar">‹</button>
+        <button id="hoja-cerrar" class="boton-icono" type="button" aria-label="Cerrar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
         <div class="hoja-titulo"><strong id="hoja-nombre"></strong><span id="hoja-detalle" class="tenue"></span></div>
       </header>
       <p id="hoja-ayuda" class="ayuda"></p>
@@ -40,7 +41,7 @@
     <!-- Ajustes (solo en la app) -->
     <section id="ajustes" class="hoja" hidden>
       <header>
-        <button id="ajustes-cerrar" class="boton-icono" type="button" aria-label="Cerrar">‹</button>
+        <button id="ajustes-cerrar" class="boton-icono" type="button" aria-label="Cerrar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
         <div class="hoja-titulo"><strong>Ajustes</strong><span id="version" class="tenue"></span></div>
       </header>
       <div class="ajustes-cuerpo">
@@ -63,6 +64,8 @@
         </div>
         <p class="ayuda">Para abrirlo desde LeanType con un toque: en sus ajustes, activa «Mostrar tecla de cambio de idioma» y pon su comportamiento en «Cambiar de método de entrada» (o «Ambos» si escribes en varios idiomas). Sin tocar nada, mantener pulsada la barra espaciadora también deja elegir DOClipboard.</p>
         <label class="interruptor"><input id="o-volver" type="checkbox"> Volver solo al teclado anterior al pegar</label>
+        <p class="ayuda">Altura del teclado DOClipboard (también se cambia con el botón de flechas del propio teclado):</p>
+        <div id="alturas" class="alturas" role="group" aria-label="Altura del teclado"></div>
 
         <h2>Borrar</h2>
         <div class="botones">

@@ -38,6 +38,14 @@ final class Puente {
         void elegirCarpeta();
 
         void elegirArchivos();
+
+        /** Teclado: aplica la altura guardada. */
+        void aplicarAltura();
+    }
+
+    /** Altura del teclado, en % del alto de la pantalla. */
+    static int leerAltura(Context c) {
+        return c.getSharedPreferences("teclado", Context.MODE_PRIVATE).getInt("altura", 60);
     }
 
     private final Context ctx;
@@ -121,6 +129,18 @@ final class Puente {
     @JavascriptInterface
     public void elegirArchivos() {
         ui.post(anfitrion::elegirArchivos);
+    }
+
+    @JavascriptInterface
+    public int altura() {
+        return leerAltura(ctx);
+    }
+
+    @JavascriptInterface
+    public void ponerAltura(int porcentaje) {
+        int p = Math.max(30, Math.min(100, porcentaje));
+        ctx.getSharedPreferences("teclado", Context.MODE_PRIVATE).edit().putInt("altura", p).apply();
+        ui.post(anfitrion::aplicarAltura);
     }
 
     @JavascriptInterface

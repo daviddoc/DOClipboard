@@ -54,7 +54,7 @@ Cada vez que arranca, KDE avisa con la notificación «Sesión de control remoto
 
 1. **Datos:** en la app, engranaje → **Elegir archivos** (aparecen OneDrive, MiXplorer y Gestor de Archivos+) y elige `etiquetas.md`, `snippets.md`, `personas.md` y los de `.doctext/doclipboard`; para actualizarlos, vuelve a elegirlos. También vale «Abrir con» o «Compartir» desde MiXplorer. **Elegir carpeta** es para una copia de `.doctext` en el propio teléfono, que se actualiza sola.
 2. **Teclado:** engranaje → **Activar el teclado DOClipboard**. Para abrirlo desde LeanType con un toque, en sus ajustes activa «Mostrar tecla de cambio de idioma» y pon su comportamiento en «Cambiar de método de entrada». Mantener pulsada la barra espaciadora también deja elegirlo.
-3. **Uso:** en el teclado, toca un item para escribirlo; vuelve solo a LeanType. Toca la búsqueda para el teclado reducido (`#`, `/`, `@` filtran). En una persona, **Campos** abre su ficha: marca campos en orden y **Escribir** o **Formulario** (escribe uno, pasa al campo siguiente y sigue). Mantén pulsado un item para ver su texto completo. En la app, tocar un item lo copia.
+3. **Uso:** en el teclado, toca un item para escribirlo; vuelve solo a LeanType. Toca la búsqueda para el teclado reducido (`#`, `/`, `@` filtran). En una persona, **Campos** abre su ficha: marca campos en orden y **Escribir** o **Formulario** (escribe uno, pasa al campo siguiente y sigue). Mantén pulsado un item para ver su texto completo. En la app, tocar un item lo copia. El botón de flechas del teclado cambia su altura (hasta casi toda la pantalla); el del teclado a la izquierda vuelve a LeanType.
 
 En el móvil la biblioteca es de solo lectura. Detalles en [`docs/ANDROID.md`](docs/ANDROID.md).
 

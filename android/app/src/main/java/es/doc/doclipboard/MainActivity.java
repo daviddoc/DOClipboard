@@ -103,6 +103,11 @@ public class MainActivity extends Activity implements Puente.Anfitrion {
     }
 
     @Override
+    public void aplicarAltura() {
+        // La altura es del teclado; la app ocupa la pantalla.
+    }
+
+    @Override
     public void elegirCarpeta() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);

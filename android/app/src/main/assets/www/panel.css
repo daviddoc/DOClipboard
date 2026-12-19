@@ -1,31 +1,40 @@
 /* Panel de DOClipboard para Android: mismos colores que el escritorio (ui/app.css). */
 
 :root {
-  --fondo: #1b1e20;
-  --superficie: #232629;
-  --linea: #31363b;
-  --texto: #eff0f1;
-  --secundario: #a1a9b1;
-  --seleccion: #3daee9;
-  --marca: #3daee9;
-  --sobre-seleccion: #0d2633;
-  --protegido: #f6b93b;
-  --error: #ed8796;
-  --tecla: #2c3135;
+  /* Colores de DOCText (tema oscuro) */
+  --fondo: #1b1c20;
+  --superficie: #222328;
+  --superficie-2: #2b2c33;
+  --linea: #33343c;
+  --texto: #dedfe4;
+  --secundario: #9c9ea8;
+  --tenue: #6c6e78;
+  --seleccion: #9894ff;
+  --marca: #9894ff;
+  --sobre-seleccion: #9894ff24;
+  --error: #f07178;
+  --tecla: #2b2c33;
+  --tecla-pulsada: #6e6af0;
+  --radio: 8px;
   --fila: 52px;
   color-scheme: dark;
 }
 
 :root[data-tema="claro"] {
-  --fondo: #fcfcfc;
-  --superficie: #e8f4fb;
-  --linea: #d1d5d9;
-  --texto: #232629;
-  --secundario: #6a737d;
-  --sobre-seleccion: #ffffff;
-  --marca: #1a6a9a;
-  --error: #c0392b;
-  --tecla: #eceff1;
+  /* Colores de DOCText (tema claro) */
+  --fondo: #fcfcfb;
+  --superficie: #f3f2ef;
+  --superficie-2: #e9e8e4;
+  --linea: #dedcd6;
+  --texto: #26262c;
+  --secundario: #63636c;
+  --tenue: #a0a0a8;
+  --seleccion: #5550d8;
+  --marca: #5550d8;
+  --sobre-seleccion: #5550d81a;
+  --error: #c93c44;
+  --tecla: #ffffff;
+  --tecla-pulsada: #5550d8;
   color-scheme: light;
 }
 
@@ -37,7 +46,8 @@ html, body {
   height: 100%;
   background: var(--fondo);
   color: var(--texto);
-  font: 15px/1.35 system-ui, sans-serif;
+  font: 15px/1.35 ui-sans-serif, system-ui, Roboto, "Noto Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
   overflow: hidden;
   user-select: none;
 }
@@ -78,14 +88,22 @@ button {
   place-items: center;
   min-width: 44px;
   height: 44px;
-  border-radius: 6px;
+  border-radius: var(--radio);
   color: var(--secundario);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 
-.boton-icono svg { width: 20px; height: 20px; fill: currentColor; }
+.boton-icono svg, .ico {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .boton-icono:active { background: var(--superficie); color: var(--texto); }
 
 .caja {
@@ -97,12 +115,12 @@ button {
   height: 44px;
   padding: 0 4px 0 12px;
   border: 1px solid var(--linea);
-  border-radius: 6px;
+  border-radius: var(--radio);
   background: var(--superficie);
 }
 
 .caja:focus-within, .caja.escribiendo { border-color: var(--seleccion); }
-.lupa { flex: none; width: 16px; height: 16px; fill: var(--secundario); }
+.caja .ico { flex: none; width: 18px; height: 18px; color: var(--secundario); }
 
 #q, .falso {
   flex: 1;
@@ -169,6 +187,9 @@ button {
 .ambito b { font-weight: 600; margin-right: 4px; color: var(--marca); }
 .ambito[aria-pressed="true"] { border-color: var(--seleccion); background: var(--sobre-seleccion); color: var(--texto); }
 
+/* Con el teclado reducido abierto, los ámbitos dejan sitio a la lista */
+.con-teclas #ambitos { display: none; }
+
 /* ---------- Lista ---------- */
 
 #lista {
@@ -222,7 +243,7 @@ mark { background: none; color: var(--marca); font-weight: 700; }
   border-radius: 4px;
 }
 
-.pin { flex: none; width: 13px; height: 13px; fill: var(--secundario); }
+.pin { flex: none; width: 15px; height: 15px; margin-right: 6px; color: var(--tenue); }
 
 .mas {
   flex: none;
@@ -244,7 +265,7 @@ mark { background: none; color: var(--marca); font-weight: 700; }
   margin-top: 12px;
   padding: 10px 14px;
   border: 1px solid var(--seleccion);
-  border-radius: 6px;
+  border-radius: var(--radio);
   color: var(--texto);
 }
 
@@ -307,7 +328,7 @@ mark { background: none; color: var(--marca); font-weight: 700; }
   font-weight: 700;
 }
 
-#campos li.marcado .num { border-color: var(--seleccion); background: var(--seleccion); }
+#campos li.marcado .num { border-color: var(--seleccion); background: var(--seleccion); color: #fff; }
 #campos .campo { color: var(--secundario); font-size: 12px; }
 #campos .valor { overflow-wrap: anywhere; }
 
@@ -336,11 +357,11 @@ mark { background: none; color: var(--marca); font-weight: 700; }
   min-height: 44px;
   padding: 6px 10px;
   border: 1px solid var(--linea);
-  border-radius: 6px;
+  border-radius: var(--radio);
   background: var(--superficie);
 }
 
-#hoja-acciones button.principal { border-color: var(--seleccion); background: var(--sobre-seleccion); }
+#hoja-acciones button.principal { border-color: var(--seleccion); background: var(--seleccion); color: #fff; }
 #hoja-acciones button:disabled { opacity: 0.45; }
 .botones { flex-wrap: wrap; padding: 4px 14px 8px; }
 .botones button { flex: 1 1 140px; }
@@ -367,7 +388,7 @@ code { font-size: 12px; overflow-wrap: anywhere; }
 .teclas {
   flex: none;
   display: grid;
-  gap: 5px;
+  gap: 6px;
   padding: 6px 4px 8px;
   border-top: 1px solid var(--linea);
   background: var(--superficie);
@@ -377,17 +398,33 @@ code { font-size: 12px; overflow-wrap: anywhere; }
 
 .tecla {
   flex: 1 1 0;
-  height: 40px;
-  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  height: 46px;
+  border-radius: 6px;
   background: var(--tecla);
+  box-shadow: 0 1px 0 var(--linea);
   color: var(--texto);
-  font-size: 17px;
+  font-size: 19px;
 }
 
-.tecla:active { background: var(--seleccion); color: var(--sobre-seleccion); }
-.tecla.ancha { flex-grow: 4; }
-.tecla.media { flex-grow: 1.5; font-size: 14px; color: var(--secundario); }
-.tecla.prefijo { color: var(--marca); font-weight: 700; }
+.tecla .ico { width: 26px; height: 26px; }
+.tecla:active { background: var(--tecla-pulsada); color: #fff; }
+.tecla.ancha { flex-grow: 4; font-size: 15px; color: var(--secundario); }
+.tecla.media { flex-grow: 1.5; font-size: 16px; font-weight: 600; color: var(--secundario); background: var(--superficie-2); }
+.tecla.prefijo { color: var(--marca); font-weight: 700; font-size: 21px; }
+
+/* Altura del teclado (ajustes) */
+.alturas { display: flex; gap: 6px; padding: 4px 14px 8px; }
+.alturas button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  font-size: 14px;
+}
+.alturas button[aria-pressed="true"] { border-color: var(--seleccion); background: var(--sobre-seleccion); }
 
 /* ---------- Aviso ---------- */
 
@@ -398,7 +435,7 @@ code { font-size: 12px; overflow-wrap: anywhere; }
   z-index: 5;
   max-width: calc(100% - 32px);
   padding: 8px 14px;
-  border-radius: 6px;
+  border-radius: var(--radio);
   background: var(--texto);
   color: var(--fondo);
   font-size: 13px;
