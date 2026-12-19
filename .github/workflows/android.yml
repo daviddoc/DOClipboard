@@ -33,10 +33,8 @@ jobs:
           cargo test --manifest-path nucleo/Cargo.toml
           cargo test --manifest-path android/nucleo-jni/Cargo.toml
 
-      # El NDK ya viene en las máquinas de GitHub; cargo-ndk lo usa para enlazar.
+      # El NDK ya viene en las máquinas de GitHub (ANDROID_NDK_ROOT); cargo-ndk lo usa para enlazar.
       - name: Núcleo para Android (arm64)
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         working-directory: android/nucleo-jni
         run: |
           cargo install cargo-ndk --locked

@@ -53,6 +53,26 @@ realidad es su panel: buscador, prefijos `#` `/` `@`, lista, ficha de persona.
 - En la primera versión, la biblioteca es **de solo lectura** en el móvil:
   crear o editar desde Android necesita escribir de vuelta en OneDrive.
 
+### Estado (0.6.0)
+
+Hechas las fases A0 y A1 (pendientes de probar en el Realme):
+
+- `nucleo/`: núcleo común en Rust (biblioteca, DOCText, contenido). El escritorio
+  lo usa como dependencia; Android, a través de `android/nucleo-jni/`.
+- `android/nucleo-jni/`: biblioteca nativa con una sola función,
+  `Nucleo.llamar(orden, json)` (órdenes `abrir`, `datos`, `contenido`, `version`).
+- `android/app/`: app Java como la de DOCText.
+  - `MainActivity`: el panel en modo app (tocar = copiar), importación con el
+    selector de carpeta o de archivos, «Abrir con» y «Compartir».
+  - `TecladoService`: el panel en el sitio del teclado (tocar = escribir y volver
+    a LeanType), con un teclado reducido para buscar y modo formulario.
+  - `Datos`: copia local en `files/doctext/` con la estructura de `.doctext`;
+    se actualiza sola si Android conserva el permiso (como mucho, una vez por minuto).
+  - `assets/www/panel.*`: el panel web; la búsqueda difusa es `ui/busqueda.js`,
+    que Gradle copia al compilar.
+- Uso de cada item (más usados arriba) guardado en el propio panel, por dispositivo.
+- Pulsación larga en un item: texto completo; en una persona, su ficha.
+
 ### Fases propuestas
 
 | Fase | Qué incluye | Cómo se prueba |
@@ -72,7 +92,7 @@ realidad es su panel: buscador, prefijos `#` `/` `@`, lista, ficha de persona.
   comportamiento.
 - `ui/app.js` pasa todas sus llamadas por `call()`: basta una capa que elija
   Tauri (escritorio) o el puente de Android.
-- Icono: `assets/icono-android.svg` (trazo blanco) sobre fondo `#0EA5E9`.
+- Icono: `assets/icono-android.svg` (trazo blanco, sin fondo, como el de DOCText).
 - Compilación en GitHub Actions, manual, como las de escritorio (ver sección 5).
 
 ## 3. Opciones estudiadas para más adelante
@@ -155,7 +175,7 @@ Cada una con su botón en la pestaña Actions, manuales, independientes:
 |---|---|
 | Compilar para Linux | `DOClipboard-linux` (existe) |
 | Compilar para Windows | `DOClipboard.exe` (existe) |
-| Compilar para Android | `DOClipboard.apk` (app + teclado) |
+| Compilar para Android | `DOClipboard.apk` (app + teclado, solo arm64), firmada siempre con `android/app/doclipboard.keystore` |
 | Compilar LeanType DOC (si se hace) | `LeanType-DOC.apk` |
 
 Opcional: un botón «Compilar todo».

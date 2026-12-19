@@ -4,7 +4,7 @@ Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunne
 Una biblioteca de items en Markdown dentro de la carpeta `.doctext` de DOCText,
 compartida entre casa y trabajo mediante OneDrive educa, e historial local en cada equipo.
 
-Estado: **fase 6** (biblioteca en Markdown, 0.6.0) hecha, pendiente de probar.
+Estado: **fase 6** (biblioteca en Markdown, 0.6.0) y fases **A0–A1** de Android hechas, pendientes de probar.
 Pendiente también: probar la fase 3 (Windows y sincronización) en el equipo del trabajo.
 Siguiente: versión de Android (sección 9, fases A; detalle en `docs/ANDROID.md`).
 
@@ -355,8 +355,10 @@ Se juntan porque la biblioteca compartida solo es útil cuando también funciona
 
 Detalle, investigación y alternativas en `docs/ANDROID.md`.
 
-- [ ] A0: APK con la interfaz y el núcleo comunes; importar DOCText y categorías (selector de Android o «Abrir con» desde MiXplorer).
-- [ ] A1: DOClipboard como teclado, abierto desde LeanType (tecla de cambio de idioma o pulsación larga en la barra espaciadora); pegar, ficha de persona, formulario y vuelta a LeanType.
+- [x] Núcleo común en `nucleo/` (biblioteca, DOCText, contenido); el escritorio lo usa sin cambios de comportamiento. Búsqueda difusa común en `ui/busqueda.js`.
+- [x] A0: APK con el núcleo (JNI) y un panel táctil; importar DOCText y categorías (selector de carpeta o de archivos, «Abrir con» y «Compartir» desde MiXplorer); copia local que se actualiza sola si hay permiso.
+- [x] A1: DOClipboard como teclado, abierto desde LeanType (tecla de cambio de idioma o pulsación larga en la barra espaciadora); escribir, ficha de persona, formulario y vuelta a LeanType.
+- [ ] Probar A0 y A1 en el Realme con LeanType.
 - [ ] A2: actualizar los datos (permiso persistente o botón «Actualizar»).
 - [ ] A3: órdenes y traducción.
 - [ ] A4: tabletas (teclado físico, pantalla grande).

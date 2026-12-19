@@ -48,6 +48,16 @@ La primera vez, KDE pide permiso de **control remoto**. DOClipboard lo usa solo 
 
 Cada vez que arranca, KDE avisa con la notificación «Sesión de control remoto iniciada». Para quitarla: Preferencias del sistema → Notificaciones → Configuración de aplicaciones → **Integración del portal de KDE** → elige el evento de control remoto iniciado y desmarca «Mostrar un mensaje en una ventana emergente».
 
+## Android
+
+`DOClipboard.apk` (Actions → «Compilar para Android» → artefacto `DOClipboard-android`). En el móvil no hay historial propio: lo lleva tu teclado (LeanType). DOClipboard aporta tus etiquetas, snippets, personas y categorías.
+
+1. **Datos:** en la app, engranaje → **Elegir carpeta** (la `.doctext` o la bóveda) o **Elegir archivos** si el gestor no deja elegir carpetas, como OneDrive. También vale «Abrir con» o «Compartir» desde MiXplorer. La app guarda una copia y la actualiza sola si Android conserva el permiso; si no, vuelve a elegirlos.
+2. **Teclado:** engranaje → **Activar el teclado DOClipboard**. Para abrirlo desde LeanType con un toque, en sus ajustes activa «Mostrar tecla de cambio de idioma» y pon su comportamiento en «Cambiar de método de entrada». Mantener pulsada la barra espaciadora también deja elegirlo.
+3. **Uso:** en el teclado, toca un item para escribirlo; vuelve solo a LeanType. Toca la búsqueda para el teclado reducido (`#`, `/`, `@` filtran). En una persona, **Campos** abre su ficha: marca campos en orden y **Escribir** o **Formulario** (escribe uno, pasa al campo siguiente y sigue). Mantén pulsado un item para ver su texto completo. En la app, tocar un item lo copia.
+
+En el móvil la biblioteca es de solo lectura. Detalles en [`docs/ANDROID.md`](docs/ANDROID.md).
+
 ## Compartir la biblioteca entre casa y el trabajo
 
 La biblioteca vive dentro de la carpeta `.doctext` de DOCText, así que viaja con ella:
@@ -200,7 +210,9 @@ Si al pegar a veces no aparece nada, sube `focus_delay_ms`.
 
 ## Compilar
 
-GitHub Actions: pestaña **Actions** → «Compilar para Linux» → **Run workflow**. El binario queda como artefacto de la ejecución.
+GitHub Actions: pestaña **Actions** → «Compilar para Linux», «Compilar para Windows» o «Compilar para Android» → **Run workflow**. Cada una es independiente y deja su archivo como artefacto de la ejecución.
+
+Estructura: `nucleo/` es el núcleo común en Rust (biblioteca, DOCText, contenido); `src-tauri/` el escritorio; `android/` la app de Android (`nucleo-jni/` es su puente con el núcleo); `ui/` la interfaz del escritorio (`ui/busqueda.js` se comparte con Android).
 
 En local (Ubuntu o Kubuntu):
 
@@ -208,6 +220,7 @@ En local (Ubuntu o Kubuntu):
 sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libgtk-layer-shell-dev librsvg2-dev
 cargo build --release --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path nucleo/Cargo.toml
 ```
 
 ## Licencias de terceros
