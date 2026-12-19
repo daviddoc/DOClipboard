@@ -45,8 +45,12 @@ realidad es su panel: buscador, prefijos `#` `/` `@`, lista, ficha de persona.
 
 - OneDrive para Android no da acceso a carpetas a otras apps y la cuenta de
   educa no permite registrar apps propias (Microsoft Graph).
-- La app importa los archivos con el selector de Android (aparecen OneDrive y
-  MiXplorer) o con «Abrir con» desde MiXplorer, y guarda una copia interna.
+- La app importa los archivos con el selector clásico de Android (`GET_CONTENT`),
+  que muestra OneDrive, MiXplorer y Gestor de Archivos+, o con «Abrir con» y
+  «Compartir» desde MiXplorer, y guarda una copia interna. El selector moderno
+  (`OPEN_DOCUMENT`) no muestra esas apps (comprobado en la primera prueba), y el de
+  carpetas (`OPEN_DOCUMENT_TREE`) no muestra OneDrive: sirve solo para carpetas
+  del propio teléfono.
 - Si el permiso sobre el archivo se conserva (MiXplorer suele hacerlo), se
   vuelve a leer solo al abrir; si no (OneDrive lo retira al cerrar, como pasaba
   en Acode), hay un botón «Actualizar».

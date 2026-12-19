@@ -113,14 +113,25 @@ public class MainActivity extends Activity implements Puente.Anfitrion {
         }
     }
 
+    /**
+     * Selector «clásico» (GET_CONTENT): además de los proveedores del sistema
+     * (OneDrive, almacenamiento), ofrece las apps que eligen archivos, como
+     * MiXplorer o Gestor de Archivos+. El selector moderno (OPEN_DOCUMENT) no las
+     * muestra. A cambio, el permiso de esas apps no se conserva: para actualizar,
+     * se vuelven a elegir.
+     */
     @Override
     public void elegirArchivos() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
         i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(i, ARCHIVOS);
+        i.putExtra(Intent.EXTRA_LOCAL_ONLY, false);
+        try {
+            startActivityForResult(Intent.createChooser(i, "Elegir archivos"), ARCHIVOS);
+        } catch (Exception e) {
+            Web.js(web, "panel.importado(" + JSONObject.quote("No hay ninguna app para elegir archivos.") + ")");
+        }
     }
 
     @Override
