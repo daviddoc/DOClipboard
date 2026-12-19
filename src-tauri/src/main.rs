@@ -251,6 +251,14 @@ fn delete(app: AppHandle, state: State<'_, AppState>, key: String) -> Res<()> {
     Ok(())
 }
 
+/// Mientras es `true`, perder el foco no oculta la ventana (listas desplegables).
+static RETENER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[tauri::command]
+fn retener(si: bool) {
+    RETENER.store(si, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Ctrl+E: cambia el texto (y el título, en la biblioteca).
 #[tauri::command]
 fn edit(app: AppHandle, state: State<'_, AppState>, key: String, texto: Option<String>, titulo: Option<String>) -> Res<()> {
@@ -843,8 +851,13 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            // Al perder el foco se oculta, salvo mientras hay abierta una lista
+            // desplegable de los ajustes: en Linux es una ventana aparte y le
+            // quita el foco a la principal.
             if let tauri::WindowEvent::Focused(false) = event {
-                let _ = window.hide();
+                if !RETENER.load(std::sync::atomic::Ordering::Relaxed) {
+                    let _ = window.hide();
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -859,6 +872,7 @@ fn main() {
             category_update,
             category_delete,
             category_merge,
+            retener,
             legacy_import,
             legacy_status,
             save_settings,

@@ -163,7 +163,7 @@ Ctrl+T traduce el item activo (o los marcados) sin enviar el texto fuera del equ
 | Ctrl+E | Editar el texto (y el título, en la biblioteca); Ctrl+Enter guarda |
 | Ctrl+↑ / ↓ | Reordenar dentro de una categoría o entre los fijados |
 | Ctrl+Tab / Ctrl+Mayús+Tab | Cambiar de ámbito |
-| Supr | Borrar el item (Mayús+Supr si estás escribiendo en mitad de la búsqueda) |
+| Supr | Borrar el item (Mayús+Supr si estás escribiendo en mitad de la búsqueda). Los fijados no se borran: primero hay que soltarlos con Ctrl+P |
 | Menú o Mayús+F10 | Menú del item (también con el botón derecho) |
 | Tab | Mostrar u ocultar la vista previa; en una persona, su ficha |
 | Ctrl+, | Ajustes (también con el engranaje) |
@@ -196,6 +196,7 @@ Los ajustes se cambian desde el engranaje (Ctrl+,) y se aplican al momento:
 | `carpeta_doctext` | equipo | vacía | Carpeta `.doctext` o la bóveda que la contiene |
 | `atajo` | equipo | `Ctrl+Alt+V` | Atajo para abrir (solo Windows) |
 | `sin_formato_por_defecto` | común | no | Enter pega sin formato y Mayús+Enter con formato |
+| `fijados_con_fondo` | común | sí | Los fijados llevan, además del icono, un fondo distinto |
 | `destino_orden` | común | `pegar` | Qué hacer con el resultado de una orden |
 | `formatos_fecha` | común | 5 formatos | Formatos de las órdenes de fecha |
 | `csv_separador` | común | `;` | Separador al convertir tablas a CSV |

@@ -212,7 +212,7 @@ function firstLine(text) {
 
 function rowHtml(it, i) {
   const n = picked.indexOf(it.key);
-  const cls = [i === active ? "activo" : "", n >= 0 ? "marcado" : ""].join(" ");
+  const cls = [i === active ? "activo" : "", n >= 0 ? "marcado" : "", it.pinned && settings?.fijados_con_fondo ? "fijado" : ""].join(" ");
   const orden = `<span class="orden">${n >= 0 ? n + 1 : ""}</span>`;
   const icon = `<span class="icono" aria-hidden="true">${it.src === "d" ? DOC_CATS[it.cat].icon : ""}</span>`;
   const pin = it.pinned ? PIN : "";
@@ -409,6 +409,8 @@ async function deleteActive() {
   const it = activeItem();
   if (!it) return;
   if (it.src === "d") return flash("Este item se borra en DOCText.");
+  // Los fijados no se borran con Supr: primero hay que soltarlos.
+  if (it.pinned) return flash("Está fijado: suéltalo con Ctrl P si quieres borrarlo.");
   const cat = catOf(it);
   if (cat?.protegida && !(confirmDel?.key === it.key && Date.now() < confirmDel.until)) {
     confirmDel = { key: it.key, until: Date.now() + 3000 };
@@ -698,6 +700,23 @@ $menu.addEventListener("click", (e) => {
 });
 $ambito.addEventListener("mousedown", (e) => e.preventDefault());
 $ambito.addEventListener("click", () => (menuMode === "scopes" ? closeMenu() : openScopes()));
+
+/* Listas desplegables: en Linux se abren en una ventana aparte que quita el foco
+   a la principal. Mientras están abiertas, Rust no oculta la ventana. */
+let retenido = false;
+function retenerVentana(si) {
+  if (retenido === si) return;
+  retenido = si;
+  call("retener", { si }).catch(() => {});
+}
+document.addEventListener("pointerdown", (e) => { if (e.target.closest("select")) retenerVentana(true); }, true);
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest?.("select") && (e.key === " " || e.key === "Enter" || (e.altKey && e.key === "ArrowDown"))) retenerVentana(true);
+}, true);
+document.addEventListener("change", (e) => { if (e.target.closest("select")) setTimeout(() => retenerVentana(false), 300); }, true);
+document.addEventListener("focusout", (e) => { if (e.target.closest?.("select")) setTimeout(() => retenerVentana(false), 300); }, true);
+// Si la lista se cierra sin elegir (Esc o clic fuera), el foco vuelve a la ventana.
+window.addEventListener("focus", () => { if (retenido) setTimeout(() => retenerVentana(false), 300); });
 
 document.addEventListener("contextmenu", (e) => {
   e.preventDefault();
@@ -1032,6 +1051,7 @@ function fillSettings() {
   if (!settings) return;
   for (const k of TEXT_FIELDS) $form.elements[k].value = settings[k] ?? "";
   $form.elements.sin_formato_por_defecto.checked = Boolean(settings.sin_formato_por_defecto);
+  $form.elements.fijados_con_fondo.checked = Boolean(settings.fijados_con_fondo);
   $form.elements.destino_orden.value = settings.destino_orden || "pegar";
   $form.elements.csv_separador.value = settings.csv_separador || ";";
   $form.elements.formatos_fecha.value = (settings.formatos_fecha || []).join("\n");
@@ -1155,6 +1175,7 @@ async function saveSettings(e) {
     step_delay_ms: Number(f.step_delay_ms.value),
     tema: $form.querySelector('input[name="tema"]:checked')?.value || "sistema",
     sin_formato_por_defecto: f.sin_formato_por_defecto.checked,
+    fijados_con_fondo: f.fijados_con_fondo.checked,
     carpeta_doctext: f.carpeta_doctext.value,
     atajo: f.atajo.value,
     destino_orden: f.destino_orden.value,

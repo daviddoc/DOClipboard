@@ -151,6 +151,7 @@ Iguales en todos los equipos. Si otro equipo los cambia, se aplican solos.
 | Clave | Por defecto | Para qué |
 |---|---|---|
 | `sin_formato_por_defecto` | `false` | Enter pega sin formato y Mayús+Enter con formato |
+| `fijados_con_fondo` | `true` | Los fijados llevan, además del icono, un fondo distinto |
 | `destino_orden` | `"pegar"` | Resultado de una orden: `pegar`, `sustituir`, `nuevo` o `preguntar` |
 | `formatos_fecha` | 5 formatos | Uno por orden de fecha (fichas en el README) |
 | `csv_separador` | `";"` | `","`, `";"` o `"\t"` |

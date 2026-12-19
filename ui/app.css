@@ -9,6 +9,7 @@
   --sobre-seleccion: #0d2633;
   --protegido: #f6b93b;
   --error: #ed8796;
+  --fijado: #2a2619;
   --fila: 34px;
   color-scheme: dark;
 }
@@ -22,6 +23,7 @@
     --sobre-seleccion: #ffffff;
     --marca: #1a6a9a;
     --error: #c0392b;
+    --fijado: #fbf5e4;
     color-scheme: light;
   }
 
@@ -35,6 +37,7 @@
     --sobre-seleccion: #ffffff;
     --marca: #1a6a9a;
     --error: #c0392b;
+    --fijado: #fbf5e4;
     color-scheme: light;
   }
 }
@@ -115,6 +118,10 @@ main {
   background: var(--superficie);
   border-left-color: var(--seleccion);
 }
+
+/* Fijados con fondo propio (ajuste «Fondo para los fijados») */
+#list li.fijado { background: var(--fijado); }
+#list li.fijado.activo { background: var(--superficie); }
 
 /* Orden de pegado: solo aparece en los items marcados. */
 .orden {

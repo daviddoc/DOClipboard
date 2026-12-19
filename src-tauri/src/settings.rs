@@ -33,6 +33,8 @@ pub struct Settings {
     /* --- Compartidos --- */
     /// Enter pega sin formato y Mayús+Enter con formato.
     pub sin_formato_por_defecto: bool,
+    /// Los fijados llevan, además del icono, un fondo distinto.
+    pub fijados_con_fondo: bool,
     /// Qué hacer con el resultado de una orden: "pegar", "sustituir", "nuevo" o "preguntar".
     pub destino_orden: String,
     /// Formatos de fecha y hora; cada uno es una orden «Insertar fecha».
@@ -69,6 +71,7 @@ struct Local<'a> {
 #[serde(default)]
 struct Shared {
     sin_formato_por_defecto: Option<bool>,
+    fijados_con_fondo: Option<bool>,
     destino_orden: Option<String>,
     formatos_fecha: Option<Vec<String>>,
     csv_separador: Option<String>,
@@ -93,6 +96,7 @@ impl Default for Settings {
             carpeta_doctext: String::new(),
             atajo: "Ctrl+Alt+V".into(),
             sin_formato_por_defecto: false,
+            fijados_con_fondo: true,
             destino_orden: "pegar".into(),
             formatos_fecha: default_date_formats(),
             csv_separador: ";".into(),
@@ -137,6 +141,9 @@ impl Settings {
         let before = self.clone();
         if let Some(v) = sh.sin_formato_por_defecto {
             self.sin_formato_por_defecto = v;
+        }
+        if let Some(v) = sh.fijados_con_fondo {
+            self.fijados_con_fondo = v;
         }
         if let Some(v) = sh.destino_orden {
             self.destino_orden = v;
@@ -206,6 +213,7 @@ impl Settings {
     pub fn save_shared(&self, path: &Path) -> Result<(), String> {
         let sh = Shared {
             sin_formato_por_defecto: Some(self.sin_formato_por_defecto),
+            fijados_con_fondo: Some(self.fijados_con_fondo),
             destino_orden: Some(self.destino_orden.clone()),
             formatos_fecha: Some(self.formatos_fecha.clone()),
             csv_separador: Some(self.csv_separador.clone()),
@@ -218,6 +226,7 @@ impl Settings {
     /// ¿Cambia algo de lo compartido entre estos dos ajustes?
     pub fn shared_differs(&self, other: &Settings) -> bool {
         self.sin_formato_por_defecto != other.sin_formato_por_defecto
+            || self.fijados_con_fondo != other.fijados_con_fondo
             || self.destino_orden != other.destino_orden
             || self.formatos_fecha != other.formatos_fecha
             || self.csv_separador != other.csv_separador
