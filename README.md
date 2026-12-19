@@ -50,11 +50,15 @@ Cada vez que arranca, KDE avisa con la notificación «Sesión de control remoto
 
 ## Compartir la biblioteca entre casa y el trabajo
 
-1. En los dos equipos, en los ajustes (Ctrl+,), pon en **Carpeta compartida** la misma carpeta de OneDrive, por ejemplo `~/OneDrive/DOClipboard` en Kubuntu y `C:\Users\…\OneDrive - Junta…\DOClipboard` en Windows.
-2. Da a cada equipo un **nombre** distinto: `casa` y `trabajo`.
-3. Lo que guardes, fijes o reordenes en uno aparece en el otro en cuanto OneDrive (o Insync) sincroniza: DOClipboard revisa la carpeta cada 2 segundos.
+La biblioteca vive dentro de la carpeta `.doctext` de DOCText, así que viaja con ella:
 
-La carpeta de DOCText se indica igual, en cada equipo con su ruta.
+1. En cada equipo, en los ajustes (Ctrl+,), indica la **carpeta de DOCText**: la `.doctext` o la bóveda que la contiene, cada uno con su ruta (Insync en Kubuntu, OneDrive en Windows).
+2. Lo que guardes, fijes o reordenes en uno aparece en el otro en cuanto se sincroniza: DOClipboard revisa la carpeta cada 2 segundos.
+3. Los ajustes comunes (fechas, CSV, idiomas, destino de las órdenes, pegar sin formato) también se comparten; los del equipo (atajo, retardos, tema) no.
+
+Cada categoría es un archivo Markdown en `.doctext/doclipboard/`, con un item por cada encabezado `##`, como los snippets de DOCText. Se pueden abrir y editar a mano; DOClipboard los vuelve a leer al cambiar. Si OneDrive o Insync crean una copia en conflicto (por cambiar la misma categoría en dos equipos a la vez), los ajustes la señalan y la combinan con un botón. El formato completo está en [`docs/FORMATO.md`](docs/FORMATO.md).
+
+**Al actualizar desde la 0.5:** la primera vez, la biblioteca antigua (la «carpeta compartida» de antes) se importa sola a `.doctext/doclipboard/`, y la antigua no se toca. Si en otro equipo seguiste usando la 0.5 después, el botón **Importar lo que falte** de los ajustes añade lo nuevo. Actualiza los dos equipos.
 
 ## Historial y biblioteca
 
@@ -103,7 +107,7 @@ Ctrl+K abre la paleta de órdenes sobre el item activo o los marcados (unidos po
 
 Ejemplo: `dddd, D [de] MMMM [de] YYYY` → viernes, 18 de diciembre de 2026.
 
-**Órdenes propias:** archivos `.js` en la carpeta `ordenes` de la carpeta compartida (así están en casa y en el trabajo). Se ejecutan aisladas, sin acceso a archivos ni a internet, y como mucho 3 segundos.
+**Órdenes propias:** archivos `.js` en `.doctext/doclipboard/ordenes/` (así están en casa y en el trabajo). Se ejecutan aisladas, sin acceso a archivos ni a internet, y como mucho 3 segundos.
 
 ```js
 // ordenes/firma.js
@@ -159,35 +163,40 @@ También se puede cerrar desde una terminal con `DOClipboard-linux --quit`.
 
 ## Dónde guarda los datos
 
-| Qué | Dónde |
-|---|---|
-| Historial | `~/.local/share/es.doc.doclipboard/historial.sqlite` |
-| Biblioteca | La carpeta compartida de los ajustes; si está vacía, `~/.local/share/es.doc.doclipboard/` |
-| Ajustes | `~/.config/es.doc.doclipboard/ajustes.json` |
-| Modelos de traducción | `~/.local/share/es.doc.doclipboard/traduccion/` |
-
-La biblioteca guarda en `biblioteca/<equipo>.jsonl` los cambios de cada equipo y en `img/` sus imágenes. Cada equipo solo escribe en su propio archivo, así que se puede sincronizar con OneDrive sin conflictos. Para compartirla entre casa y el trabajo, pon en los dos equipos la misma carpeta de OneDrive y un nombre de equipo distinto.
-
-El historial no sale del equipo. Los ajustes se cambian desde el engranaje (Ctrl+,) y se aplican al momento:
-
-| Ajuste | Por defecto | Para qué |
+| Qué | Dónde | ¿Se comparte? |
 |---|---|---|
-| `max_items` | 500 | Items no fijados que se conservan |
-| `focus_delay_ms` | 160 | Espera antes de pegar, para que el foco vuelva a la app de destino |
-| `step_delay_ms` | 90 | Pausa entre pasos al rellenar un formulario |
-| `tema` | `sistema` | `sistema`, `oscuro` o `claro` |
-| `sin_formato_por_defecto` | no | Enter pega sin formato y Mayús+Enter con formato |
-| `carpeta_biblioteca` | vacía | Carpeta compartida de la biblioteca |
-| `equipo` | nombre del equipo | Nombre de este equipo en la biblioteca |
-| `carpeta_doctext` | vacía | Carpeta `.doctext` o la bóveda que la contiene |
-| `destino_orden` | `pegar` | Qué hacer con el resultado de una orden |
-| `formatos_fecha` | 5 formatos | Formatos de las órdenes de fecha |
-| `csv_separador` | `;` | Separador al convertir tablas a CSV |
-| `atajo` | `Ctrl+Alt+V` | Atajo para abrir (solo Windows) |
-| `idioma_destino` | `es` | Idioma al que se traduce |
-| `idioma_alternativo` | `en` | Idioma para lo que ya está en el de destino |
+| Biblioteca (categorías, imágenes, órdenes) | `.doctext/doclipboard/`; sin carpeta de DOCText, `~/.local/share/es.doc.doclipboard/doclipboard/` | Sí, con `.doctext` |
+| Ajustes comunes | `.doctext/doclipboard/ajustes.json` | Sí |
+| Ajustes del equipo | `~/.config/es.doc.doclipboard/ajustes.json` | No |
+| Historial | `~/.local/share/es.doc.doclipboard/historial.sqlite` | No |
+| Modelos de traducción | `~/.local/share/es.doc.doclipboard/traduccion/` | No |
+
+En Windows, las carpetas locales están en `%APPDATA%\es.doc.doclipboard\`. Detalles de cada archivo en [`docs/FORMATO.md`](docs/FORMATO.md).
+
+Los ajustes se cambian desde el engranaje (Ctrl+,) y se aplican al momento:
+
+| Ajuste | Dónde | Por defecto | Para qué |
+|---|---|---|---|
+| `max_items` | equipo | 500 | Items no fijados que se conservan |
+| `focus_delay_ms` | equipo | 160 | Espera antes de pegar, para que el foco vuelva a la app de destino |
+| `step_delay_ms` | equipo | 90 | Pausa entre pasos al rellenar un formulario |
+| `tema` | equipo | `sistema` | `sistema`, `oscuro` o `claro` |
+| `carpeta_doctext` | equipo | vacía | Carpeta `.doctext` o la bóveda que la contiene |
+| `atajo` | equipo | `Ctrl+Alt+V` | Atajo para abrir (solo Windows) |
+| `sin_formato_por_defecto` | común | no | Enter pega sin formato y Mayús+Enter con formato |
+| `destino_orden` | común | `pegar` | Qué hacer con el resultado de una orden |
+| `formatos_fecha` | común | 5 formatos | Formatos de las órdenes de fecha |
+| `csv_separador` | común | `;` | Separador al convertir tablas a CSV |
+| `idioma_destino` | común | `es` | Idioma al que se traduce |
+| `idioma_alternativo` | común | `en` | Idioma para lo que ya está en el de destino |
 
 Si al pegar a veces no aparece nada, sube `focus_delay_ms`.
+
+## Documentación
+
+- [`PLAN.md`](PLAN.md): plan, decisiones y estado de cada fase.
+- [`docs/FORMATO.md`](docs/FORMATO.md): formato de todos los archivos (biblioteca, ajustes, órdenes, importación desde la 0.5).
+- [`docs/ANDROID.md`](docs/ANDROID.md): investigación y decisiones para la versión de Android.
 
 ## Compilar
 

@@ -1,10 +1,17 @@
 # DOClipboard — Plan
 
 Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunner.
-Una biblioteca de items compartida entre casa y trabajo mediante OneDrive educa,
-e historial local en cada equipo.
+Una biblioteca de items en Markdown dentro de la carpeta `.doctext` de DOCText,
+compartida entre casa y trabajo mediante OneDrive educa, e historial local en cada equipo.
 
-Estado: **fase 5** terminada. Pendiente: probar la fase 3 (Windows y sincronización) en el equipo del trabajo.
+Estado: **fase 6** (biblioteca en Markdown, 0.6.0) hecha, pendiente de probar.
+Pendiente también: probar la fase 3 (Windows y sincronización) en el equipo del trabajo.
+Siguiente: versión de Android (sección 9, fases A; detalle en `docs/ANDROID.md`).
+
+Documentación complementaria:
+
+- `docs/FORMATO.md`: formato de todos los archivos (biblioteca, ajustes, órdenes, importación).
+- `docs/ANDROID.md`: investigación, decisiones y opciones futuras para Android.
 
 ---
 
@@ -14,7 +21,7 @@ Estado: **fase 5** terminada. Pendiente: probar la fase 3 (Windows y sincronizac
 |---|---|---|
 | Kubuntu 26.10 · KDE Plasma 6 · Wayland | 1 | Equipo de casa. Es el entorno difícil. |
 | Windows 11 (políticas M365 de la Junta) | 2 | Equipo del trabajo. `.exe` portable. |
-| Android | Futuro | No se diseña para Android ahora, pero tampoco se cierra la puerta. Icono elegido: `assets/icono-android.svg` (trazo blanco, monocromo). |
+| Android | 3 | Versión sencilla: DOClipboard como teclado que se abre desde LeanType, con DOCText y la biblioteca en solo lectura; el historial lo lleva LeanType. Icono: `assets/icono-android.svg` (trazo blanco). Ver `docs/ANDROID.md`. |
 
 GNOME no es un objetivo: Mutter no implementa ningún protocolo de control del portapapeles.
 
@@ -23,8 +30,11 @@ GNOME no es un objetivo: Mutter no implementa ningún protocolo de control del p
 - **Icono de escritorio:** `assets/icono.svg` (azul `#0EA5E9`); de él salen `icon.png` e `icon.ico`.
 
 - **Tecnología:** Tauri 2, con núcleo en Rust e interfaz en HTML, CSS y JS sin framework ni paso de compilación de frontend.
-- **Sincronización:** carpeta en OneDrive educa, sincronizada con Insync en Kubuntu y con el cliente oficial en Windows.
-- **Qué se sincroniza:** la biblioteca (items guardados, más de 100), las categorías, las órdenes y los ajustes comunes. **El historial no se sincroniza.**
+- **Sincronización:** la carpeta `.doctext` de DOCText, en OneDrive educa, sincronizada con Insync en Kubuntu y con el cliente oficial en Windows.
+- **Qué se sincroniza:** la biblioteca (un archivo Markdown por categoría, en `.doctext/doclipboard/`), sus imágenes, las órdenes propias y los ajustes comunes. **El historial no se sincroniza**, ni los ajustes propios de cada equipo, ni los modelos de traducción.
+- **Biblioteca en Markdown (desde la 0.6):** legible y editable a mano (DOCText, Obsidian, Acode), con el formato de los snippets de DOCText, y fácil de leer desde Android. Sustituye al registro de cambios por equipo de la 0.5, que evitaba conflictos pero era ilegible. Formato en `docs/FORMATO.md`.
+- **Ajustes en dos archivos (desde la 0.6):** los comunes (fechas, CSV, idiomas, destino de las órdenes, pegar sin formato) viajan con la biblioteca; los propios del equipo (ruta de `.doctext`, atajo, retardos, tema, límite del historial) se quedan en local.
+- **Android:** el historial lo lleva LeanType; DOClipboard aporta DOCText y la biblioteca como un teclado que se abre desde LeanType. Sin modificar LeanType por ahora.
 - **Traducción:** local y sin conexión, con Bergamot (el motor de Firefox Translations). El texto nunca sale del equipo.
 - **Lenguaje de órdenes:** JavaScript.
 - **Repositorio:** `daviddoc/DOClipboard`, privado.
@@ -46,6 +56,8 @@ Además, se respeta `x-kde-passwordManagerHint` para no guardar contraseñas cop
 
 ### 4.1 Item
 
+Modelo conceptual del principio. Lo que se guarda de verdad está en `docs/FORMATO.md`.
+
 ```jsonc
 {
   "id": "01J…",          // ULID
@@ -63,28 +75,26 @@ Además, se respeta `x-kde-passwordManagerHint` para no guardar contraseñas cop
 }
 ```
 
-### 4.2 Carpeta sincronizada (OneDrive educa)
+### 4.2 Carpeta sincronizada: `.doctext/doclipboard/` (desde la 0.6)
 
 ```
-DOClipboard/
-  ajustes.json              ajustes comunes: atajos, idiomas, límites, aspecto
-  biblioteca/
-    casa.jsonl              cambios de items y categorías hechos en casa — solo los escribe casa
-    trabajo.jsonl           cambios hechos en el trabajo — solo los escribe trabajo
-  img/                      imágenes de la biblioteca, nombradas por hash
-  ordenes/*.js              órdenes propias
+.doctext/                     carpeta de DOCText (OneDrive educa)
+  etiquetas.md, snippets.md, personas.md    de DOCText; DOClipboard solo los lee
+  doclipboard/
+    <Categoría>.md            una categoría por archivo: un item por cada «##»
+    _sin_categoria.md         items guardados sin categoría
+    img/<huella>.<ext>        imágenes de la biblioteca
+    ordenes/*.js              órdenes propias
+    ajustes.json              ajustes comunes a todos los equipos
+    IMPORTADO.txt             qué se importó de la biblioteca de la 0.5
 ```
 
-**Regla de oro: cada equipo solo escribe en sus propios archivos.** Así Insync y OneDrive no tienen que resolver ningún conflicto.
+- Formato detallado, con ejemplos y reglas de lectura, en `docs/FORMATO.md`.
+- DOClipboard vigila la carpeta cada 2 s y vuelve a leer antes de guardar; cada archivo se escribe de una vez (temporal y cambio de nombre).
+- Conflictos: solo si se cambia la misma categoría en dos equipos antes de sincronizar. Las copias de OneDrive (`Categoría-EQUIPO.md`) e Insync (`… conflict …`) se marcan en los ajustes y se combinan con un botón.
+- Sin carpeta de DOCText, la carpeta `doclipboard` se crea en los datos locales (solo en ese equipo).
 
-- Cada línea de `biblioteca/<equipo>.jsonl` es un cambio: `{"op":"put","id":…,"ts":…,"item":{…}}` o `{"op":"del","id":…,"ts":…}`. Las categorías (nombre, orden, si está protegida) van en el mismo archivo con `"op":"cat"`.
-- Al leer, la app junta todos los archivos y, para cada `id`, gana el cambio más reciente (con el nombre del equipo para desempatar).
-- Un borrado queda como marca (`del`) para que el otro equipo no lo resucite.
-- Compactación: cada equipo reescribe de vez en cuando **solo su archivo**, dejando la última operación de cada item.
-- Escritura atómica: archivo temporal y renombrado.
-- La app vigila la carpeta y recarga cuando Insync trae cambios.
-- Nombre del equipo: se elige la primera vez que se abre la app (`casa`, `trabajo`) y se guarda en local.
-- `ajustes.json` se toca poco. Si aparece una copia en conflicto de OneDrive, la app la detecta y la ofrece para fusionar.
+**Historia del diseño:** hasta la 0.5 la biblioteca era un registro de cambios por equipo (`biblioteca/<equipo>.jsonl`, cada equipo escribía solo en su archivo y se fusionaba al leer). No tenía conflictos, pero no se podía leer ni editar a mano ni desde Android. La 0.6 la importa sola (ver `docs/FORMATO.md`, sección 8) y deja la carpeta antigua intacta.
 
 ### 4.3 Datos locales (no se sincronizan)
 
@@ -92,7 +102,7 @@ DOClipboard/
 - Miniaturas e imágenes del historial.
 - Índice de búsqueda.
 - Modelos de traducción descargados.
-- Ajustes propios del equipo: nombre, ruta de la carpeta sincronizada, posición de la ventana.
+- Ajustes propios del equipo (`ajustes.json` en la configuración): ruta de `.doctext`, atajo, retardos de pegado, tema y límite del historial.
 
 ### 4.4 Historial y biblioteca
 
@@ -108,7 +118,7 @@ Solo hay dos tipos de items:
 - **Fijar** (Ctrl+P) guarda el item en la biblioteca y además lo muestra arriba al abrir.
 - **Categoría protegida:** no se puede borrar ni vaciar sin confirmar (protección frente a un Supr accidental).
 - Si se copia algo que ya está en la biblioteca, aparece una sola vez, como item de la biblioteca.
-- La biblioteca se escribe desde la fase 2 en el formato de la sección 4.2, en una carpeta configurable (local hasta que se active la sincronización).
+- La biblioteca se escribe en el formato de la sección 4.2 (Markdown desde la 0.6).
 
 ### 4.5 Categorías vinculadas a DOCText
 
@@ -285,7 +295,7 @@ Notas: KDE muestra una notificación al iniciar la sesión del portal (se desact
 
 ### Fase 2 — Biblioteca y organización
 
-- [x] Biblioteca con categorías, en el formato de registro por equipo (4.2), en carpeta configurable.
+- [x] Biblioteca con categorías, en el formato de registro por equipo, en carpeta configurable (sustituido en la fase 6).
 - [x] Fijar = guardar en la biblioteca y mostrar arriba; categorías protegidas (Supr dos veces).
 - [x] Categorías vinculadas a DOCText (etiquetas, snippets, personas), solo lectura y con recarga automática (cada 2 s).
 - [x] Ficha de persona con campos marcables y formulario.
@@ -323,9 +333,37 @@ Se juntan porque la biblioteca compartida solo es útil cuando también funciona
 ### Fase 5 — Traducción ✔
 
 - [x] Motor Bergamot 0.4.9 (npm, MPL-2.0) incluido en la app; funciona con los modelos actuales de Firefox (base-memory 2.x), comprobado con es→en.
-- [x] Modelos de 7 idiomas (es, en, fr, de, it, pt, ca) descargados bajo demanda de `mozilla/firefox-translations-models`, fijados a un commit y verificados por SHA-256.
+- [x] Modelos de 7 idiomas (es, en, fr, de, it, pt, ca) descargados bajo demanda y verificados por SHA-256.
+- [x] 0.5.1: el repositorio `mozilla/firefox-translations-models` se archivó en diciembre de 2025. Los modelos se descargan ahora del servidor de Firefox (Remote Settings, colección `translations-models-v2`, archivos `.zst`), con huellas fijadas de reserva y GitHub como último recurso. El error de descarga queda visible en los ajustes. Modelos versión 3 (base-memory), comprobados con el motor incluido.
+- [ ] Comprobar en Kubuntu que la descarga funciona.
 - [x] Detección de idioma, ruta por el inglés, párrafos conservados.
 - [x] Ctrl+T, órdenes «Traducir al…» en la paleta y gestión de idiomas en los ajustes.
+
+### Fase 6 — Biblioteca en Markdown dentro de `.doctext` (0.6.0)
+
+- [x] Un archivo Markdown por categoría en `.doctext/doclipboard/`, con el formato de los snippets de DOCText (`docs/FORMATO.md`).
+- [x] Fijados, títulos, orden, protección, texto con formato e imágenes conservados.
+- [x] Relectura antes de guardar y escritura de una vez; recarga al cambiar los archivos.
+- [x] Copias en conflicto de OneDrive e Insync detectadas y combinables desde los ajustes.
+- [x] Importación automática de la biblioteca de la 0.5 (una vez, sin tocar la antigua) y botón «Importar lo que falte».
+- [x] Ajustes separados: comunes en `.doctext/doclipboard/ajustes.json` (se aplican solos si otro equipo los cambia) y propios en local. Desaparecen «Carpeta compartida» y «Nombre de este equipo».
+- [x] Órdenes propias en `.doctext/doclipboard/ordenes/`.
+- [ ] Probar en Kubuntu: importación, edición a mano de una categoría, conflicto simulado.
+- [ ] Probar en el trabajo: que la biblioteca llega por OneDrive.
+
+### Fases A — Android (versión sencilla)
+
+Detalle, investigación y alternativas en `docs/ANDROID.md`.
+
+- [ ] A0: APK con la interfaz y el núcleo comunes; importar DOCText y categorías (selector de Android o «Abrir con» desde MiXplorer).
+- [ ] A1: DOClipboard como teclado, abierto desde LeanType (tecla de cambio de idioma o pulsación larga en la barra espaciadora); pegar, ficha de persona, formulario y vuelta a LeanType.
+- [ ] A2: actualizar los datos (permiso persistente o botón «Actualizar»).
+- [ ] A3: órdenes y traducción.
+- [ ] A4: tabletas (teclado físico, pantalla grande).
+- Antes de A0: separar el núcleo en Rust en un módulo común y añadir a `ui/app.js` la capa que elige Tauri o Android. El escritorio no cambia de comportamiento; se comprueba con las pruebas y una versión de Linux.
+- Compilación «Compilar para Android» manual e independiente de las de escritorio.
+
+Para más adelante (sin decidir): LeanType con un parche mínimo («LeanType DOC») para tener el historial completo en DOClipboard, servicio de accesibilidad como plan B, Syncthing para escribir desde el móvil, e integración de DOCA Voice.
 
 ## 10. Riesgos
 
@@ -334,10 +372,12 @@ Se juntan porque la biblioteca compartida solo es útil cuando también funciona
 | WebKitGTK no da el foco de teclado al reabrir la ventana layer-shell | Mantener la vista viva, reenfocar desde GTK; si no basta, Qt 6 |
 | El portal RemoteDesktop pide permiso en cada arranque | Guardar el *restore token*; si no, `ydotool` |
 | Las políticas de la Junta impiden ejecutar el `.exe` en el trabajo | Probarlo al principio de la fase 3 con una versión mínima |
-| Conflictos de Insync con archivos compartidos | Regla de un escritor por archivo |
+| Conflictos de Insync u OneDrive con las categorías en Markdown | Relectura antes de guardar, escritura de una vez, detección de copias en conflicto y botón para combinarlas |
+| Android no deja leer el portapapeles en segundo plano | El historial lo lleva LeanType; opciones futuras en `docs/ANDROID.md` |
+| OneDrive no da acceso a carpetas en Android | Importar archivos con el selector y guardar una copia; Syncthing como opción futura |
 | Tamaño de los modelos de traducción | Descarga bajo demanda, solo de los pares que se usen |
 
 ## 11. Pendiente de decidir
 
-- Ruta exacta de la carpeta de la biblioteca en OneDrive educa y de `.doctext`.
-- Si los items que no estén en DOCText necesitan importarse desde algún otro sitio.
+- Android, más adelante: LeanType DOC o accesibilidad para el historial; Syncthing para escribir desde el móvil; integración de DOCA Voice (pendiente de ver sus fuentes).
+- Si los items de la biblioteca deberían poder usarse también como snippets en DOCText (el formato ya lo permite).

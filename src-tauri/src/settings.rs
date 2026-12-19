@@ -1,11 +1,21 @@
-//! Ajustes del equipo, en `ajustes.json`. Se editan desde la rueda de configuración.
+//! Ajustes. La interfaz los ve todos juntos, pero se guardan en dos sitios:
+//!
+//! - **Locales** (`ajustes.json` en la carpeta de configuración del sistema):
+//!   lo que cambia de un equipo a otro, como la ruta de `.doctext` (distinta
+//!   en Linux y en Windows), el atajo, los retardos de pegado o el tema.
+//! - **Compartidos** (`.doctext/doclipboard/ajustes.json`): lo que conviene
+//!   tener igual en todos los equipos, como los formatos de fecha o los
+//!   idiomas de traducción. Viajan con la biblioteca.
+//!
+//! Los detalles están en `docs/FORMATO.md`.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Debug)]
 #[serde(default)]
 pub struct Settings {
+    /* --- Locales --- */
     /// Items no fijados que se conservan en el historial.
     pub max_items: usize,
     /// Espera tras ocultar la ventana para que el foco vuelva a la app de destino.
@@ -14,16 +24,15 @@ pub struct Settings {
     pub step_delay_ms: u64,
     /// "sistema", "oscuro" o "claro".
     pub tema: String,
-    /// Enter pega sin formato y Mayús+Enter con formato.
-    pub sin_formato_por_defecto: bool,
-    /// Carpeta de datos compartidos (biblioteca). Vacía = la carpeta de datos local.
-    pub carpeta_biblioteca: String,
-    /// Nombre de este equipo en la biblioteca (casa, trabajo…).
-    pub equipo: String,
-    /// Carpeta `.doctext` (o la bóveda que la contiene). Vacía = sin DOCText.
+    /// Carpeta `.doctext` (o la bóveda que la contiene). Vacía = sin DOCText,
+    /// y la biblioteca se queda solo en este equipo.
     pub carpeta_doctext: String,
     /// Atajo global para abrir DOClipboard (solo Windows; en KDE se configura en el sistema).
     pub atajo: String,
+
+    /* --- Compartidos --- */
+    /// Enter pega sin formato y Mayús+Enter con formato.
+    pub sin_formato_por_defecto: bool,
     /// Qué hacer con el resultado de una orden: "pegar", "sustituir", "nuevo" o "preguntar".
     pub destino_orden: String,
     /// Formatos de fecha y hora; cada uno es una orden «Insertar fecha».
@@ -34,6 +43,37 @@ pub struct Settings {
     pub idioma_destino: String,
     /// Idioma al que se traduce lo que ya está en el idioma de destino.
     pub idioma_alternativo: String,
+
+    /* --- Solo para importar la biblioteca de la versión 0.5 --- */
+    /// Antigua carpeta compartida de la biblioteca. Se lee, nunca se escribe.
+    #[serde(skip_serializing)]
+    pub carpeta_biblioteca: String,
+}
+
+/// Lo que se guarda en el archivo local.
+#[derive(Serialize)]
+struct Local<'a> {
+    max_items: usize,
+    focus_delay_ms: u64,
+    step_delay_ms: u64,
+    tema: &'a str,
+    carpeta_doctext: &'a str,
+    atajo: &'a str,
+    /// Se conserva mientras exista, para poder volver a importar.
+    #[serde(skip_serializing_if = "str::is_empty")]
+    carpeta_biblioteca: &'a str,
+}
+
+/// Lo que se guarda en el archivo compartido.
+#[derive(Serialize, Deserialize, Default)]
+#[serde(default)]
+struct Shared {
+    sin_formato_por_defecto: Option<bool>,
+    destino_orden: Option<String>,
+    formatos_fecha: Option<Vec<String>>,
+    csv_separador: Option<String>,
+    idioma_destino: Option<String>,
+    idioma_alternativo: Option<String>,
 }
 
 fn default_date_formats() -> Vec<String> {
@@ -43,15 +83,6 @@ fn default_date_formats() -> Vec<String> {
         .collect()
 }
 
-fn default_device() -> String {
-    let host = std::fs::read_to_string("/etc/hostname")
-        .ok()
-        .or_else(|| std::env::var("COMPUTERNAME").ok())
-        .or_else(|| std::env::var("HOSTNAME").ok())
-        .unwrap_or_default();
-    crate::library::clean_device(&host)
-}
-
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -59,37 +90,71 @@ impl Default for Settings {
             focus_delay_ms: 160,
             step_delay_ms: 90,
             tema: "sistema".into(),
-            sin_formato_por_defecto: false,
-            carpeta_biblioteca: String::new(),
-            equipo: default_device(),
             carpeta_doctext: String::new(),
             atajo: "Ctrl+Alt+V".into(),
+            sin_formato_por_defecto: false,
             destino_orden: "pegar".into(),
             formatos_fecha: default_date_formats(),
             csv_separador: ";".into(),
             idioma_destino: "es".into(),
             idioma_alternativo: "en".into(),
+            carpeta_biblioteca: String::new(),
         }
     }
 }
 
+fn write_atomic(path: &Path, json: &str) -> Result<(), String> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, path).map_err(|e| e.to_string())
+}
+
 impl Settings {
-    /// Lee el archivo; si no existe, lo crea con los valores por defecto para que
-    /// sea fácil de editar.
+    /// Lee el archivo local. Hasta la versión 0.5 ahí estaba todo, así que lo
+    /// compartido que haya sirve de valor inicial.
     pub fn load(path: &Path) -> Self {
         match std::fs::read_to_string(path) {
             Ok(s) => serde_json::from_str::<Self>(&s).unwrap_or_default().sanitize(),
             Err(_) => {
                 let s = Self::default();
-                if let Some(dir) = path.parent() {
-                    let _ = std::fs::create_dir_all(dir);
-                }
-                if let Ok(json) = serde_json::to_string_pretty(&s) {
-                    let _ = std::fs::write(path, json);
-                }
+                let _ = s.save_local(path);
                 s
             }
         }
+    }
+
+    /// Aplica el archivo compartido. Si aún no existe, lo crea con los valores
+    /// actuales. Devuelve si había algo que aplicar.
+    pub fn load_shared(&mut self, path: &Path) -> bool {
+        let Ok(src) = std::fs::read_to_string(path) else {
+            let _ = self.save_shared(path);
+            return false;
+        };
+        let Ok(sh) = serde_json::from_str::<Shared>(&src) else { return false };
+        let before = self.clone();
+        if let Some(v) = sh.sin_formato_por_defecto {
+            self.sin_formato_por_defecto = v;
+        }
+        if let Some(v) = sh.destino_orden {
+            self.destino_orden = v;
+        }
+        if let Some(v) = sh.formatos_fecha {
+            self.formatos_fecha = v;
+        }
+        if let Some(v) = sh.csv_separador {
+            self.csv_separador = v;
+        }
+        if let Some(v) = sh.idioma_destino {
+            self.idioma_destino = v;
+        }
+        if let Some(v) = sh.idioma_alternativo {
+            self.idioma_alternativo = v;
+        }
+        *self = self.clone().sanitize();
+        *self != before
     }
 
     /// Corrige valores fuera de rango.
@@ -100,7 +165,6 @@ impl Settings {
         if !["sistema", "oscuro", "claro"].contains(&self.tema.as_str()) {
             self.tema = "sistema".into();
         }
-        self.equipo = if self.equipo.trim().is_empty() { default_device() } else { crate::library::clean_device(&self.equipo) };
         self.carpeta_biblioteca = self.carpeta_biblioteca.trim().to_string();
         self.carpeta_doctext = self.carpeta_doctext.trim().to_string();
         self.atajo = self.atajo.trim().to_string();
@@ -126,10 +190,76 @@ impl Settings {
         self
     }
 
-    pub fn save(&self, path: &Path) -> Result<(), String> {
-        let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
-        std::fs::rename(&tmp, path).map_err(|e| e.to_string())
+    pub fn save_local(&self, path: &Path) -> Result<(), String> {
+        let local = Local {
+            max_items: self.max_items,
+            focus_delay_ms: self.focus_delay_ms,
+            step_delay_ms: self.step_delay_ms,
+            tema: &self.tema,
+            carpeta_doctext: &self.carpeta_doctext,
+            atajo: &self.atajo,
+            carpeta_biblioteca: &self.carpeta_biblioteca,
+        };
+        write_atomic(path, &serde_json::to_string_pretty(&local).map_err(|e| e.to_string())?)
+    }
+
+    pub fn save_shared(&self, path: &Path) -> Result<(), String> {
+        let sh = Shared {
+            sin_formato_por_defecto: Some(self.sin_formato_por_defecto),
+            destino_orden: Some(self.destino_orden.clone()),
+            formatos_fecha: Some(self.formatos_fecha.clone()),
+            csv_separador: Some(self.csv_separador.clone()),
+            idioma_destino: Some(self.idioma_destino.clone()),
+            idioma_alternativo: Some(self.idioma_alternativo.clone()),
+        };
+        write_atomic(path, &serde_json::to_string_pretty(&sh).map_err(|e| e.to_string())?)
+    }
+
+    /// ¿Cambia algo de lo compartido entre estos dos ajustes?
+    pub fn shared_differs(&self, other: &Settings) -> bool {
+        self.sin_formato_por_defecto != other.sin_formato_por_defecto
+            || self.destino_orden != other.destino_orden
+            || self.formatos_fecha != other.formatos_fecha
+            || self.csv_separador != other.csv_separador
+            || self.idioma_destino != other.idioma_destino
+            || self.idioma_alternativo != other.idioma_alternativo
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn locales_y_compartidos_por_separado() {
+        let d = std::env::temp_dir().join(format!("doclip-ajustes-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let local = d.join("local/ajustes.json");
+        let shared = d.join("doctext/doclipboard/ajustes.json");
+
+        // Un archivo de la 0.5 con todo junto.
+        std::fs::create_dir_all(local.parent().unwrap()).unwrap();
+        std::fs::write(&local, r#"{"max_items": 300, "csv_separador": ",", "carpeta_biblioteca": "/viejo", "equipo": "casa"}"#).unwrap();
+        let mut s = Settings::load(&local);
+        assert_eq!((s.max_items, s.csv_separador.as_str(), s.carpeta_biblioteca.as_str()), (300, ",", "/viejo"));
+        // Sin archivo compartido: se crea con lo que había.
+        assert!(!s.load_shared(&shared));
+        assert!(std::fs::read_to_string(&shared).unwrap().contains("\",\""));
+
+        // Otro equipo cambia lo compartido.
+        std::fs::write(&shared, r#"{"csv_separador": "\t", "idioma_destino": "fr"}"#).unwrap();
+        assert!(s.load_shared(&shared));
+        assert_eq!((s.csv_separador.as_str(), s.idioma_destino.as_str()), ("\t", "fr"));
+
+        // Cada archivo guarda solo lo suyo.
+        s.save_local(&local).unwrap();
+        let l = std::fs::read_to_string(&local).unwrap();
+        assert!(l.contains("max_items") && !l.contains("csv_separador") && !l.contains("equipo"), "{l}");
+        // La carpeta antigua se recuerda para poder volver a importar.
+        assert_eq!(Settings::load(&local).carpeta_biblioteca, "/viejo");
+        s.save_shared(&shared).unwrap();
+        let sh = std::fs::read_to_string(&shared).unwrap();
+        assert!(sh.contains("formatos_fecha") && !sh.contains("max_items"), "{sh}");
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

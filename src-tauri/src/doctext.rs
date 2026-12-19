@@ -423,7 +423,7 @@ pub struct DocText {
 }
 
 /// Acepta la carpeta `.doctext` o la de la bóveda que la contiene.
-fn resolve_dir(path: &str) -> Option<PathBuf> {
+pub fn resolve_dir(path: &str) -> Option<PathBuf> {
     let p = PathBuf::from(path.trim());
     if path.trim().is_empty() {
         return None;

@@ -57,6 +57,7 @@
           <p id="guardado" aria-live="polite"></p>
 
           <h2>Órdenes (Ctrl K)</h2>
+          <p class="campo-nota">Esta sección, la de traducción y «Pegar sin formato por defecto» son iguales en todos tus equipos: se guardan junto a la biblioteca.</p>
           <label class="campo">
             <span>Con el resultado</span>
             <select name="destino_orden">
@@ -81,7 +82,7 @@
             <small>Uno por línea; cada uno es una orden. YYYY año, MM mes, MMMM nombre del mes, DD día, dddd día de la semana, HH:mm hora; el texto entre [corchetes] se copia tal cual.</small>
           </label>
           <ul id="fechas-vista" class="fechas-vista"></ul>
-          <p class="campo-nota">Órdenes propias: archivos <code>.js</code> en la carpeta <code>ordenes</code> de la carpeta compartida.</p>
+          <p class="campo-nota">Órdenes propias: archivos <code>.js</code> en <code>.doctext/doclipboard/ordenes</code>.</p>
 
           <h2>Traducción (Ctrl T)</h2>
           <label class="campo">
@@ -96,30 +97,31 @@
           <p class="campo-nota">Modelos de Firefox: se descargan una vez y luego todo se traduce en este equipo, sin enviar el texto fuera. Entre dos idiomas que no son el inglés se pasa por el inglés.</p>
           <ul id="idiomas" class="idiomas"></ul>
 
-          <h2>Biblioteca</h2>
-          <label class="campo ruta">
-            <span>Carpeta compartida</span>
-            <input name="carpeta_biblioteca" type="text" spellcheck="false" placeholder="Solo en este equipo">
-            <small>Para tenerla en casa y en el trabajo, una carpeta de OneDrive. Ahora: <span id="carpeta-actual"></span></small>
-          </label>
-          <label class="campo">
-            <span>Nombre de este equipo</span>
-            <input name="equipo" type="text" spellcheck="false">
-            <small>Cada equipo escribe en su propio archivo; por ejemplo, casa y trabajo.</small>
-          </label>
-          <div class="campo">
-            <span>Categorías</span>
-            <span></span>
-            <small>Una categoría protegida no deja borrar sus items sin confirmar.</small>
-          </div>
-          <ul id="cats" class="cats"></ul>
-
           <h2>DOCText</h2>
           <label class="campo ruta">
             <span>Carpeta .doctext</span>
             <input name="carpeta_doctext" type="text" spellcheck="false" placeholder="Sin DOCText">
             <small id="estado-doctext"></small>
           </label>
+
+          <h2>Biblioteca</h2>
+          <div class="campo ruta">
+            <span>Se guarda en</span>
+            <code id="carpeta-actual" class="ruta-actual"></code>
+            <small id="biblioteca-nota"></small>
+          </div>
+          <ul id="biblioteca-avisos" class="avisos"></ul>
+          <div class="campo">
+            <span>Categorías</span>
+            <span></span>
+            <small>Cada categoría es un archivo Markdown. Una categoría protegida no deja borrar sus items sin confirmar.</small>
+          </div>
+          <ul id="cats" class="cats"></ul>
+          <div id="antigua" class="campo" hidden>
+            <span>Versión anterior</span>
+            <button type="button" id="importar-antigua">Importar lo que falte</button>
+            <small id="antigua-nota"></small>
+          </div>
 
           <h2>Atajos</h2>
           <dl class="atajos">

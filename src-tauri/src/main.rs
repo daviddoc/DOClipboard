@@ -6,6 +6,7 @@ compile_error!("DOClipboard se compila para Linux y Windows.");
 
 mod content;
 mod doctext;
+mod legacy;
 mod library;
 mod settings;
 mod store;
@@ -61,8 +62,31 @@ struct App {
 type AppState = Arc<App>;
 type Res<T> = Result<T, String>;
 
-fn library_root(data_dir: &std::path::Path, s: &Settings) -> PathBuf {
+/// Carpeta de la biblioteca y los ajustes compartidos: `.doctext/doclipboard`.
+/// Sin carpeta de DOCText (o si no existe), una carpeta local de este equipo.
+fn doclip_dir(data_dir: &std::path::Path, s: &Settings) -> PathBuf {
+    doctext::resolve_dir(&s.carpeta_doctext)
+        .filter(|d| d.is_dir())
+        .map(|d| d.join("doclipboard"))
+        .unwrap_or_else(|| data_dir.join("doclipboard"))
+}
+
+fn shared_settings_path(data_dir: &std::path::Path, s: &Settings) -> PathBuf {
+    doclip_dir(data_dir, s).join("ajustes.json")
+}
+
+/// Donde estaba la biblioteca hasta la versión 0.5.
+fn legacy_root(data_dir: &std::path::Path, s: &Settings) -> PathBuf {
     if s.carpeta_biblioteca.is_empty() { data_dir.to_path_buf() } else { PathBuf::from(&s.carpeta_biblioteca) }
+}
+
+/// Abre la biblioteca e importa la antigua si aún no se hizo.
+fn open_library(data_dir: &std::path::Path, s: &Settings) -> Library {
+    let mut lib = Library::open(&doclip_dir(data_dir, s));
+    if let Err(e) = lib.import_legacy(&legacy_root(data_dir, s), false) {
+        eprintln!("No se pudo importar la biblioteca antigua: {e}");
+    }
+    lib
 }
 
 fn show(app: &AppHandle) {
@@ -294,6 +318,30 @@ fn category_update(app: AppHandle, state: State<'_, AppState>, id: String, nombr
     Ok(())
 }
 
+/// Junta una copia en conflicto (OneDrive, Insync) con su categoría original.
+#[tauri::command]
+fn category_merge(app: AppHandle, state: State<'_, AppState>, id: String) -> Res<()> {
+    state.library.lock().unwrap().merge_conflict(&id)?;
+    emit_library(&app, &state);
+    Ok(())
+}
+
+/// Vuelve a importar la biblioteca de la versión 0.5, añadiendo solo lo que falte.
+#[tauri::command]
+fn legacy_import(app: AppHandle, state: State<'_, AppState>) -> Res<usize> {
+    let root = legacy_root(&state.data_dir, &state.settings.lock().unwrap());
+    let n = state.library.lock().unwrap().import_legacy(&root, true)?;
+    emit_library(&app, &state);
+    Ok(n)
+}
+
+/// ¿Queda una biblioteca de la versión 0.5 que se pueda importar?
+#[tauri::command]
+fn legacy_status(state: State<'_, AppState>) -> Option<String> {
+    let root = legacy_root(&state.data_dir, &state.settings.lock().unwrap());
+    root.join("biblioteca").is_dir().then(|| root.display().to_string())
+}
+
 #[tauri::command]
 fn category_delete(app: AppHandle, state: State<'_, AppState>, id: String) -> Res<()> {
     state.library.lock().unwrap().delete_cat(&id)?;
@@ -350,10 +398,10 @@ struct CustomOrder {
     codigo: String,
 }
 
-/// Órdenes propias: archivos `.js` en la carpeta `ordenes/` de la carpeta compartida.
+/// Órdenes propias: archivos `.js` en `.doctext/doclipboard/ordenes/`.
 #[tauri::command]
 fn custom_orders(state: State<'_, AppState>) -> Vec<CustomOrder> {
-    let root = library_root(&state.data_dir, &state.settings.lock().unwrap());
+    let root = doclip_dir(&state.data_dir, &state.settings.lock().unwrap());
     let mut out: Vec<CustomOrder> = std::fs::read_dir(root.join("ordenes"))
         .map(|rd| {
             rd.flatten()
@@ -420,16 +468,26 @@ fn translation_remove(state: State<'_, AppState>, par: String) -> Res<()> {
 
 #[tauri::command]
 fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Settings) -> Res<Settings> {
-    let settings = settings.sanitize();
-    settings.save(&state.settings_path)?;
-    let old = std::mem::replace(&mut *state.settings.lock().unwrap(), settings.clone());
+    let mut settings = settings.sanitize();
+    let old = state.settings.lock().unwrap().clone();
+    settings.carpeta_biblioteca = old.carpeta_biblioteca.clone();
+    let moved = doclip_dir(&state.data_dir, &old) != doclip_dir(&state.data_dir, &settings);
+    let shared = shared_settings_path(&state.data_dir, &settings);
+    if moved && shared.exists() {
+        // En la carpeta nueva ya hay ajustes compartidos (de otro equipo): mandan ellos.
+        settings.load_shared(&shared);
+    } else if moved || settings.shared_differs(&old) {
+        settings.save_shared(&shared)?;
+    }
+    settings.save_local(&state.settings_path)?;
+    *state.settings.lock().unwrap() = settings.clone();
 
     let removed = state.store.lock().unwrap().prune(settings.max_items);
     if !removed.is_empty() {
         let _ = app.emit("removed", removed);
     }
-    if old.carpeta_biblioteca != settings.carpeta_biblioteca || old.equipo != settings.equipo {
-        *state.library.lock().unwrap() = Library::open(&library_root(&state.data_dir, &settings), &settings.equipo);
+    if moved {
+        *state.library.lock().unwrap() = open_library(&state.data_dir, &settings);
         emit_library(&app, &state);
     }
     if old.carpeta_doctext != settings.carpeta_doctext {
@@ -646,7 +704,9 @@ fn on_capture(app: &AppHandle, state: &AppState, content: Content) {
 fn spawn_folder_watcher(app: AppHandle, state: AppState) {
     std::thread::Builder::new()
         .name("vigilancia".into())
-        .spawn(move || loop {
+        .spawn(move || {
+            let mut seen: Option<(PathBuf, Option<std::time::SystemTime>)> = None;
+            loop {
             std::thread::sleep(Duration::from_secs(2));
             let lib_changed = {
                 let mut lib = state.library.lock().unwrap();
@@ -670,6 +730,18 @@ fn spawn_folder_watcher(app: AppHandle, state: AppState) {
             if doc_changed {
                 emit_doctext(&app, &state);
             }
+            // Ajustes compartidos cambiados en otro equipo.
+            let path = shared_settings_path(&state.data_dir, &state.settings.lock().unwrap());
+            let mtime = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
+            let now = (path, mtime);
+            if seen.as_ref().is_some_and(|(p, m)| *p == now.0 && *m != now.1) {
+                let mut s = state.settings.lock().unwrap();
+                if s.load_shared(&now.0) {
+                    let _ = app.emit("ajustes", s.clone());
+                }
+            }
+            seen = Some(now);
+            }
         })
         .expect("no se pudo iniciar la vigilancia de carpetas");
 }
@@ -691,12 +763,13 @@ fn main() {
             let data_dir = app.path().app_data_dir()?;
             let config_dir = app.path().app_config_dir()?;
             let settings_path = config_dir.join("ajustes.json");
-            let settings = Settings::load(&settings_path);
+            let mut settings = Settings::load(&settings_path);
+            settings.load_shared(&shared_settings_path(&data_dir, &settings));
             let store = Store::open(&data_dir.join("historial.sqlite"))
                 .map_err(|e| format!("No se pudo abrir el historial: {e}"))?;
             store.prune(settings.max_items);
 
-            let mut library = Library::open(&library_root(&data_dir, &settings), &settings.equipo);
+            let mut library = open_library(&data_dir, &settings);
             // Los fijados de la versión anterior pasan a la biblioteca.
             for c in store.take_pinned() {
                 let _ = library.add_content(&c, None, true);
@@ -775,6 +848,9 @@ fn main() {
             category_create,
             category_update,
             category_delete,
+            category_merge,
+            legacy_import,
+            legacy_status,
             save_settings,
             add_item,
             export_file,

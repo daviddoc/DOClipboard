@@ -423,7 +423,6 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 #menu input,
 .cats input[type="text"],
 .campo.ruta input,
-.campo input[name="equipo"],
 .campo input[name="atajo"] {
   padding: 5px 7px;
   border: 1px solid var(--linea);
@@ -460,7 +459,6 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 /* Ajustes: rutas y categorías */
 .campo.ruta { grid-template-columns: 1fr; }
 .campo.ruta input { width: 100%; }
-.campo input[name="equipo"],
 .campo input[name="atajo"] { width: 160px; }
 .campo input[type="checkbox"] { accent-color: var(--seleccion); margin: 0; justify-self: end; }
 #carpeta-actual { word-break: break-all; }
@@ -496,6 +494,43 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 }
 
 .cats button[data-confirmar="1"] { border-color: var(--error); color: var(--error); }
+
+/* Copia en conflicto de OneDrive o Insync */
+.cats li.cat-conflicto .cat-nombre { border-color: var(--error); }
+.cat-aviso {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -2px 0 4px;
+  color: var(--error);
+  font-size: 12px;
+}
+
+/* Biblioteca */
+.ruta-actual {
+  justify-self: start;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--secundario);
+  font-size: 12px;
+  user-select: text;
+}
+
+.avisos { margin: -6px 0 12px; padding: 0; list-style: none; color: var(--secundario); font-size: 12px; }
+.avisos li { margin: 0 0 4px; white-space: pre-line; user-select: text; }
+
+#antigua button {
+  padding: 4px 10px;
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  cursor: default;
+}
+#antigua button:focus-visible { outline: 2px solid var(--seleccion); }
 .cats button:focus-visible { outline: 2px solid var(--seleccion); }
 
 .version { margin: 18px 0 0; color: var(--secundario); font-size: 12px; font-variant-numeric: tabular-nums; }

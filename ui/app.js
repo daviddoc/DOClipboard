@@ -13,7 +13,7 @@ const $gear = $("engranaje"), $menu = $("menu"), $guardado = $("guardado"), $amb
 /* ---------- Estado ---------- */
 
 let hist = [];                                   // historial (vistas de Rust)
-let lib = { items: [], cats: [], carpeta: "", equipo: "" };
+let lib = { items: [], cats: [], carpeta: "", avisos: [], importado: null };
 let doc = { items: [], estado: "", carpeta: "" };
 let all = [];                                    // todo, normalizado
 let view = [];                                   // lo que se ve: [{ it, s }]
@@ -1048,7 +1048,7 @@ function applyTheme() {
   else document.documentElement.dataset.tema = tema;
 }
 
-const TEXT_FIELDS = ["max_items", "focus_delay_ms", "step_delay_ms", "carpeta_biblioteca", "equipo", "carpeta_doctext", "atajo"];
+const TEXT_FIELDS = ["max_items", "focus_delay_ms", "step_delay_ms", "carpeta_doctext", "atajo"];
 
 function fillSettings() {
   if (!settings) return;
@@ -1062,19 +1062,47 @@ function fillSettings() {
   refreshTransStatus();
   paintDatePreview();
   for (const r of $form.querySelectorAll('input[name="tema"]')) r.checked = r.value === settings.tema;
-  $("carpeta-actual").textContent = lib.carpeta || "";
   $("estado-doctext").textContent = doc.estado || "";
+  renderLibraryInfo();
   renderCats();
+  refreshLegacy();
 }
+
+function renderLibraryInfo() {
+  $("carpeta-actual").textContent = lib.carpeta || "";
+  const local = !doc.carpeta || !(lib.carpeta || "").startsWith(doc.carpeta);
+  $("biblioteca-nota").textContent = local
+    ? "Solo en este equipo. Indica la carpeta de DOCText para tenerla en todos tus equipos."
+    : "Dentro de .doctext, así que viaja con DOCText a tus otros equipos.";
+  const avisos = [...(lib.avisos || [])];
+  if (lib.importado) avisos.unshift(lib.importado);
+  $("biblioteca-avisos").innerHTML = avisos.map((a) => `<li>${esc(a)}</li>`).join("");
+}
+
+async function refreshLegacy() {
+  let ruta = null;
+  try { ruta = await call("legacy_status"); } catch { /* sin backend */ }
+  $("antigua").hidden = !ruta;
+  if (ruta) $("antigua-nota").textContent = `Biblioteca de la versión 0.5 en ${ruta}. Añade lo que se guardara allí después de la importación (por ejemplo, desde otro equipo aún sin actualizar).`;
+}
+
+$("importar-antigua").addEventListener("click", async () => {
+  try {
+    const n = await call("legacy_import");
+    flash(n ? `Importados ${n} items de la versión anterior.` : "No faltaba nada.");
+  } catch (e) { flash(String(e)); }
+});
 
 function renderCats() {
   const counts = new Map();
   lib.items.forEach((i) => counts.set(i.cat, (counts.get(i.cat) || 0) + 1));
   $("cats").innerHTML = lib.cats.map((c) =>
-    `<li data-cat="${esc(c.id)}"><input class="cat-nombre" type="text" value="${esc(c.nombre)}" aria-label="Nombre de la categoría">` +
+    `<li data-cat="${esc(c.id)}"${c.conflicto ? ' class="cat-conflicto"' : ""}><input class="cat-nombre" type="text" value="${esc(c.nombre)}" aria-label="Nombre de la categoría">` +
     `<span class="tenue">${counts.get(c.id) || 0}</span>` +
     `<label class="cat-prot"><input type="checkbox" ${c.protegida ? "checked" : ""}> Protegida</label>` +
-    `<button type="button" class="cat-borrar">Borrar</button></li>`).join("") +
+    `<button type="button" class="cat-borrar">Borrar</button>` +
+    (c.conflicto ? `<p class="cat-aviso">Parece una copia en conflicto de «${esc(catName(c.conflicto) || c.conflicto)}». <button type="button" class="cat-combinar">Combinar con ella</button></p>` : "") +
+    `</li>`).join("") +
     `<li class="cat-nueva"><input id="cat-nueva" type="text" placeholder="Nueva categoría" aria-label="Nueva categoría"><button type="button" id="cat-crear">Añadir</button></li>`;
 }
 
@@ -1092,6 +1120,11 @@ $("cats").addEventListener("click", async (e) => {
   if (e.target.id === "cat-crear") {
     const $n = $("cat-nueva");
     if ($n.value.trim() && await run("category_create", { nombre: $n.value })) $n.value = "";
+    return;
+  }
+  const m = e.target.closest(".cat-combinar");
+  if (m) {
+    if (await run("category_merge", { id: m.closest("li").dataset.cat })) flash("Combinada: los items que faltaban están en la original.");
     return;
   }
   const b = e.target.closest(".cat-borrar");
@@ -1144,8 +1177,6 @@ async function saveSettings(e) {
     step_delay_ms: Number(f.step_delay_ms.value),
     tema: $form.querySelector('input[name="tema"]:checked')?.value || "sistema",
     sin_formato_por_defecto: f.sin_formato_por_defecto.checked,
-    carpeta_biblioteca: f.carpeta_biblioteca.value,
-    equipo: f.equipo.value,
     carpeta_doctext: f.carpeta_doctext.value,
     atajo: f.atajo.value,
     destino_orden: f.destino_orden.value,
@@ -1350,14 +1381,21 @@ listen("biblioteca", (snap) => {
   [...fullCache.keys()].filter((k) => k.startsWith("b:")).forEach((k) => fullCache.delete(k));
   rebuild();
   render();
-  if (!$ajustes.hidden) { renderCats(); $("carpeta-actual").textContent = lib.carpeta; }
+  if (!$ajustes.hidden) { renderCats(); renderLibraryInfo(); }
+});
+
+listen("ajustes", (s) => {
+  // Ajustes compartidos cambiados en otro equipo.
+  settings = s;
+  applyTheme();
+  if (!$ajustes.hidden) fillSettings();
 });
 
 listen("doctext", (snap) => {
   doc = snap;
   rebuild();
   render();
-  if (!$ajustes.hidden) $("estado-doctext").textContent = doc.estado;
+  if (!$ajustes.hidden) { $("estado-doctext").textContent = doc.estado; renderLibraryInfo(); }
 });
 
 listen("status", (s) => { status = s; renderFooter(); });
