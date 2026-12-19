@@ -9,19 +9,19 @@ license = "MIT"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+nucleo = { path = "../nucleo" }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
 tauri = { version = "2", features = ["custom-protocol"] }
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.22"
-regex = "1"
 ureq = { version = "3", features = ["platform-verifier"] }
 ruzstd = "0.9"
 sha2 = "0.11"
 flate2 = "1"
 tokio = { version = "1", features = ["time", "sync"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 wayland-client = "0.31"

@@ -933,7 +933,7 @@ dependencies = [
  "gtk",
  "gtk-layer-shell",
  "image",
- "regex",
+ "nucleo",
  "rusqlite",
  "ruzstd",
  "serde",
@@ -2548,6 +2548,17 @@ name = "new_debug_unreachable"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
+
+[[package]]
+name = "nucleo"
+version = "0.6.0"
+dependencies = [
+ "base64 0.22.1",
+ "image",
+ "regex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "num-conv"

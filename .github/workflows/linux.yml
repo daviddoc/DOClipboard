@@ -25,7 +25,9 @@ jobs:
           workspaces: src-tauri
 
       - name: Pruebas
-        run: cargo test --manifest-path src-tauri/Cargo.toml
+        run: |
+          cargo test --manifest-path src-tauri/Cargo.toml
+          cargo test --manifest-path nucleo/Cargo.toml
 
       - name: Pruebas de las órdenes
         run: |

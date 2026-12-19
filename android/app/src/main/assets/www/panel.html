@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>DOClipboard</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div id="panel">
+    <header id="cabecera">
+      <button id="volver" class="boton-icono solo-teclado" type="button" aria-label="Volver al teclado">ABC</button>
+      <label id="caja" class="caja">
+        <svg class="lupa" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 1a5.5 5.5 0 0 1 4.4 8.8l3.6 3.6-1.1 1.1-3.6-3.6A5.5 5.5 0 1 1 6.5 1zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>
+        <input id="q" class="solo-app" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Buscar · # / @">
+        <span id="qfalso" class="solo-teclado falso" role="searchbox" aria-label="Buscar"></span>
+        <button id="limpiar" class="limpiar" type="button" aria-label="Borrar la búsqueda" hidden>×</button>
+      </label>
+      <button id="engranaje" class="boton-icono solo-app" type="button" aria-label="Ajustes">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2l.4 1.9 1.3.6 1.7-1 1.4 1.4-1 1.7.6 1.3L15 7v2l-1.9.4-.6 1.3 1 1.7-1.4 1.4-1.7-1-1.3.6L9 15H7l-.4-1.9-1.3-.6-1.7 1-1.4-1.4 1-1.7-.6-1.3L1 9V7l1.9-.4.6-1.3-1-1.7 1.4-1.4 1.7 1 1.3-.6zm1 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+      </button>
+    </header>
+
+    <nav id="ambitos" aria-label="Dónde buscar"></nav>
+
+    <ul id="lista" role="listbox" aria-label="Resultados"></ul>
+
+    <!-- Ficha de una persona, o el texto completo de un item -->
+    <section id="hoja" class="hoja" hidden>
+      <header>
+        <button id="hoja-cerrar" class="boton-icono" type="button" aria-label="Cerrar">‹</button>
+        <div class="hoja-titulo"><strong id="hoja-nombre"></strong><span id="hoja-detalle" class="tenue"></span></div>
+      </header>
+      <p id="hoja-ayuda" class="ayuda"></p>
+      <ul id="campos"></ul>
+      <pre id="hoja-texto" hidden></pre>
+      <footer id="hoja-acciones"></footer>
+    </section>
+
+    <!-- Ajustes (solo en la app) -->
+    <section id="ajustes" class="hoja" hidden>
+      <header>
+        <button id="ajustes-cerrar" class="boton-icono" type="button" aria-label="Cerrar">‹</button>
+        <div class="hoja-titulo"><strong>Ajustes</strong><span id="version" class="tenue"></span></div>
+      </header>
+      <div class="ajustes-cuerpo">
+        <h2>Datos</h2>
+        <p id="datos-estado" class="estado"></p>
+        <p class="ayuda">Elige tu carpeta <code>.doctext</code> (o la bóveda que la contiene). Si el gestor no deja elegir carpetas, como OneDrive, elige los archivos: <code>etiquetas.md</code>, <code>snippets.md</code>, <code>personas.md</code> y los de <code>.doctext/doclipboard</code>. También puedes mandarlos con «Abrir con» o «Compartir» desde MiXplorer.</p>
+        <div class="botones">
+          <button id="b-carpeta" type="button">Elegir carpeta</button>
+          <button id="b-archivos" type="button">Elegir archivos</button>
+          <button id="b-actualizar" type="button">Actualizar ahora</button>
+        </div>
+        <p class="ayuda">En el móvil la biblioteca es de solo lectura: se cambia en el ordenador.</p>
+
+        <h2>Teclado</h2>
+        <p id="teclado-estado" class="estado"></p>
+        <div class="botones">
+          <button id="b-activar" type="button">Activar el teclado DOClipboard</button>
+          <button id="b-elegir" type="button">Elegir teclado</button>
+        </div>
+        <p class="ayuda">Para abrirlo desde LeanType con un toque: en sus ajustes, activa «Mostrar tecla de cambio de idioma» y pon su comportamiento en «Cambiar de método de entrada» (o «Ambos» si escribes en varios idiomas). Sin tocar nada, mantener pulsada la barra espaciadora también deja elegir DOClipboard.</p>
+        <label class="interruptor"><input id="o-volver" type="checkbox"> Volver solo al teclado anterior al pegar</label>
+
+        <h2>Borrar</h2>
+        <div class="botones">
+          <button id="b-olvidar" type="button" class="peligro">Borrar la copia de los datos</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Teclado reducido para buscar (solo en el teclado DOClipboard) -->
+    <div id="teclas" class="teclas" hidden></div>
+
+    <div id="aviso" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="busqueda.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>

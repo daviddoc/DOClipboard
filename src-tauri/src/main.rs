@@ -4,10 +4,8 @@
 #[cfg(not(any(target_os = "linux", windows)))]
 compile_error!("DOClipboard se compila para Linux y Windows.");
 
-mod content;
-mod doctext;
-mod legacy;
-mod library;
+// Núcleo común con Android: `nucleo/`.
+use nucleo::{content, doctext, library};
 mod settings;
 mod store;
 mod traduccion;

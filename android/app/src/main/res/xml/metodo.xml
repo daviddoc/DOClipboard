@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="es.doc.doclipboard.MainActivity"
+    android:supportsSwitchingToNextInputMethod="true">
+    <subtype
+        android:label="DOClipboard"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeLocale="es_ES"
+        android:overridesImplicitlyEnabledSubtype="true" />
+</input-method>

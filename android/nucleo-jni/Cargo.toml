@@ -1,0 +1,22 @@
+[package]
+name = "nucleo-jni"
+version = "0.6.0"
+edition = "2021"
+description = "Puente entre la app de Android (Java) y el núcleo común de DOClipboard"
+license = "MIT"
+
+[lib]
+name = "nucleo_jni"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+nucleo = { path = "../../nucleo" }
+jni = "0.21"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

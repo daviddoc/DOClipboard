@@ -21,7 +21,7 @@ use std::time::SystemTime;
 use serde::{Deserialize, Serialize};
 
 use crate::content::{self, data_url, Content};
-use crate::store::now_ms;
+use crate::now_ms;
 
 const PREVIEW_CHARS: usize = 4000;
 
