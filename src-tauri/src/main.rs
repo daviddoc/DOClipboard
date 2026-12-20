@@ -251,6 +251,39 @@ fn delete(app: AppHandle, state: State<'_, AppState>, key: String) -> Res<()> {
     Ok(())
 }
 
+/// Borra varios items de una vez (Supr con items marcados). Los de DOCText se saltan.
+#[tauri::command]
+fn delete_many(app: AppHandle, state: State<'_, AppState>, keys: Vec<String>) -> Res<()> {
+    let mut hist = Vec::new();
+    let mut errores = Vec::new();
+    let mut lib_cambiada = false;
+    for key in &keys {
+        match split_key(key) {
+            ("h", id) => {
+                if let Ok(id) = id.parse::<i64>() {
+                    state.store.lock().unwrap().delete(id);
+                    hist.push(id);
+                }
+            }
+            ("b", id) => match state.library.lock().unwrap().delete(id) {
+                Ok(()) => lib_cambiada = true,
+                Err(e) => errores.push(e),
+            },
+            _ => {}
+        }
+    }
+    if !hist.is_empty() {
+        let _ = app.emit("removed", hist);
+    }
+    if lib_cambiada {
+        emit_library(&app, &state);
+    }
+    match errores.first() {
+        Some(e) if errores.len() == keys.len() => Err(e.clone()),
+        _ => Ok(()),
+    }
+}
+
 /// Mientras es `true`, perder el foco no oculta la ventana (listas desplegables).
 static RETENER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -866,6 +899,7 @@ fn main() {
             pin,
             save_to,
             delete,
+            delete_many,
             edit,
             reorder,
             category_create,

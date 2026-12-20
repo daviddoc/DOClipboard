@@ -163,7 +163,7 @@ Ctrl+T traduce el item activo (o los marcados) sin enviar el texto fuera del equ
 | Ctrl+E | Editar el texto (y el título, en la biblioteca); Ctrl+Enter guarda |
 | Ctrl+↑ / ↓ | Reordenar dentro de una categoría o entre los fijados |
 | Ctrl+Tab / Ctrl+Mayús+Tab | Cambiar de ámbito |
-| Supr | Borrar el item (Mayús+Supr si estás escribiendo en mitad de la búsqueda). Los fijados no se borran: primero hay que soltarlos con Ctrl+P |
+| Supr | Borrar el item, o todos los marcados si hay marcados (Mayús+Supr si estás escribiendo en mitad de la búsqueda). Los fijados no se borran: primero hay que soltarlos con Ctrl+P |
 | Menú o Mayús+F10 | Menú del item (también con el botón derecho) |
 | Tab | Mostrar u ocultar la vista previa; en una persona, su ficha |
 | Ctrl+, | Ajustes (también con el engranaje) |

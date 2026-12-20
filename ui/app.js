@@ -406,23 +406,38 @@ async function togglePin() {
 }
 
 async function deleteActive() {
-  const it = activeItem();
-  if (!it) return;
-  if (it.src === "d") return flash("Este item se borra en DOCText.");
-  // Los fijados no se borran con Supr: primero hay que soltarlos.
-  if (it.pinned) return flash("Está fijado: suéltalo con Ctrl P si quieres borrarlo.");
-  const cat = catOf(it);
-  if (cat?.protegida && !(confirmDel?.key === it.key && Date.now() < confirmDel.until)) {
-    confirmDel = { key: it.key, until: Date.now() + 3000 };
-    return flash(`«${cat.nombre}» está protegida: pulsa Supr otra vez para borrar.`);
+  // Con items marcados, Supr borra todos los marcados; si no, el activo.
+  const keys = picked.length ? [...picked] : activeItem() ? [activeItem().key] : [];
+  const items = keys.map((k) => all.find((i) => i.key === k)).filter(Boolean);
+  if (!items.length) return;
+  // Ni los de DOCText ni los fijados se borran con Supr.
+  const borrables = items.filter((it) => it.src !== "d" && !it.pinned);
+  const saltados = items.length - borrables.length;
+  if (!borrables.length) {
+    if (items.length === 1 && items[0].src === "d") return flash("Este item se borra en DOCText.");
+    if (items.length === 1) return flash("Está fijado: suéltalo con Ctrl P si quieres borrarlo.");
+    return flash("Los marcados son fijados o de DOCText: no se borran con Supr.");
+  }
+  const protegidas = [...new Set(borrables.map(catOf).filter((c) => c?.protegida).map((c) => c.nombre))];
+  const firma = borrables.map((it) => it.key).join("|");
+  if (protegidas.length && !(confirmDel?.key === firma && Date.now() < confirmDel.until)) {
+    confirmDel = { key: firma, until: Date.now() + 3000 };
+    return flash(`${protegidas.map((n) => `«${n}»`).join(", ")} ${protegidas.length > 1 ? "están protegidas" : "está protegida"}: pulsa Supr otra vez para borrar.`);
   }
   confirmDel = null;
-  // Respuesta inmediata en la lista; Rust confirma con su evento.
-  if (it.src === "h") hist = hist.filter((h) => `h:${h.id}` !== it.key);
-  else lib.items = lib.items.filter((b) => `b:${b.id}` !== it.key);
+  // Respuesta inmediata en la lista; Rust confirma con sus eventos.
+  const fuera = new Set(borrables.map((it) => it.key));
+  hist = hist.filter((h) => !fuera.has(`h:${h.id}`));
+  lib.items = lib.items.filter((b) => !fuera.has(`b:${b.id}`));
+  picked = picked.filter((k) => !fuera.has(k));
+  if (!picked.length) anchor = null;
   rebuild();
   render();
-  run("delete", { key: it.key });
+  if (borrables.length > 1 || saltados) {
+    const extra = saltados === 1 ? " (1 fijado o de DOCText no se ha tocado)" : saltados ? ` (${saltados} fijados o de DOCText no se han tocado)` : "";
+    flash(`Borrados ${borrables.length}${extra}.`);
+  }
+  run("delete_many", { keys: [...fuera] });
 }
 
 /* Ctrl+↑/↓: solo donde el orden es manual. */
@@ -628,7 +643,7 @@ function menuFor(it) {
   }
   if (it.src !== "d") {
     m.push("-");
-    m.push({ label: "Borrar", key: "Supr", run: deleteActive, danger: true });
+    m.push({ label: picked.length > 1 ? `Borrar ${picked.length} marcados` : "Borrar", key: "Supr", run: deleteActive, danger: true });
   }
   return m;
 }
