@@ -195,6 +195,7 @@ Los ajustes se cambian desde el engranaje (Ctrl+,) y se aplican al momento:
 | `tema` | equipo | `sistema` | `sistema`, `oscuro` o `claro` |
 | `carpeta_doctext` | equipo | vacía | Carpeta `.doctext` o la bóveda que la contiene |
 | `atajo` | equipo | `Ctrl+Alt+V` | Atajo para abrir (solo Windows) |
+| `ventana_ancho`, `ventana_alto` | equipo | 680 × 440 | Tamaño de la ventana. Se cambia arrastrando un borde o una esquina (la ventana sigue centrada); en Ajustes, «Tamaño por defecto» lo restablece |
 | `sin_formato_por_defecto` | común | no | Enter pega sin formato y Mayús+Enter con formato |
 | `fijados_con_fondo` | común | sí | Los fijados llevan, además del icono, un fondo distinto |
 | `destino_orden` | común | `pegar` | Qué hacer con el resultado de una orden |

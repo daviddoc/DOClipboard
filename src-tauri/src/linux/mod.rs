@@ -19,9 +19,30 @@ pub fn setup_window(window: &tauri::WebviewWindow) -> bool {
     gw.set_namespace("doclipboard");
     gw.set_layer(Layer::Overlay);
     gw.set_keyboard_mode(KeyboardMode::Exclusive);
-    gw.set_size_request(680, 440);
     true
 }
+
+/// Cambia el tamaño. Una superficie layer-shell sin anclas la centra el
+/// compositor; una ventana normal (X11 o sin layer-shell), GTK.
+pub fn set_window_size(window: &tauri::WebviewWindow, ancho: u32, alto: u32, layer_shell: bool) {
+    let w = window.clone();
+    // GTK solo se toca desde el hilo principal.
+    let _ = window.run_on_main_thread(move || {
+        use gtk::prelude::*;
+        if let Ok(gw) = w.gtk_window() {
+            if layer_shell {
+                gw.set_size_request(ancho as i32, alto as i32);
+            } else {
+                // GTK la mantiene centrada aunque cambie de tamaño.
+                gw.set_position(gtk::WindowPosition::CenterAlways);
+            }
+            gw.resize(ancho as i32, alto as i32);
+        }
+    });
+}
+
+/// Antes de mostrarla. No hace falta: layer-shell o GTK ya la mantienen centrada.
+pub fn center_window(_window: &tauri::WebviewWindow, _layer_shell: bool) {}
 
 /// En Wayland el foco vuelve solo a la ventana anterior al ocultar la nuestra.
 pub fn remember_foreground() {}

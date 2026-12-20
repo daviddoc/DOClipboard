@@ -96,6 +96,10 @@ fn show(app: &AppHandle) {
             platform::remember_foreground();
         }
         let t = store::now_ms();
+        if !w.is_visible().unwrap_or(false) {
+            let ls = app.state::<AppState>().status.lock().unwrap().layer_shell;
+            platform::center_window(&w, ls);
+        }
         let _ = w.show();
         let _ = w.set_focus();
         let _ = app.emit("shown", t);
@@ -553,6 +557,30 @@ fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Settings)
     Ok(settings)
 }
 
+/// Cambia el tamaño de la ventana (mientras se arrastra un borde) y, si
+/// `guardar`, lo guarda en los ajustes de este equipo. Sin tamaño, vuelve al
+/// de por defecto. No pasa del 95 % de la pantalla.
+#[tauri::command]
+fn ventana_tamano(window: WebviewWindow, state: State<'_, AppState>, ancho: Option<f64>, alto: Option<f64>, guardar: bool) -> Res<Settings> {
+    let (min_w, min_h) = settings::VENTANA_MIN;
+    let (mut max_w, mut max_h) = (8000.0, 8000.0);
+    if let Ok(Some(m)) = window.current_monitor() {
+        let sz = m.size().to_logical::<f64>(m.scale_factor());
+        (max_w, max_h) = (sz.width * 0.95, sz.height * 0.95);
+    }
+    let ancho = ancho.unwrap_or(settings::VENTANA_ANCHO as f64).clamp(min_w as f64, max_w.max(min_w as f64)).round() as u32;
+    let alto = alto.unwrap_or(settings::VENTANA_ALTO as f64).clamp(min_h as f64, max_h.max(min_h as f64)).round() as u32;
+    let ls = state.status.lock().unwrap().layer_shell;
+    platform::set_window_size(&window, ancho, alto, ls);
+    let mut s = state.settings.lock().unwrap();
+    if guardar {
+        s.ventana_ancho = ancho;
+        s.ventana_alto = alto;
+        s.save_local(&state.settings_path)?;
+    }
+    Ok(s.clone())
+}
+
 #[tauri::command]
 fn hide(window: WebviewWindow) {
     let _ = window.hide();
@@ -850,6 +878,10 @@ fn main() {
 
             let window = app.get_webview_window("main").expect("falta la ventana principal");
             let layer_shell = platform::setup_window(&window);
+            {
+                let s = state.settings.lock().unwrap();
+                platform::set_window_size(&window, s.ventana_ancho, s.ventana_alto, layer_shell);
+            }
 
             let handle = app.handle().clone();
             let st = state.clone();
@@ -905,6 +937,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             initial,
+            ventana_tamano,
             item_full,
             pin,
             save_to,

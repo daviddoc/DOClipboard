@@ -1064,6 +1064,7 @@ const TEXT_FIELDS = ["max_items", "focus_delay_ms", "step_delay_ms", "carpeta_do
 
 function fillSettings() {
   if (!settings) return;
+  paintWindowSize();
   for (const k of TEXT_FIELDS) $form.elements[k].value = settings[k] ?? "";
   $form.elements.sin_formato_por_defecto.checked = Boolean(settings.sin_formato_por_defecto);
   $form.elements.fijados_con_fondo.checked = Boolean(settings.fijados_con_fondo);
@@ -1210,6 +1211,68 @@ async function saveSettings(e) {
 }
 
 $form.addEventListener("change", saveSettings);
+
+/* ---- Tamaño de la ventana ----
+   Se arrastra cualquier borde o esquina. Como la ventana está centrada, la
+   distancia del puntero al centro no cambia al redimensionar: el nuevo ancho
+   es el doble de esa distancia. Mientras se arrastra solo se cambia; al
+   soltar se guarda. */
+function paintWindowSize() {
+  if (settings) $("tamano-ventana").textContent = `${settings.ventana_ancho} × ${settings.ventana_alto}`;
+}
+
+(() => {
+  let borde = null, pendiente = null, enCurso = false;
+  const enviar = async () => {
+    if (!pendiente || enCurso) return;
+    const p = pendiente; pendiente = null; enCurso = true;
+    try { await call("ventana_tamano", { ...p, guardar: false }); } catch {}
+    enCurso = false;
+    if (pendiente) requestAnimationFrame(enviar);
+  };
+  const medir = (e) => ({
+    ancho: /[ew]/.test(borde) ? 2 * Math.abs(e.clientX - innerWidth / 2) : innerWidth,
+    alto: /[ns]/.test(borde) ? 2 * Math.abs(e.clientY - innerHeight / 2) : innerHeight,
+  });
+  document.querySelectorAll("#bordes > div").forEach((el) => {
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      borde = el.dataset.b;
+      el.setPointerCapture(e.pointerId);
+      document.body.classList.add("redimensionando");
+      document.body.style.cursor = getComputedStyle(el).cursor;
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!borde) return;
+      pendiente = medir(e);
+      requestAnimationFrame(enviar);
+    });
+    const soltar = async (e) => {
+      if (!borde) return;
+      const fin = medir(e);
+      borde = null; pendiente = null;
+      document.body.classList.remove("redimensionando");
+      document.body.style.cursor = "";
+      try {
+        settings = await call("ventana_tamano", { ...fin, guardar: true });
+        paintWindowSize();
+      } catch {}
+    };
+    el.addEventListener("pointerup", soltar);
+    el.addEventListener("pointercancel", soltar);
+  });
+})();
+
+$("tamano-defecto").addEventListener("click", async () => {
+  try {
+    settings = await call("ventana_tamano", { ancho: null, alto: null, guardar: true });
+    paintWindowSize();
+    $guardado.textContent = "Guardado.";
+  } catch (err) {
+    $guardado.textContent = `No se pudo guardar: ${err}`;
+  }
+});
 $form.elements.formatos_fecha.addEventListener("input", paintDatePreview);
 $form.addEventListener("submit", (e) => e.preventDefault());
 $gear.addEventListener("mousedown", (e) => e.preventDefault());

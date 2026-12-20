@@ -171,6 +171,7 @@ existe, el primer equipo que lo necesita lo crea con sus valores.
 | `tema` | `"sistema"` | `sistema`, `oscuro` o `claro` |
 | `carpeta_doctext` | vacía | Ruta de `.doctext` o de la bóveda (distinta en cada sistema) |
 | `atajo` | `"Ctrl+Alt+V"` | Atajo para abrir (solo Windows) |
+| `ventana_ancho`, `ventana_alto` | `680`, `440` | Tamaño de la ventana en píxeles lógicos (mínimo 480 × 300) |
 
 ## 6. Órdenes propias: `ordenes/*.js`
 

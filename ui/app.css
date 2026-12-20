@@ -527,7 +527,7 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 .avisos { margin: -6px 0 12px; padding: 0; list-style: none; color: var(--secundario); font-size: 12px; }
 .avisos li { margin: 0 0 4px; white-space: pre-line; user-select: text; }
 
-#antigua button {
+#antigua button, #tamano-defecto {
   padding: 4px 10px;
   border: 1px solid var(--linea);
   border-radius: 3px;
@@ -537,7 +537,7 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
   font-size: 13px;
   cursor: default;
 }
-#antigua button:focus-visible { outline: 2px solid var(--seleccion); }
+#antigua button:focus-visible, #tamano-defecto:focus-visible { outline: 2px solid var(--seleccion); }
 .cats button:focus-visible { outline: 2px solid var(--seleccion); }
 
 .version { margin: 18px 0 0; color: var(--secundario); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -622,3 +622,20 @@ code {
   user-select: text;
   overflow-wrap: anywhere;
 }
+
+/* Bordes para cambiar el tamaño. La ventana siempre está centrada, así que
+   crece o encoge lo mismo por los dos lados. */
+#bordes > div { position: fixed; z-index: 50; }
+#bordes [data-b="n"], #bordes [data-b="s"] { left: 12px; right: 12px; height: 5px; cursor: ns-resize; }
+#bordes [data-b="e"], #bordes [data-b="w"] { top: 12px; bottom: 12px; width: 5px; cursor: ew-resize; }
+#bordes [data-b="n"] { top: 0; }
+#bordes [data-b="s"] { bottom: 0; }
+#bordes [data-b="e"] { right: 0; }
+#bordes [data-b="w"] { left: 0; }
+#bordes [data-b="ne"], #bordes [data-b="nw"], #bordes [data-b="se"], #bordes [data-b="sw"] { width: 12px; height: 12px; }
+#bordes [data-b="ne"] { top: 0; right: 0; cursor: nesw-resize; }
+#bordes [data-b="sw"] { bottom: 0; left: 0; cursor: nesw-resize; }
+#bordes [data-b="nw"] { top: 0; left: 0; cursor: nwse-resize; }
+#bordes [data-b="se"] { bottom: 0; right: 0; cursor: nwse-resize; }
+body.redimensionando, body.redimensionando * { cursor: inherit !important; }
+#tamano-ventana { font-variant-numeric: tabular-nums; margin-right: 8px; }

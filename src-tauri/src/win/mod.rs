@@ -15,6 +15,17 @@ pub fn setup_window(_window: &tauri::WebviewWindow) -> bool {
     true
 }
 
+/// Cambia el tamaño y vuelve a centrar la ventana en su pantalla.
+pub fn set_window_size(window: &tauri::WebviewWindow, ancho: u32, alto: u32, _layer_shell: bool) {
+    let _ = window.set_size(tauri::LogicalSize::new(ancho, alto));
+    let _ = window.center();
+}
+
+/// Antes de mostrarla: centrada en la pantalla en la que esté.
+pub fn center_window(window: &tauri::WebviewWindow, _layer_shell: bool) {
+    let _ = window.center();
+}
+
 pub fn remember_foreground() {
     let hwnd = unsafe { GetForegroundWindow() };
     PREVIOUS.store(hwnd as isize, Ordering::Relaxed);

@@ -29,6 +29,10 @@ pub struct Settings {
     pub carpeta_doctext: String,
     /// Atajo global para abrir DOClipboard (solo Windows; en KDE se configura en el sistema).
     pub atajo: String,
+    /// Tamaño de la ventana en píxeles lógicos. Se cambia arrastrando un borde;
+    /// la ventana siempre queda centrada.
+    pub ventana_ancho: u32,
+    pub ventana_alto: u32,
 
     /* --- Compartidos --- */
     /// Enter pega sin formato y Mayús+Enter con formato.
@@ -61,6 +65,8 @@ struct Local<'a> {
     tema: &'a str,
     carpeta_doctext: &'a str,
     atajo: &'a str,
+    ventana_ancho: u32,
+    ventana_alto: u32,
     /// Se conserva mientras exista, para poder volver a importar.
     #[serde(skip_serializing_if = "str::is_empty")]
     carpeta_biblioteca: &'a str,
@@ -86,6 +92,12 @@ fn default_date_formats() -> Vec<String> {
         .collect()
 }
 
+/// Tamaño por defecto de la ventana.
+pub const VENTANA_ANCHO: u32 = 680;
+pub const VENTANA_ALTO: u32 = 440;
+/// Tamaño mínimo: por debajo no caben la búsqueda, la lista y el pie.
+pub const VENTANA_MIN: (u32, u32) = (480, 300);
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -95,6 +107,8 @@ impl Default for Settings {
             tema: "sistema".into(),
             carpeta_doctext: String::new(),
             atajo: "Ctrl+Alt+V".into(),
+            ventana_ancho: VENTANA_ANCHO,
+            ventana_alto: VENTANA_ALTO,
             sin_formato_por_defecto: false,
             fijados_con_fondo: true,
             destino_orden: "pegar".into(),
@@ -167,6 +181,8 @@ impl Settings {
     /// Corrige valores fuera de rango.
     pub fn sanitize(mut self) -> Self {
         self.max_items = self.max_items.clamp(10, 100_000);
+        self.ventana_ancho = self.ventana_ancho.clamp(VENTANA_MIN.0, 8000);
+        self.ventana_alto = self.ventana_alto.clamp(VENTANA_MIN.1, 8000);
         self.focus_delay_ms = self.focus_delay_ms.clamp(0, 2000);
         self.step_delay_ms = self.step_delay_ms.clamp(0, 2000);
         if !["sistema", "oscuro", "claro"].contains(&self.tema.as_str()) {
@@ -205,6 +221,8 @@ impl Settings {
             tema: &self.tema,
             carpeta_doctext: &self.carpeta_doctext,
             atajo: &self.atajo,
+            ventana_ancho: self.ventana_ancho,
+            ventana_alto: self.ventana_alto,
             carpeta_biblioteca: &self.carpeta_biblioteca,
         };
         write_atomic(path, &serde_json::to_string_pretty(&local).map_err(|e| e.to_string())?)

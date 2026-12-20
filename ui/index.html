@@ -6,6 +6,10 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
+  <div id="bordes" aria-hidden="true">
+    <div data-b="n"></div><div data-b="s"></div><div data-b="e"></div><div data-b="w"></div>
+    <div data-b="ne"></div><div data-b="nw"></div><div data-b="se"></div><div data-b="sw"></div>
+  </div>
   <div id="app">
     <header>
       <input id="q" type="text" placeholder="Buscar" autocomplete="off" spellcheck="false" aria-label="Buscar en el historial">
@@ -39,6 +43,11 @@
             <input name="atajo" type="text" spellcheck="false">
             <small>Por ejemplo Ctrl+Alt+V o Ctrl+Shift+Space. Win+V lo usa Windows.</small>
           </label>
+          <div class="campo">
+            <span>Tamaño de la ventana</span>
+            <span class="unidad"><output id="tamano-ventana"></output> <button id="tamano-defecto" type="button">Tamaño por defecto</button></span>
+            <small>Arrastra un borde o una esquina para cambiarlo. La ventana sigue centrada y el tamaño se guarda en este equipo.</small>
+          </div>
           <label class="campo">
             <span>Fondo para los fijados</span>
             <input name="fijados_con_fondo" type="checkbox">
