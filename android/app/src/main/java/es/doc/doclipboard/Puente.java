@@ -169,6 +169,30 @@ final class Puente {
         ui.post(() -> Toast.makeText(ctx, texto, Toast.LENGTH_SHORT).show());
     }
 
+    /* ---------- Actualizaciones (solo en la app) ---------- */
+
+    /** Responde con panel.hayActualizacion(...). */
+    @JavascriptInterface
+    public void buscarActualizacion(boolean manual) {
+        if (ctx instanceof android.app.Activity) Actualizacion.comprobar(ctx, web, manual);
+    }
+
+    @JavascriptInterface
+    public void descargarActualizacion(long compilacion) {
+        if (ctx instanceof android.app.Activity) {
+            android.app.Activity a = (android.app.Activity) ctx;
+            ui.post(() -> Actualizacion.descargar(a, web, compilacion));
+        }
+    }
+
+    @JavascriptInterface
+    public void actualizacionEnNavegador() {
+        if (ctx instanceof android.app.Activity) {
+            android.app.Activity a = (android.app.Activity) ctx;
+            ui.post(() -> Actualizacion.abrirEnNavegador(a));
+        }
+    }
+
     /** Estado para la pantalla de ajustes, en JSON. */
     @JavascriptInterface
     public String estado() {

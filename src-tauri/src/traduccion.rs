@@ -386,7 +386,7 @@ fn github_source(urls: &Urls, p: &Pair) -> Source {
 
 /* ---------- Descarga ---------- */
 
-fn agent() -> ureq::Agent {
+pub(crate) fn agent() -> ureq::Agent {
     // Certificados del sistema: así funciona también en redes que inspeccionan
     // HTTPS con su propia autoridad (redes corporativas, de la Junta…).
     let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
@@ -411,7 +411,7 @@ fn describe(e: &ureq::Error) -> String {
     }
 }
 
-fn get(agent: &ureq::Agent, url: &str, limit: u64, mut on_chunk: impl FnMut(usize)) -> Result<Vec<u8>, String> {
+pub(crate) fn get(agent: &ureq::Agent, url: &str, limit: u64, mut on_chunk: impl FnMut(usize)) -> Result<Vec<u8>, String> {
     let mut resp = agent.get(url).call().map_err(|e| format!("{}: {}", host(url), describe(&e)))?;
     let mut reader = resp.body_mut().with_config().limit(limit).reader();
     let mut out = Vec::new();

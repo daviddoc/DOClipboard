@@ -313,6 +313,12 @@ function renderFooter() {
   const parts = [];
   if (flashMsg) parts.push(`<span class="aviso">${esc(flashMsg)}</span>`);
   else {
+    const n = status.actualizacion, msg = status.actualizando;
+    if (msg && (msg.startsWith("Descargando") || msg.startsWith("Reiniciando") || msg.startsWith("No se pudo actualizar"))) {
+      parts.push(`<span class="${msg.startsWith("No") ? "mal" : "nueva"}">${esc(msg)}</span>`);
+    } else if (n) {
+      parts.push(`<span class="nueva">Compilación ${n.compilacion} disponible</span> <button type="button" class="actualizar" data-accion="actualizar">Actualizar y reiniciar</button>`);
+    }
     if (lastError) parts.push(`<span class="mal">${esc(String(lastError))}</span>`);
     if (status.capture_error) parts.push(`<span class="mal">Captura: ${esc(status.capture_error)}</span>`);
     if (status.atajo_error) parts.push(`<span class="mal">${esc(status.atajo_error)}</span>`);
@@ -1065,6 +1071,7 @@ const TEXT_FIELDS = ["max_items", "focus_delay_ms", "step_delay_ms", "carpeta_do
 function fillSettings() {
   if (!settings) return;
   paintWindowSize();
+  paintUpdate();
   for (const k of TEXT_FIELDS) $form.elements[k].value = settings[k] ?? "";
   $form.elements.sin_formato_por_defecto.checked = Boolean(settings.sin_formato_por_defecto);
   $form.elements.fijados_con_fondo.checked = Boolean(settings.fijados_con_fondo);
@@ -1477,7 +1484,26 @@ listen("doctext", (snap) => {
   if (!$ajustes.hidden) { $("estado-doctext").textContent = doc.estado; renderLibraryInfo(); }
 });
 
-listen("status", (s) => { status = s; renderFooter(); });
+listen("status", (s) => { status = s; renderFooter(); paintUpdate(); });
+
+/* ---------- Actualizaciones ----------
+   Rust mira al arrancar si hay una compilación nueva; aquí solo se avisa y
+   se actualiza cuando se pide. */
+function paintUpdate() {
+  const n = status?.actualizacion, msg = status?.actualizando;
+  $("estado-actualizacion").textContent = msg || (n ? `Compilación ${n.compilacion} disponible (${n.commit}).` : "");
+  $("actualizar-ajustes").hidden = !n || Boolean(msg?.startsWith("Descargando"));
+}
+const pedirActualizacion = () => call("actualizar").catch((e) => flash(String(e)));
+document.querySelector("footer").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
+document.querySelector("footer").addEventListener("click", (e) => {
+  if (e.target.closest('[data-accion="actualizar"]')) pedirActualizacion();
+});
+$("actualizar-ajustes").addEventListener("click", pedirActualizacion);
+$("buscar-actualizacion").addEventListener("click", () => {
+  $("estado-actualizacion").textContent = "Comprobando…";
+  call("buscar_actualizaciones");
+});
 
 listen("shown", () => {
   closeMenu();

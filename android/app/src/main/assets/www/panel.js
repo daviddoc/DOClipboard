@@ -446,6 +446,30 @@ function siguienteAltura() {
   aviso(`Altura: ${n.toLowerCase()}`, 1200);
 }
 
+/* ---------- Actualizaciones (modo app) ---------- */
+
+let nuevaVersion = null, descargando = false;
+
+function pintarActualizacion() {
+  const n = nuevaVersion;
+  $("actualizacion").hidden = !n || MODO !== "app";
+  $("actualizacion").classList.remove("fallo");
+  $("b-descargar").hidden = false;
+  $("b-descargar").textContent = "Descargar";
+  if (n) $("actualizacion-texto").textContent = `Compilación ${n.compilacion} disponible`;
+  $("actualizacion-estado").textContent = n ? `Compilación ${n.compilacion} disponible (${n.commit}).` : "";
+}
+
+$("b-descargar").addEventListener("click", () => {
+  if (!nuevaVersion || descargando) return;
+  A.descargarActualizacion(nuevaVersion.compilacion);
+});
+$("b-buscar-act").addEventListener("click", () => {
+  $("actualizacion-estado").textContent = "Comprobando…";
+  A.buscarActualizacion(true);
+});
+$("b-navegador").addEventListener("click", () => A.actualizacionEnNavegador());
+
 /* ---------- Aviso ---------- */
 
 let avisoTimer = null;
@@ -578,6 +602,25 @@ window.panel = {
     cargar("datos");
     pintarAjustes();
     A.actualizar(false);
+    if (MODO === "app") A.buscarActualizacion(false);
+  },
+  /** Respuesta de A.buscarActualizacion: la compilación nueva (o null) y, si se buscó a mano, un mensaje. */
+  hayActualizacion(n, mensaje) {
+    nuevaVersion = n;
+    descargando = false;
+    pintarActualizacion();
+    if (mensaje) { $("actualizacion-estado").textContent = mensaje; aviso(mensaje, 3000); }
+  },
+  /** Progreso o error de la descarga. */
+  progresoActualizacion(texto, fallo) {
+    descargando = !fallo && texto.startsWith("Descargando");
+    const barra = $("actualizacion");
+    barra.hidden = false;
+    barra.classList.toggle("fallo", fallo);
+    $("actualizacion-texto").textContent = texto;
+    $("b-descargar").hidden = descargando;
+    $("b-descargar").textContent = fallo ? "Reintentar" : "Descargar";
+    $("actualizacion-estado").textContent = texto;
   },
   /** Han terminado de copiarse los datos (aviso vacío si todo fue bien). */
   actualizado(texto) {

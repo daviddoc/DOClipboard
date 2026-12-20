@@ -189,3 +189,7 @@ Cada una con su botón en la pestaña Actions, manuales, independientes:
 | Compilar LeanType DOC (si se hace) | `LeanType-DOC.apk` |
 
 Opcional: un botón «Compilar todo».
+
+## Actualizaciones
+
+`Actualizacion.java` lee `DOClipboard-android.json` de la release «ultima» al abrir la app (como mucho cada 5 minutos) y compara su `compilacion` con el `versionCode` instalado. «Descargar» usa DownloadManager (en la carpeta propia de la app, sin permisos de almacenamiento) y abre el instalador con el permiso `REQUEST_INSTALL_PACKAGES`. Android solo instala encima si el APK va firmado con la misma clave (`android/app/doclipboard.keystore`).

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # para publicar en la release «ultima»
 
 jobs:
   apk:
@@ -62,3 +62,8 @@ jobs:
           name: DOClipboard-android
           path: dist/DOClipboard.apk
           retention-days: 30
+
+      - name: Publicar en la release «ultima»
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/publicar.sh dist/DOClipboard.apk android

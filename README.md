@@ -208,6 +208,15 @@ Si al pegar a veces no aparece nada, sube `focus_delay_ms`.
 
 La versión exacta está al final de los ajustes (y en el icono de la bandeja; en Android, en sus ajustes): por ejemplo «0.6.0 · compilación 57 · d0ecf94», con el número de la ejecución de GitHub Actions y el código del cambio. Así se sabe qué compilación está abierta.
 
+## Actualizaciones
+
+Cada compilación de GitHub Actions se publica en una única release, [**ultima**](https://github.com/daviddoc/DOClipboard/releases/tag/ultima) (rolling release: cada compilación sustituye a la anterior y no se acumulan versiones). Junto a cada ejecutable va un `.json` con su número de compilación, su commit, su tamaño y su SHA-256 (lo escribe `scripts/publicar.sh`).
+
+- **Windows y Linux.** Al arrancar (y al abrir la ventana si hace más de 6 horas de la última vez) DOClipboard mira si hay una compilación más nueva. Si la hay, el pie lo dice con un botón **Actualizar y reiniciar**; también en Ajustes, que tiene además **Buscar actualizaciones**. Nunca se actualiza sin pedírselo. Al actualizar descarga el ejecutable, comprueba tamaño y SHA-256, lo pone en lugar del actual (misma carpeta, mismo nombre) y se reinicia; el historial y los ajustes no se tocan. En Windows el `.exe` antiguo se aparta como `.exe.old` y se borra en el siguiente arranque. Una compilación local no se actualiza.
+- **Android.** Al abrir la app se mira lo mismo. Si hay compilación nueva aparece una barra con **Descargar**: baja el APK y abre el instalador de Android (la primera vez pide permitir que DOClipboard instale apps). En Ajustes → Actualizaciones están **Buscar ahora** y **Descargar en el navegador**.
+
+Para que las apps puedan consultar la release, el repositorio tiene que ser público.
+
 ## Documentación
 
 - [`PLAN.md`](PLAN.md): plan, decisiones y estado de cada fase.

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # para publicar en la release «ultima»
 
 jobs:
   linux:
@@ -47,3 +47,8 @@ jobs:
           name: DOClipboard-linux
           path: dist/DOClipboard-linux
           retention-days: 30
+
+      - name: Publicar en la release «ultima»
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/publicar.sh dist/DOClipboard-linux linux

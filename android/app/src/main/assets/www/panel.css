@@ -447,3 +447,27 @@ code { font-size: 12px; overflow-wrap: anywhere; }
 
 #aviso.visible { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { #aviso { transition: none; } }
+
+/* ---------- Actualización disponible ---------- */
+
+.actualizacion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 8px 8px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--marca);
+  border-radius: var(--radio);
+  color: var(--marca);
+}
+.actualizacion span { flex: 1; min-width: 0; }
+.actualizacion button {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radio);
+  background: var(--marca);
+  color: var(--fondo);
+  font-weight: 600;
+}
+.actualizacion.fallo { border-color: var(--error); color: var(--error); }
+[data-modo="teclado"] .actualizacion { display: none !important; }

@@ -6,6 +6,7 @@ compile_error!("DOClipboard se compila para Linux y Windows.");
 
 // Núcleo común con Android: `nucleo/`.
 use nucleo::{content, doctext, library};
+mod actualizacion;
 mod bandeja;
 mod settings;
 mod store;
@@ -45,6 +46,92 @@ struct Status {
     atajo_error: Option<String>,
     /// Por qué no hay icono en la bandeja, si no lo hay.
     bandeja: Option<String>,
+    /// Compilación publicada más nueva que esta, si la hay.
+    actualizacion: Option<actualizacion::Nueva>,
+    /// Qué está pasando con la actualización: progreso, error o «ya tienes la última».
+    actualizando: Option<String>,
+}
+
+/* ---------- Actualizaciones ---------- */
+
+/// Cuándo se miró por última vez si hay una compilación nueva.
+static ULTIMA_COMPROBACION: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+/// Al abrir la ventana se vuelve a mirar si hace más de esto.
+const COMPROBAR_CADA: Duration = Duration::from_secs(6 * 3600);
+
+fn emit_status(app: &AppHandle, state: &AppState) {
+    let snapshot = state.status.lock().unwrap().clone();
+    let _ = app.emit("status", snapshot);
+}
+
+/// Mira en segundo plano si hay una compilación más nueva. Si `manual`, dice
+/// también si no la hay o si no se pudo mirar; si no, los fallos (sin red) se callan.
+fn buscar_actualizacion(app: &AppHandle, state: &AppState, manual: bool) {
+    *ULTIMA_COMPROBACION.lock().unwrap() = Some(std::time::Instant::now());
+    let (app, state) = (app.clone(), state.clone());
+    std::thread::spawn(move || {
+        let r = actualizacion::comprobar();
+        {
+            let mut s = state.status.lock().unwrap();
+            match r {
+                Ok(n) => {
+                    if manual && n.is_none() {
+                        s.actualizando = Some(match actualizacion::compilacion_actual() {
+                            Some(_) => "Tienes la última compilación.".into(),
+                            None => "Es una compilación local: no se actualiza.".into(),
+                        });
+                    } else if s.actualizando.as_deref().is_some_and(|m| !m.starts_with("Descargando")) {
+                        s.actualizando = None;
+                    }
+                    s.actualizacion = n;
+                }
+                Err(e) if manual => s.actualizando = Some(format!("No se pudo comprobar: {e}")),
+                Err(_) => {}
+            }
+        }
+        emit_status(&app, &state);
+    });
+}
+
+#[tauri::command]
+fn buscar_actualizaciones(app: AppHandle, state: State<'_, AppState>) {
+    buscar_actualizacion(&app, &state, true);
+}
+
+/// Descarga la compilación nueva, la pone en lugar de esta y reinicia.
+#[tauri::command]
+fn actualizar(app: AppHandle, state: State<'_, AppState>) -> Res<()> {
+    let state = state.inner().clone();
+    let nueva = {
+        let mut s = state.status.lock().unwrap();
+        if s.actualizando.as_deref().is_some_and(|m| m.starts_with("Descargando")) {
+            return Ok(());
+        }
+        let n = s.actualizacion.clone().ok_or("No hay ninguna compilación nueva.")?;
+        s.actualizando = Some(format!("Descargando la compilación {}…", n.compilacion));
+        n
+    };
+    emit_status(&app, &state);
+    std::thread::spawn(move || {
+        let ultimo = std::sync::atomic::AtomicU64::new(u64::MAX);
+        let progreso = |hecho: u64, total: u64| {
+            let pct = if total > 0 { hecho * 100 / total } else { 0 };
+            if ultimo.swap(pct, std::sync::atomic::Ordering::Relaxed) != pct {
+                state.status.lock().unwrap().actualizando = Some(format!("Descargando la compilación {}… {pct} %", nueva.compilacion));
+                emit_status(&app, &state);
+            }
+        };
+        let r = actualizacion::instalar(&nueva, &progreso).and_then(|exe| {
+            state.status.lock().unwrap().actualizando = Some("Reiniciando…".into());
+            emit_status(&app, &state);
+            actualizacion::reiniciar(&app, &exe)
+        });
+        if let Err(e) = r {
+            state.status.lock().unwrap().actualizando = Some(format!("No se pudo actualizar: {e}"));
+            emit_status(&app, &state);
+        }
+    });
+    Ok(())
 }
 
 struct App {
@@ -97,8 +184,13 @@ fn show(app: &AppHandle) {
         }
         let t = store::now_ms();
         if !w.is_visible().unwrap_or(false) {
-            let ls = app.state::<AppState>().status.lock().unwrap().layer_shell;
+            let state = app.state::<AppState>();
+            let ls = state.status.lock().unwrap().layer_shell;
             platform::center_window(&w, ls);
+            let toca = ULTIMA_COMPROBACION.lock().unwrap().is_none_or(|t| t.elapsed() > COMPROBAR_CADA);
+            if toca {
+                buscar_actualizacion(app, &state, false);
+            }
         }
         let _ = w.show();
         let _ = w.set_focus();
@@ -834,6 +926,9 @@ fn spawn_folder_watcher(app: AppHandle, state: AppState) {
 }
 
 fn main() {
+    // Tras actualizar: esperar a que termine la versión anterior.
+    actualizacion::esperar_si_toca();
+    actualizacion::limpiar();
     let toggle_at_start = std::env::args().any(|a| a == "--toggle");
 
     tauri::Builder::default()
@@ -896,6 +991,15 @@ fn main() {
 
             spawn_folder_watcher(app.handle().clone(), state.clone());
 
+            // Primera comprobación de actualizaciones, sin estorbar el arranque.
+            {
+                let (app, state) = (app.handle().clone(), state.clone());
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_secs(5));
+                    buscar_actualizacion(&app, &state, false);
+                });
+            }
+
             #[cfg(windows)]
             {
                 use tauri_plugin_global_shortcut::ShortcutState;
@@ -938,6 +1042,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             initial,
             ventana_tamano,
+            buscar_actualizaciones,
+            actualizar,
             item_full,
             pin,
             save_to,

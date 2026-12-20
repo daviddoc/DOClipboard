@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # para publicar en la release «ultima»
 
 jobs:
   windows:
@@ -38,3 +38,9 @@ jobs:
           name: DOClipboard-windows
           path: dist/DOClipboard.exe
           retention-days: 30
+
+      - name: Publicar en la release «ultima»
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/publicar.sh dist/DOClipboard.exe windows

@@ -226,6 +226,18 @@ footer {
 #state, #hint { white-space: pre; }
 #state { overflow: hidden; text-overflow: ellipsis; }
 #state .mal { color: var(--error); }
+#state .nueva { color: var(--marca); }
+footer button.actualizar {
+  padding: 0 6px;
+  border: 1px solid var(--marca);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--marca);
+  font: inherit;
+  cursor: default;
+}
+footer button.actualizar:hover { background: var(--marca); color: var(--sobre-seleccion); }
+.actualizacion { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 
 kbd {
   font: inherit;
@@ -527,7 +539,7 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 .avisos { margin: -6px 0 12px; padding: 0; list-style: none; color: var(--secundario); font-size: 12px; }
 .avisos li { margin: 0 0 4px; white-space: pre-line; user-select: text; }
 
-#antigua button, #tamano-defecto {
+#antigua button, #tamano-defecto, .actualizacion button {
   padding: 4px 10px;
   border: 1px solid var(--linea);
   border-radius: 3px;

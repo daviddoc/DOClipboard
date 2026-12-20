@@ -22,6 +22,12 @@
       </button>
     </header>
 
+    <!-- Hay una compilación nueva (solo en la app) -->
+    <div id="actualizacion" class="actualizacion" role="status" hidden>
+      <span id="actualizacion-texto"></span>
+      <button id="b-descargar" type="button">Descargar</button>
+    </div>
+
     <nav id="ambitos" aria-label="Dónde buscar"></nav>
 
     <ul id="lista" role="listbox" aria-label="Resultados"></ul>
@@ -66,6 +72,14 @@
         <label class="interruptor"><input id="o-volver" type="checkbox"> Volver solo al teclado anterior al pegar</label>
         <p class="ayuda">Altura del teclado DOClipboard (también se cambia con el botón de flechas del propio teclado):</p>
         <div id="alturas" class="alturas" role="group" aria-label="Altura del teclado"></div>
+
+        <h2>Actualizaciones</h2>
+        <p id="actualizacion-estado" class="estado"></p>
+        <div class="botones">
+          <button id="b-buscar-act" type="button">Buscar ahora</button>
+          <button id="b-navegador" type="button">Descargar en el navegador</button>
+        </div>
+        <p class="ayuda">Al abrir la app se mira si hay una compilación nueva en GitHub. «Descargar» baja el APK y abre el instalador de Android; la primera vez pide permitir que DOClipboard instale apps.</p>
 
         <h2>Borrar</h2>
         <div class="botones">
