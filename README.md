@@ -205,6 +205,8 @@ Los ajustes se cambian desde el engranaje (Ctrl+,) y se aplican al momento:
 
 Si al pegar a veces no aparece nada, sube `focus_delay_ms`.
 
+La versión exacta está al final de los ajustes (y en el icono de la bandeja; en Android, en sus ajustes): por ejemplo «0.6.0 · compilación 57 · d0ecf94», con el número de la ejecución de GitHub Actions y el código del cambio. Así se sabe qué compilación está abierta.
+
 ## Documentación
 
 - [`PLAN.md`](PLAN.md): plan, decisiones y estado de cada fase.

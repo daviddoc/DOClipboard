@@ -104,7 +104,7 @@ pub fn crear(app: &AppHandle) -> Option<String> {
     };
     let r = TrayIconBuilder::with_id(ID)
         .icon(imagen(bandeja_clara()))
-        .tooltip("DOClipboard")
+        .tooltip(format!("DOClipboard {}", crate::version_completa()))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, ev| match ev.id().as_ref() {

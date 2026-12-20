@@ -12,7 +12,10 @@ android {
         targetSdk 34 // 34: sin el «de borde a borde» obligatorio de Android 15
         // Cada compilación de GitHub Actions sube el número: cada APK se instala encima de la anterior.
         versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
-        versionName '0.6.0.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+        // Como en el escritorio: «0.6.0 · compilación 57 · d0ecf94», o «compilación local».
+        versionName(System.getenv('GITHUB_RUN_NUMBER')
+                ? "0.6.0 · compilación ${System.getenv('GITHUB_RUN_NUMBER')} · ${(System.getenv('GITHUB_SHA') ?: '').take(7)}"
+                : '0.6.0 · compilación local')
         ndk {
             // Móvil y tabletas de 64 bits (arm64). El núcleo en Rust se compila solo para esto.
             abiFilters 'arm64-v8a'

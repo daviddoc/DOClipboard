@@ -138,8 +138,18 @@ struct Initial {
     doctext: DocSnapshot,
     status: Status,
     settings: Settings,
-    version: &'static str,
+    version: String,
     plataforma: &'static str,
+}
+
+/// «0.6.0 · compilación 57 · d0ecf94» en GitHub Actions (número de la
+/// ejecución y código del cambio); «0.6.0 · compilación local» si no.
+pub(crate) fn version_completa() -> String {
+    let base = env!("CARGO_PKG_VERSION");
+    match (option_env!("GITHUB_RUN_NUMBER"), option_env!("GITHUB_SHA")) {
+        (Some(n), Some(sha)) => format!("{base} · compilación {n} · {}", &sha[..sha.len().min(7)]),
+        _ => format!("{base} · compilación local"),
+    }
 }
 
 #[tauri::command]
@@ -150,7 +160,7 @@ fn initial(state: State<'_, AppState>) -> Initial {
         doctext: state.doctext.lock().unwrap().snapshot.clone(),
         status: state.status.lock().unwrap().clone(),
         settings: state.settings.lock().unwrap().clone(),
-        version: env!("CARGO_PKG_VERSION"),
+        version: version_completa(),
         plataforma: if cfg!(windows) { "windows" } else { "linux" },
     }
 }
