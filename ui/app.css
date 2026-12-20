@@ -668,3 +668,70 @@ body.redimensionando, body.redimensionando * { cursor: inherit !important; }
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Emojis y símbolos: cuadrícula ---------- */
+
+@font-face {
+  font-family: "DOC DejaVu Sans Mono";
+  src: url("fuentes/DejaVuSansMono.woff2") format("woff2");
+}
+#list.rejilla {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 2px;
+  padding: 4px 10px 0;
+}
+#list.rejilla li.seccion {
+  flex-basis: 100%;
+  height: auto;
+  padding: 10px 2px 3px;
+  border: 0;
+  color: var(--secundario);
+  font-size: 12px;
+}
+#list.rejilla li.celda {
+  position: relative;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  gap: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 24px;
+  line-height: 1;
+}
+#list.rejilla li.celda.simbolos { font-family: "DOC DejaVu Sans Mono", "DejaVu Sans Mono", monospace; font-size: 22px; }
+#list.rejilla li.celda.invisible { font-family: inherit; font-size: 9px; color: var(--secundario); letter-spacing: 0; }
+#list.rejilla li.celda:hover { background: var(--superficie); }
+#list.rejilla li.celda.activo { background: var(--superficie); border-color: var(--seleccion); }
+#list.rejilla li.celda.marcado { background: color-mix(in srgb, var(--seleccion) 22%, transparent); }
+#list.rejilla li.celda .orden {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  width: auto;
+  height: auto;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--seleccion);
+  color: var(--sobre-seleccion);
+  font: 600 9px/1.3 inherit;
+}
+#list.rejilla li.vacio { flex-basis: 100%; }
+#list.rejilla li.carinfo {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex-basis: 100%;
+  height: auto;
+  gap: 12px;
+  margin: 6px -10px 0;
+  padding: 8px 14px;
+  border-top: 1px solid var(--linea);
+  background: var(--fondo);
+}
+#list.rejilla li.carinfo .grande { min-width: 40px; font-size: 30px; line-height: 1; text-align: center; }
+#list.rejilla li.carinfo.simbolos .grande { font-family: "DOC DejaVu Sans Mono", "DejaVu Sans Mono", monospace; }
+#list.rejilla li.carinfo .texto { flex: 1; min-width: 0; }

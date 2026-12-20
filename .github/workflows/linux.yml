@@ -33,6 +33,7 @@ jobs:
         run: |
           node ui/pruebas/ordenes.test.js
           node ui/pruebas/traduccion.test.js
+          node ui/pruebas/caracteres.test.js
 
       - name: Compilar
         run: cargo build --release --manifest-path src-tauri/Cargo.toml

@@ -11,6 +11,7 @@
 //! | `abrir` | `{"raiz": "<copia local de .doctext>"}` | lo mismo que `datos` |
 //! | `datos` | — | `{"biblioteca": …, "doctext": …}`; relee si cambió algo |
 //! | `contenido` | `{"key": "b:…" o "d:…", "hoy": "AAAA-MM-DD"}` | `{"texto": …, "html": …, "imagen": bool}` |
+//! | `caracteres` | — | `caracteres.json` (favoritos y recientes de emojis y símbolos), o `{}` |
 //! | `version` | — | versión del núcleo |
 //!
 //! En Android la biblioteca es de solo lectura: nada de aquí escribe archivos.
@@ -25,6 +26,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 struct Estado {
+    raiz: PathBuf,
     doc: DocText,
     lib: Library,
 }
@@ -56,12 +58,19 @@ fn run(orden: &str, args: &str) -> Result<Value, String> {
         "version" => Ok(json!(env!("CARGO_PKG_VERSION"))),
         "abrir" => {
             let raiz = PathBuf::from(&a.raiz);
-            let mut e = Estado { doc: DocText::open(&a.raiz), lib: Library::open(&raiz.join("doclipboard")) };
+            let mut e = Estado { doc: DocText::open(&a.raiz), lib: Library::open(&raiz.join("doclipboard")), raiz };
             let out = datos(&mut e);
             *guard = Some(e);
             Ok(out)
         }
         "datos" => Ok(datos(guard.as_mut().ok_or("Sin abrir")?)),
+        "caracteres" => {
+            let e = guard.as_ref().ok_or("Sin abrir")?;
+            Ok(std::fs::read_to_string(e.raiz.join("caracteres.json"))
+                .ok()
+                .and_then(|s| serde_json::from_str(&s).ok())
+                .unwrap_or_else(|| json!({})))
+        }
         "contenido" => {
             let e = guard.as_mut().ok_or("Sin abrir")?;
             let content = if let Some(id) = a.key.strip_prefix("b:") {

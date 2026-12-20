@@ -159,6 +159,65 @@ fn doclip_dir(data_dir: &std::path::Path, s: &Settings) -> PathBuf {
         .unwrap_or_else(|| data_dir.join("doclipboard"))
 }
 
+/// Favoritos y recientes de emojis y símbolos: `.doctext/caracteres.json`,
+/// junto a los datos de DOCText para que también pueda usarlos (formato en
+/// docs/FORMATO.md). Sin DOCText, en este equipo.
+fn caracteres_path(data_dir: &std::path::Path, s: &Settings) -> PathBuf {
+    doctext::resolve_dir(&s.carpeta_doctext)
+        .filter(|d| d.is_dir())
+        .map(|d| d.join("caracteres.json"))
+        .unwrap_or_else(|| data_dir.join("caracteres.json"))
+}
+
+#[tauri::command]
+fn caracteres(state: State<'_, AppState>) -> serde_json::Value {
+    let path = caracteres_path(&state.data_dir, &state.settings.lock().unwrap());
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_else(|| serde_json::json!({}))
+}
+
+#[tauri::command]
+fn caracteres_guardar(state: State<'_, AppState>, datos: serde_json::Value) -> Res<()> {
+    let path = caracteres_path(&state.data_dir, &state.settings.lock().unwrap());
+    let texto = serde_json::to_string_pretty(&datos).map_err(|e| e.to_string())?;
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, texto).and_then(|_| std::fs::rename(&tmp, &path)).map_err(|e| format!("No se pudo guardar {}: {e}", path.display()))
+}
+
+/* ---------- Abrir directamente en emojis o en símbolos ---------- */
+
+/// Modo con el que se abrió la última vez (":" emojis, ";" símbolos, "" normal),
+/// y el que debe ver la interfaz al cargarse si se arrancó con --emojis o --simbolos.
+static MODO_ABIERTO: Mutex<&'static str> = Mutex::new("");
+static MODO_INICIAL: Mutex<&'static str> = Mutex::new("");
+
+fn modo_de_args(args: &[String]) -> Option<&'static str> {
+    if args.iter().any(|a| a == "--emojis") {
+        Some(":")
+    } else if args.iter().any(|a| a == "--simbolos" || a == "--símbolos") {
+        Some(";")
+    } else {
+        None
+    }
+}
+
+/// Abre en emojis (":") o símbolos (";"); si ya está abierta en ese modo, la cierra.
+fn abrir_en(app: &AppHandle, modo: &'static str) {
+    let Some(w) = app.get_webview_window("main") else { return };
+    let visible = w.is_visible().unwrap_or(false);
+    if visible && *MODO_ABIERTO.lock().unwrap() == modo {
+        let _ = w.hide();
+        return;
+    }
+    *MODO_ABIERTO.lock().unwrap() = modo;
+    if !visible {
+        show(app);
+    }
+    let _ = app.emit("modo", modo);
+}
+
 fn shared_settings_path(data_dir: &std::path::Path, s: &Settings) -> PathBuf {
     doclip_dir(data_dir, s).join("ajustes.json")
 }
@@ -199,6 +258,7 @@ fn show(app: &AppHandle) {
 }
 
 fn toggle(app: &AppHandle) {
+    *MODO_ABIERTO.lock().unwrap() = "";
     if let Some(w) = app.get_webview_window("main") {
         if w.is_visible().unwrap_or(false) {
             let _ = w.hide();
@@ -236,6 +296,8 @@ struct Initial {
     settings: Settings,
     version: String,
     plataforma: &'static str,
+    /// ":" o ";" si se arrancó con --emojis o --simbolos.
+    modo: &'static str,
 }
 
 /// «0.6.0 · compilación 57 · d0ecf94» en GitHub Actions (número de la
@@ -258,6 +320,7 @@ fn initial(state: State<'_, AppState>) -> Initial {
         settings: state.settings.lock().unwrap().clone(),
         version: version_completa(),
         plataforma: if cfg!(windows) { "windows" } else { "linux" },
+        modo: std::mem::take(&mut *MODO_INICIAL.lock().unwrap()),
     }
 }
 
@@ -643,8 +706,8 @@ fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Settings)
         emit_doctext(&app, &state);
     }
     #[cfg(windows)]
-    if old.atajo != settings.atajo {
-        register_shortcut(&app, &state, &settings.atajo);
+    if old.atajo != settings.atajo || old.atajo_emojis != settings.atajo_emojis || old.atajo_simbolos != settings.atajo_simbolos {
+        register_shortcut(&app, &state, &settings);
     }
     Ok(settings)
 }
@@ -705,12 +768,33 @@ fn set_portal_status(app: &AppHandle, state: &AppState, result: &Res<()>) {
 
 /* ---------- Atajo global (Windows; en KDE lo pone el usuario) ---------- */
 
+/// Atajos registrados: id del atajo → modo ("" abrir, ":" emojis, ";" símbolos).
 #[cfg(windows)]
-fn register_shortcut(app: &AppHandle, state: &AppState, atajo: &str) {
-    use tauri_plugin_global_shortcut::GlobalShortcutExt;
+static ATAJOS: Mutex<Vec<(u32, &'static str)>> = Mutex::new(Vec::new());
+
+#[cfg(windows)]
+fn register_shortcut(app: &AppHandle, state: &AppState, s: &Settings) {
+    use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
     let gs = app.global_shortcut();
     let _ = gs.unregister_all();
-    let result = gs.register(atajo).map_err(|e| format!("No se pudo usar el atajo {atajo}: {e}"));
+    let mut atajos = ATAJOS.lock().unwrap();
+    atajos.clear();
+    let mut errores = Vec::new();
+    for (texto, modo) in [(&s.atajo, ""), (&s.atajo_emojis, ":"), (&s.atajo_simbolos, ";")] {
+        if texto.is_empty() {
+            continue;
+        }
+        let r = texto.parse::<Shortcut>().map_err(|e| e.to_string()).and_then(|sc| {
+            gs.register(sc).map_err(|e| e.to_string())?;
+            Ok(sc.id())
+        });
+        match r {
+            Ok(id) => atajos.push((id, modo)),
+            Err(e) => errores.push(format!("No se pudo usar el atajo {texto}: {e}")),
+        }
+    }
+    drop(atajos);
+    let result: Result<(), String> = if errores.is_empty() { Ok(()) } else { Err(errores.join(" · ")) };
     let snapshot = {
         let mut s = state.status.lock().unwrap();
         s.atajo_error = result.err();
@@ -787,6 +871,12 @@ async fn paste(
     let items: Vec<Content> = refs.iter().filter_map(|r| resolve(&state, r, &hoy)).collect();
     if items.is_empty() {
         return Err("No hay nada que pegar".into());
+    }
+    // Solo copiar: al portapapeles y se cierra, sin pegar.
+    if mode == "copiar" {
+        put(&state, items[0].clone()).await?;
+        let _ = window.hide();
+        return Ok(());
     }
 
     let single = match mode.as_str() {
@@ -929,11 +1019,19 @@ fn main() {
     // Tras actualizar: esperar a que termine la versión anterior.
     actualizacion::esperar_si_toca();
     actualizacion::limpiar();
-    let toggle_at_start = std::env::args().any(|a| a == "--toggle");
+    let args: Vec<String> = std::env::args().collect();
+    let modo_al_arrancar = modo_de_args(&args);
+    let toggle_at_start = modo_al_arrancar.is_some() || args.iter().any(|a| a == "--toggle");
+    if let Some(m) = modo_al_arrancar {
+        *MODO_INICIAL.lock().unwrap() = m;
+        *MODO_ABIERTO.lock().unwrap() = m;
+    }
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            if argv.iter().any(|a| a == "--toggle") {
+            if let Some(m) = modo_de_args(&argv) {
+                abrir_en(app, m);
+            } else if argv.iter().any(|a| a == "--toggle") {
                 toggle(app);
             } else if argv.iter().any(|a| a == "--quit") {
                 app.exit(0);
@@ -1005,15 +1103,19 @@ fn main() {
                 use tauri_plugin_global_shortcut::ShortcutState;
                 app.handle().plugin(
                     tauri_plugin_global_shortcut::Builder::new()
-                        .with_handler(|app, _shortcut, event| {
+                        .with_handler(|app, shortcut, event| {
                             if event.state == ShortcutState::Pressed {
-                                toggle(app);
+                                let modo = ATAJOS.lock().unwrap().iter().find(|(id, _)| *id == shortcut.id()).map(|(_, m)| *m);
+                                match modo {
+                                    Some(m) if !m.is_empty() => abrir_en(app, m),
+                                    _ => toggle(app),
+                                }
                             }
                         })
                         .build(),
                 )?;
-                let atajo = state.settings.lock().unwrap().atajo.clone();
-                register_shortcut(app.handle(), &state, &atajo);
+                let s = state.settings.lock().unwrap().clone();
+                register_shortcut(app.handle(), &state, &s);
             }
 
             // Pedir el permiso de pegado al arrancar, no en el primer pegado.
@@ -1041,6 +1143,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             initial,
+            caracteres,
+            caracteres_guardar,
             ventana_tamano,
             buscar_actualizaciones,
             actualizar,

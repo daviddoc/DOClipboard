@@ -13,7 +13,11 @@ const A = window.android;
 const $ = (id) => document.getElementById(id);
 
 const DOC_CATS = { etiquetas: { name: "Etiquetas", icon: "#" }, snippets: { name: "Snippets", icon: "/" }, personas: { name: "Personas", icon: "@" } };
-const PREFIX = { "#": "etiquetas", "/": "snippets", "@": "personas" };
+const PREFIX = { "#": "etiquetas", "/": "snippets", "@": "personas", ":": "emojis", ";": "simbolos" };
+// Emojis y símbolos (caracteres.js, compartido con el escritorio).
+const CHAR_SCOPES = { emojis: { name: "Emojis", icon: ":" }, simbolos: { name: "Símbolos", icon: ";" } };
+const esCaracteres = (sc) => sc in CHAR_SCOPES;
+let queryText = "";
 // Iconos con el trazo de los de DOCText (24×24, línea de 2, puntas redondas).
 const ico = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICO = {
@@ -53,6 +57,7 @@ function cargar(orden) {
   } catch (e) {
     aviso(e.message);
   }
+  leerFavoritos();
   rebuild();
   render();
 }
@@ -109,11 +114,13 @@ function parseQuery() {
   effScope = scope;
   if (query.startsWith(" ")) text = query.trimStart();
   else if (PREFIX[query[0]]) { effScope = PREFIX[query[0]]; text = query.slice(1); }
+  queryText = text;
   terms = fold(text.trim()).split(/\s+/).filter(Boolean);
 }
 
 function filter() {
   parseQuery();
+  if (esCaracteres(effScope)) return filtrarCaracteres();
   const pool = all.filter((it) => inScope(it, effScope));
   const usos = leerUsos();
   view = [];
@@ -225,6 +232,8 @@ function render() {
   $("qfalso").textContent = query;
   $("limpiar").hidden = !query;
   const $l = $("lista");
+  if (esCaracteres(effScope)) return pintarCaracteres($l);
+  $l.classList.remove("rejilla");
   if (!all.length) {
     $l.innerHTML = MODO === "app"
       ? `<li class="vacio">Aún no hay datos.<br>Importa tus etiquetas, snippets, personas y categorías.<br><button type="button" data-accion="ajustes">Importar datos</button></li>`
@@ -241,6 +250,7 @@ function render() {
 
 function renderAmbitos() {
   const out = [{ id: "todo", name: "Todo" }];
+  for (const [id, c] of Object.entries(CHAR_SCOPES)) out.push({ id, name: c.name, icon: c.icon });
   for (const c of lib.cats) out.push({ id: `cat:${c.id}`, name: c.nombre });
   if (lib.items.some((i) => !i.cat)) out.push({ id: "sin", name: "Sin categoría" });
   for (const [id, c] of Object.entries(DOC_CATS)) {
@@ -303,8 +313,8 @@ function cerrarHoja() {
 function pintarHoja() {
   const h = hoja;
   $("hoja").hidden = false;
-  $("hoja-nombre").textContent = h.it.title || (h.it.kind === "image" ? "Imagen" : firstLine(h.it.text));
-  $("hoja-detalle").textContent = h.tipo === "ficha" ? (h.it.detail || "") : h.it.catName || "";
+  $("hoja-nombre").textContent = h.tipo === "tonos" ? h.it.nombre : h.it.title || (h.it.kind === "image" ? "Imagen" : firstLine(h.it.text));
+  $("hoja-detalle").textContent = h.tipo === "tonos" ? "Elige el tono" : h.tipo === "ficha" ? (h.it.detail || "") : h.it.catName || "";
   const verbo = MODO === "teclado" ? "Escribir" : "Copiar";
   if (h.tipo === "ficha") {
     $("hoja-ayuda").hidden = false;
@@ -323,6 +333,12 @@ function pintarHoja() {
       `<button type="button" data-hoja="nombre">${verbo} «@»</button>` +
       `<button type="button" class="principal" data-hoja="lineas" ${nada ? "disabled" : ""}>${verbo}${h.marcados.length > 1 ? ` (${h.marcados.length})` : ""}</button>` +
       (MODO === "teclado" ? `<button type="button" data-hoja="formulario" ${nada ? "disabled" : ""}>Formulario</button>` : "");
+  } else if (h.tipo === "tonos") {
+    $("hoja-ayuda").hidden = true;
+    $("campos").hidden = true;
+    $("hoja-texto").hidden = true;
+    $("hoja-acciones").innerHTML = h.variantes.map((ch, i) =>
+      `<button type="button" class="tono" data-hoja="tono:${i}" aria-label="${["Sin tono", "Claro", "Claro medio", "Medio", "Oscuro medio", "Oscuro"][i]}">${ch}</button>`).join("");
   } else {
     $("hoja-ayuda").hidden = true;
     $("campos").hidden = true;
@@ -337,6 +353,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function accionHoja(accion) {
   const h = hoja;
   if (!h) return;
+  if (accion.startsWith("tono:")) {
+    const ch = h.variantes[+accion.slice(5)];
+    cerrarHoja();
+    return usarCaracter({ ...h.it, ch });
+  }
   if (accion === "todo") {
     anotarUso(h.it.key);
     cerrarHoja();
@@ -425,6 +446,7 @@ function pintarAjustes() {
     : "El teclado DOClipboard aún no está activado.";
   $("b-activar").textContent = e.tecladoActivo ? "Ajustes de teclados" : "Activar el teclado DOClipboard";
   $("o-volver").checked = volverSolo();
+  $("o-tono").value = localStorage.getItem("tono") || "0";
   pintarAlturas();
 }
 
@@ -482,10 +504,85 @@ function aviso(texto, ms = 2600) {
   avisoTimer = setTimeout(() => el.classList.remove("visible"), ms);
 }
 
+/* ---------- Emojis y símbolos ----------
+   Favoritos: los de .doctext/caracteres.json (se editan en el escritorio).
+   Recientes: los de este dispositivo. Tocar escribe (o copia, en la app);
+   pulsación larga: el tono de un emoji o el nombre de un símbolo. */
+
+let carFavoritos = { emojis: [], simbolos: [] };
+
+function leerFavoritos() {
+  try {
+    const d = nucleo("caracteres") || {};
+    for (const t of Object.keys(CHAR_SCOPES)) {
+      carFavoritos[t] = Array.isArray(d.favoritos?.[t]) ? d.favoritos[t].filter((c) => typeof c === "string") : [];
+    }
+  } catch { /* sin datos todavía */ }
+}
+
+function leerRecientes() {
+  try { return JSON.parse(localStorage.getItem("car-recientes") || "{}"); } catch { return {}; }
+}
+
+function filtrarCaracteres() {
+  const tipo = effScope;
+  if (!Caracteres.cargados[tipo]) {
+    view = [];
+    Caracteres.cargar(tipo).then(() => { if (effScope === tipo) render(); }).catch((e) => aviso(e.message));
+    return;
+  }
+  const tono = Number(localStorage.getItem("tono") || 0);
+  const res = Caracteres.buscar(tipo, queryText, { favoritos: carFavoritos[tipo], recientes: leerRecientes()[tipo] || [] });
+  view = res.map((e) => ({ it: { tipo, ch: tipo === "emojis" && e.tonos ? Caracteres.conTono(e, tono) : e.ch, base: e.ch, nombre: e.nombre, seccion: e.seccion, tonos: e.tonos, cat: e.cat } }));
+}
+
+function pintarCaracteres($l) {
+  $l.classList.add("rejilla");
+  if (!view.length) {
+    $l.innerHTML = `<li class="vacio">${Caracteres.cargados[effScope] ? `Nada coincide con «${esc(queryText.trim())}».` : "Cargando…"}</li>`;
+    return;
+  }
+  let html = "", seccion = null;
+  view.forEach(({ it }, i) => {
+    if (it.seccion !== seccion) {
+      seccion = it.seccion;
+      if (seccion && !(seccion === "Resultados" && i === 0)) html += `<li class="seccion">${esc(seccion)}</li>`;
+    }
+    const v = Caracteres.vista(it);
+    html += `<li class="celda ${it.tipo}${v.etiqueta ? " invisible" : ""}" data-i="${i}" role="option" aria-label="${esc(it.nombre)}">${esc(it.tipo === "emojis" ? it.ch : v.texto)}</li>`;
+  });
+  $l.innerHTML = html;
+  $l.scrollTop = 0;
+}
+
+function usarCaracter(it) {
+  const r = leerRecientes();
+  r[it.tipo] = Caracteres.anotar(r[it.tipo] || [], [it.ch]);
+  try { localStorage.setItem("car-recientes", JSON.stringify(r)); } catch { /* sin espacio */ }
+  if (MODO === "teclado") {
+    A.insertar(it.ch);
+    if (volverSolo()) A.volver();
+  } else {
+    A.copiar(it.ch, "");
+    aviso(`Copiado ${it.ch}`);
+  }
+}
+
+function verCaracter(it) {
+  if (it.tonos) {
+    const base = Caracteres.cargados.emojis?.porCaracter.get(it.base)?.ch || it.base;
+    hoja = { tipo: "tonos", it, variantes: [base, ...it.tonos] };
+    return pintarHoja();
+  }
+  aviso(`${it.nombre} · ${Caracteres.codigo(it.ch)}`, 4000);
+}
+
 /* ---------- Eventos ---------- */
 
 $("lista").addEventListener("click", (e) => {
   if (e.target.closest('[data-accion="ajustes"]')) return abrirAjustes();
+  const celda = e.target.closest("li.celda");
+  if (celda) return usarCaracter(view[+celda.dataset.i].it);
   const campos = e.target.closest("[data-campos]");
   if (campos) return abrirFicha(view[+campos.dataset.campos].it);
   const li = e.target.closest("li.item");
@@ -494,6 +591,8 @@ $("lista").addEventListener("click", (e) => {
 
 // Pulsación larga: ficha de la persona o texto completo.
 $("lista").addEventListener("contextmenu", (e) => {
+  const celda = e.target.closest("li.celda");
+  if (celda) { e.preventDefault(); return verCaracter(view[+celda.dataset.i].it); }
   const li = e.target.closest("li.item");
   if (!li) return;
   e.preventDefault();
@@ -571,6 +670,7 @@ $("b-actualizar").addEventListener("click", () => { aviso("Actualizando…"); A.
 $("b-activar").addEventListener("click", () => A.activarTeclado());
 $("b-elegir").addEventListener("click", () => A.elegirTeclado());
 $("o-volver").addEventListener("change", (e) => localStorage.setItem("volverSolo", e.target.checked ? "si" : "no"));
+$("o-tono").addEventListener("change", (e) => { localStorage.setItem("tono", e.target.value); render(); });
 
 $("b-olvidar").addEventListener("click", (e) => {
   const b = e.currentTarget;

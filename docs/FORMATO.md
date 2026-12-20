@@ -13,6 +13,7 @@ que debe leer y escribir exactamente esto.
 | Imágenes de la biblioteca | `.doctext/doclipboard/img/<huella>.<ext>` | Sí |
 | Órdenes propias | `.doctext/doclipboard/ordenes/*.js` | Sí |
 | Ajustes comunes | `.doctext/doclipboard/ajustes.json` | Sí |
+| Favoritos y recientes de emojis y símbolos | `.doctext/caracteres.json` | Sí (pensado para compartirlo también con DOCText) |
 | Etiquetas, snippets y personas | `.doctext/etiquetas.md`, `snippets.md`, `personas.md` | Sí (son de DOCText; DOClipboard solo los lee) |
 | Historial de copiado | `historial.sqlite` en los datos de la app | No |
 | Ajustes propios del equipo | `ajustes.json` en la configuración de la app | No |
@@ -157,6 +158,7 @@ Iguales en todos los equipos. Si otro equipo los cambia, se aplican solos.
 | `csv_separador` | `";"` | `","`, `";"` o `"\t"` |
 | `idioma_destino` | `"es"` | Idioma al que se traduce |
 | `idioma_alternativo` | `"en"` | Idioma para lo que ya está en el de destino |
+| `tono_piel` | `0` | Tono de los emojis que lo admiten: 0 sin tono (amarillo), 1 claro … 5 oscuro |
 
 Una clave que falte toma el valor que ya tenía el equipo. Si el archivo no
 existe, el primer equipo que lo necesita lo crea con sus valores.
@@ -171,6 +173,7 @@ existe, el primer equipo que lo necesita lo crea con sus valores.
 | `tema` | `"sistema"` | `sistema`, `oscuro` o `claro` |
 | `carpeta_doctext` | vacía | Ruta de `.doctext` o de la bóveda (distinta en cada sistema) |
 | `atajo` | `"Ctrl+Alt+V"` | Atajo para abrir (solo Windows) |
+| `atajo_emojis`, `atajo_simbolos` | `"Ctrl+Alt+Period"`, `"Ctrl+Alt+Comma"` | Atajos para abrir directamente en emojis y en símbolos (solo Windows; vacío = sin atajo) |
 | `ventana_ancho`, `ventana_alto` | `680`, `440` | Tamaño de la ventana en píxeles lógicos (mínimo 480 × 300) |
 
 ## 6. Órdenes propias: `ordenes/*.js`
@@ -200,3 +203,27 @@ Hasta la 0.5 la biblioteca era un registro de cambios por equipo
 
 El código de lectura antiguo está en `src-tauri/src/legacy.rs` y solo se usa
 para esto.
+
+## 9. Emojis y símbolos: `caracteres.json`
+
+En la raíz de `.doctext` (no dentro de `doclipboard/`), porque no es solo de
+DOClipboard: DOCText puede leer y escribir el mismo archivo para su panel de
+emojis y símbolos. Sin carpeta de DOCText, en los datos de la app.
+
+```json
+{
+  "favoritos": { "emojis": ["❤️", "👍"], "simbolos": ["→", "✓", "—"] },
+  "recientes": { "emojis": ["🎉", "👍🏽"], "simbolos": ["…", "«", "»"] }
+}
+```
+
+- Cada lista son caracteres tal cual (un emoji puede llevar su tono de piel).
+- `recientes`: lo último, primero; como mucho 32 por tipo. DOClipboard la
+  reescribe al pegar.
+- Un programa que no conozca una clave la deja como está.
+- En Android se lee (favoritos); los recientes del móvil se quedan en el móvil.
+
+Los datos de los caracteres (nombres, palabras clave, grupos) no van aquí: están
+en `ui/datos/` y se generan con `scripts/generar-caracteres.py` (emojis de
+emojibase/CLDR en español; símbolos, todos los de DejaVu Sans Mono).
+

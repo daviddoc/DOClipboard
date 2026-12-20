@@ -43,6 +43,22 @@
             <input name="atajo" type="text" spellcheck="false">
             <small>Por ejemplo Ctrl+Alt+V o Ctrl+Shift+Space. Win+V lo usa Windows.</small>
           </label>
+          <label class="campo solo-windows" hidden>
+            <span>Atajo para emojis</span>
+            <input name="atajo_emojis" type="text" spellcheck="false">
+            <small>Abre directamente en emojis. Ctrl+Alt+Period es Ctrl+Alt+. ; vacío, sin atajo.</small>
+          </label>
+          <label class="campo solo-windows" hidden>
+            <span>Atajo para símbolos</span>
+            <input name="atajo_simbolos" type="text" spellcheck="false">
+            <small>Abre directamente en símbolos. Ctrl+Alt+Comma es Ctrl+Alt+, ; vacío, sin atajo.</small>
+          </label>
+          <p class="campo-nota solo-linux" hidden>Para abrir directamente en emojis o símbolos, crea en KDE (Preferencias del sistema → Atajos → Añadir orden) atajos que ejecuten <code>doclipboard --emojis</code> y <code>doclipboard --simbolos</code>, por ejemplo con Ctrl+Alt+. y Ctrl+Alt+,.</p>
+          <label class="campo">
+            <span>Tono de piel de los emojis</span>
+            <select name="tono_piel"><option value="0">Sin tono (amarillo)</option><option value="1">Claro</option><option value="2">Claro medio</option><option value="3">Medio</option><option value="4">Oscuro medio</option><option value="5">Oscuro</option></select>
+            <small>Para los emojis que lo admiten. Tab sobre uno deja elegir otro tono.</small>
+          </label>
           <div class="campo">
             <span>Tamaño de la ventana</span>
             <span class="unidad"><output id="tamano-ventana"></output> <button id="tamano-defecto" type="button">Tamaño por defecto</button></span>
@@ -155,6 +171,8 @@
             <dt>Ctrl ↑ ↓</dt><dd>Reordenar (en una categoría o en los fijados)</dd>
             <dt>Ctrl Tab</dt><dd>Cambiar de ámbito</dd>
             <dt># / @</dt><dd>Buscar en etiquetas, snippets o personas</dd>
+            <dt>:</dt><dd>Emojis (por nombre en español: «:corazon», «:pulgar»)</dd>
+            <dt>;</dt><dd>Símbolos de DejaVu Sans Mono («;flecha», «;->», «;U+2192»)</dd>
             <dt>Supr</dt><dd>Borrar</dd>
             <dt>Menú, Mayús F10</dt><dd>Menú del item</dd>
             <dt>Tab</dt><dd>Vista previa; en una persona, su ficha</dd>
@@ -173,6 +191,7 @@
   </div>
   <div id="menu" role="menu" hidden></div>
   <script src="busqueda.js"></script>
+  <script src="caracteres.js"></script>
   <script src="ordenes.js"></script>
   <script src="traduccion.js"></script>
   <script src="app.js"></script>

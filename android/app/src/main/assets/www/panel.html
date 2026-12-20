@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>DOClipboard</title>
   <link rel="stylesheet" href="panel.css">
+  <!-- DejaVu Sans Mono incrustada: desde file:// el WebView no deja cargar fuentes sueltas. -->
+  <link rel="stylesheet" href="fuentes/dejavu-mono.css">
 </head>
 <body>
   <div id="panel">
@@ -12,7 +14,7 @@
       <button id="volver" class="boton-icono solo-teclado" type="button" aria-label="Volver al teclado"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M10 13h4M8 16h8"/></svg></button>
       <label id="caja" class="caja">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-        <input id="q" class="solo-app" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Buscar · # / @">
+        <input id="q" class="solo-app" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Buscar · # / @ : ;">
         <span id="qfalso" class="solo-teclado falso" role="searchbox" aria-label="Buscar"></span>
         <button id="limpiar" class="limpiar" type="button" aria-label="Borrar la búsqueda" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </label>
@@ -70,6 +72,10 @@
         </div>
         <p class="ayuda">Para abrirlo desde LeanType con un toque: en sus ajustes, activa «Mostrar tecla de cambio de idioma» y pon su comportamiento en «Cambiar de método de entrada» (o «Ambos» si escribes en varios idiomas). Sin tocar nada, mantener pulsada la barra espaciadora también deja elegir DOClipboard.</p>
         <label class="interruptor"><input id="o-volver" type="checkbox"> Volver solo al teclado anterior al pegar</label>
+        <label class="campo-tono">Tono de piel de los emojis
+          <select id="o-tono"><option value="0">Sin tono (amarillo)</option><option value="1">Claro</option><option value="2">Claro medio</option><option value="3">Medio</option><option value="4">Oscuro medio</option><option value="5">Oscuro</option></select>
+        </label>
+        <p class="ayuda">En «Emojis» y «Símbolos» (o escribiendo «:» o «;» delante), tocar escribe; una pulsación larga deja elegir el tono de un emoji o enseña el nombre de un símbolo. Los favoritos son los del escritorio.</p>
         <p class="ayuda">Altura del teclado DOClipboard (también se cambia con el botón de flechas del propio teclado):</p>
         <div id="alturas" class="alturas" role="group" aria-label="Altura del teclado"></div>
 
@@ -95,6 +101,7 @@
   </div>
 
   <script src="busqueda.js"></script>
+  <script src="caracteres.js"></script>
   <script src="panel.js"></script>
 </body>
 </html>

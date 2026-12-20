@@ -27,7 +27,7 @@ import java.util.Set;
  * OneDrive no da acceso a carpetas en Android, así que la app guarda una copia
  * en files/doctext/ con la misma estructura que .doctext:
  *
- *   files/doctext/etiquetas.md, snippets.md, personas.md, personas.csv
+ *   files/doctext/etiquetas.md, snippets.md, personas.md, personas.csv, caracteres.json
  *   files/doctext/doclipboard/<Categoría>.md, _sin_categoria.md, img/…
  *
  * De dónde sale la copia:
@@ -44,7 +44,7 @@ final class Datos {
     private static final String ULTIMA = "ultima";
     private static final long CADA = 60_000;
 
-    private static final Set<String> RAIZ = Set.of("etiquetas.md", "snippets.md", "personas.md", "personas.csv");
+    private static final Set<String> RAIZ = Set.of("etiquetas.md", "snippets.md", "personas.md", "personas.csv", "caracteres.json");
     private static final Set<String> IMAGENES = Set.of("png", "jpg", "jpeg", "webp", "gif", "bmp");
 
     private static final Object CERROJO = new Object();

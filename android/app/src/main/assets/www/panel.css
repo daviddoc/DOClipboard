@@ -136,7 +136,7 @@ button {
 
 #q::placeholder, .falso:empty::before { color: var(--secundario); }
 #q::-webkit-search-cancel-button { display: none; }
-.falso:empty::before { content: "Buscar · # / @"; }
+.falso:empty::before { content: "Buscar · # / @ : ;"; }
 .caja.escribiendo .falso::after {
   content: "";
   display: inline-block;
@@ -471,3 +471,33 @@ code { font-size: 12px; overflow-wrap: anywhere; }
 }
 .actualizacion.fallo { border-color: var(--error); color: var(--error); }
 [data-modo="teclado"] .actualizacion { display: none !important; }
+
+/* ---------- Emojis y símbolos ---------- */
+
+#lista.rejilla {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 2px;
+  padding: 0 8px 8px;
+}
+#lista.rejilla .seccion, #lista.rejilla .vacio { flex-basis: 100%; }
+#lista.rejilla .seccion { padding: 10px 4px 4px; }
+#lista li.celda {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radio);
+  font-size: 28px;
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#lista li.celda.simbolos { font-family: "DOC DejaVu Sans Mono", "DejaVu Sans Mono", monospace; font-size: 25px; }
+#lista li.celda.invisible { font-family: inherit; font-size: 10px; color: var(--secundario); }
+#lista li.celda:active { background: var(--superficie-2); }
+#hoja-acciones button.tono { min-width: 52px; font-size: 30px; padding: 6px; }
+.campo-tono { display: grid; gap: 6px; margin: 12px 0 4px; }
+.campo-tono select { min-height: 44px; padding: 0 10px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); color: var(--texto); font: inherit; }

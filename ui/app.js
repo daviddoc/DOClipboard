@@ -36,7 +36,11 @@ let menuItems = [], menuActive = 0, pickerKeys = [];
 const fullCache = new Map();
 
 const DOC_CATS = { etiquetas: { name: "Etiquetas", icon: "#" }, snippets: { name: "Snippets", icon: "/" }, personas: { name: "Personas", icon: "@" } };
-const PREFIX = { "#": "etiquetas", "/": "snippets", "@": "personas" };
+const PREFIX = { "#": "etiquetas", "/": "snippets", "@": "personas", ":": "emojis", ";": "simbolos" };
+// Emojis y símbolos (caracteres.js): no son items, se buscan en sus propios datos.
+const CHAR_SCOPES = { emojis: { name: "Emojis", icon: ":" }, simbolos: { name: "Símbolos", icon: ";" } };
+const esCaracteres = (sc) => sc in CHAR_SCOPES;
+let queryText = "";                              // lo buscado, sin el prefijo
 
 /* ---------- Utilidades ---------- */
 
@@ -95,10 +99,11 @@ function scopes() {
   for (const [id, c] of Object.entries(DOC_CATS)) {
     if (doc.items.some((d) => d.cat === id)) out.push({ id, name: c.name, icon: c.icon });
   }
+  for (const [id, c] of Object.entries(CHAR_SCOPES)) out.push({ id, name: c.name, icon: c.icon });
   return out;
 }
 
-const scopeName = (id) => scopes().find((s) => s.id === id)?.name || DOC_CATS[id]?.name || "Todo";
+const scopeName = (id) => scopes().find((s) => s.id === id)?.name || DOC_CATS[id]?.name || CHAR_SCOPES[id]?.name || "Todo";
 
 function inScope(it, sc) {
   switch (sc) {
@@ -133,6 +138,7 @@ function parseQuery() {
     effScope = PREFIX[raw[0]];
     text = raw.slice(1);
   }
+  queryText = text;
   terms = fold(text.trim()).split(/\s+/).filter(Boolean);
 }
 
@@ -140,6 +146,7 @@ const byOrder = (f) => (a, b) => (a[f] ?? 0) - (b[f] ?? 0);
 
 function filter() {
   parseQuery();
+  if (esCaracteres(effScope)) return filterCaracteres();
   const pool = all.filter((it) => inScope(it, effScope));
   if (!terms.length) {
     if (effScope === "todo") {
@@ -239,6 +246,8 @@ function rowHtml(it, i) {
 }
 
 function render() {
+  if (esCaracteres(effScope)) return renderCaracteres();
+  $list.classList.remove("rejilla");
   if (!view.length) {
     let msg;
     if (terms.length) msg = "Nada coincide con la búsqueda.";
@@ -302,6 +311,9 @@ const HINTS = {
   marcados: [["Ctrl Enter", "líneas"], ["Alt Enter", "seguido"], ["Alt Mayús Enter", "formulario"], ["Ctrl K", "órdenes"]],
   ficha: [["Espacio", "marcar campo"], ["Enter", "pegar"], ["Alt Mayús Enter", "formulario"], ["Esc", "volver"]],
   editor: [["Ctrl Enter", "guardar"], ["Esc", "cancelar"]],
+  caracter: [["Enter", "pegar"], ["Mayús Enter", "copiar"], ["Espacio", "marcar"], ["Ctrl P", "favorito"]],
+  emoji: [["Enter", "pegar"], ["Mayús Enter", "copiar"], ["Tab", "tono"], ["Ctrl P", "favorito"]],
+  caracteres_marcados: [["Enter", "pegar marcados"], ["Mayús Enter", "copiar"], ["Esc", "desmarcar"]],
 };
 
 function renderFooter() {
@@ -329,7 +341,9 @@ function renderFooter() {
   }
   $state.innerHTML = parts.join("   ");
   const it = activeItem();
-  const set = editing ? "editor" : ficha ? "ficha" : picked.length ? "marcados" : it?.cat === "personas" ? "persona" : "normal";
+  const set = editing ? "editor" : ficha ? "ficha"
+    : it?.src === "c" ? (picked.length ? "caracteres_marcados" : it.tonos ? "emoji" : "caracter")
+    : picked.length ? "marcados" : it?.cat === "personas" ? "persona" : "normal";
   const hints = parts.length && set === "normal" ? HINTS.normal.slice(0, 3) : HINTS[set];
   $hint.innerHTML = hints.map(([k, a]) => `<kbd>${k}</kbd> ${a}`).join("   ");
 }
@@ -657,7 +671,7 @@ function menuFor(it) {
 function openMenu(x, y) {
   const it = activeItem();
   if (!it) return;
-  const entries = menuFor(it);
+  const entries = it.src === "c" ? menuCaracter(it) : menuFor(it);
   menuMode = "menu";
   menuItems = entries.filter((e) => e !== "-");
   menuActive = 0;
@@ -1066,7 +1080,7 @@ function applyTheme() {
   else document.documentElement.dataset.tema = tema;
 }
 
-const TEXT_FIELDS = ["max_items", "focus_delay_ms", "step_delay_ms", "carpeta_doctext", "atajo"];
+const TEXT_FIELDS = ["max_items", "focus_delay_ms", "step_delay_ms", "carpeta_doctext", "atajo", "atajo_emojis", "atajo_simbolos"];
 
 function fillSettings() {
   if (!settings) return;
@@ -1080,6 +1094,7 @@ function fillSettings() {
   $form.elements.formatos_fecha.value = (settings.formatos_fecha || []).join("\n");
   $form.elements.idioma_destino.value = settings.idioma_destino || "es";
   $form.elements.idioma_alternativo.value = settings.idioma_alternativo || "en";
+  $form.elements.tono_piel.value = String(settings.tono_piel || 0);
   refreshTransStatus();
   paintDatePreview();
   for (const r of $form.querySelectorAll('input[name="tema"]')) r.checked = r.value === settings.tema;
@@ -1201,6 +1216,9 @@ async function saveSettings(e) {
     fijados_con_fondo: f.fijados_con_fondo.checked,
     carpeta_doctext: f.carpeta_doctext.value,
     atajo: f.atajo.value,
+    atajo_emojis: f.atajo_emojis.value,
+    atajo_simbolos: f.atajo_simbolos.value,
+    tono_piel: Number(f.tono_piel.value) || 0,
     destino_orden: f.destino_orden.value,
     csv_separador: f.csv_separador.value,
     formatos_fecha: f.formatos_fecha.value.split("\n"),
@@ -1302,6 +1320,254 @@ $form.addEventListener("submit", (e) => e.preventDefault());
 $gear.addEventListener("mousedown", (e) => e.preventDefault());
 $gear.addEventListener("click", () => ($ajustes.hidden ? openSettings() : closeSettings()));
 
+/* ---------- Emojis (:) y símbolos (;) ----------
+   Se buscan en sus propios datos (caracteres.js y datos/). Se ven en
+   cuadrícula, con una ficha del seleccionado abajo. Favoritos y recientes
+   van en .doctext/caracteres.json (compartido entre equipos y con DOCText). */
+
+let car = { favoritos: { emojis: [], simbolos: [] }, recientes: { emojis: [], simbolos: [] } };
+let carLeido = false;
+let carGuardar = null;
+
+function normalizarCar(d) {
+  const lista = (v) => (Array.isArray(v) ? v.filter((c) => typeof c === "string" && c) : []);
+  return {
+    favoritos: { emojis: lista(d?.favoritos?.emojis), simbolos: lista(d?.favoritos?.simbolos) },
+    recientes: { emojis: lista(d?.recientes?.emojis), simbolos: lista(d?.recientes?.simbolos) },
+  };
+}
+
+async function leerCar() {
+  carLeido = true;
+  try { car = normalizarCar(await call("caracteres")); } catch {}
+  if (esCaracteres(effScope)) { filter(); render(); }
+}
+
+// Al volver a la ventana se relee (puede haber cambiado en otro equipo).
+window.addEventListener("focus", () => { carLeido = false; });
+
+function guardarCar() {
+  return call("caracteres_guardar", { datos: car }).catch((e) => flash(`No se pudieron guardar favoritos y recientes: ${e}`));
+}
+
+function filterCaracteres() {
+  const tipo = effScope;
+  if (!carLeido) leerCar();
+  if (!Caracteres.cargados[tipo]) {
+    view = [];
+    Caracteres.cargar(tipo).then(() => { if (effScope === tipo) { filter(); render(); } })
+      .catch((e) => flash(e.message));
+    return;
+  }
+  const tono = settings?.tono_piel || 0;
+  const res = Caracteres.buscar(tipo, queryText, { favoritos: car.favoritos[tipo], recientes: car.recientes[tipo] });
+  view = res.map((e) => {
+    const ch = tipo === "emojis" && e.tonos ? Caracteres.conTono(e, tono) : e.ch;
+    return { it: { key: `c:${ch}`, src: "c", tipo, ch, base: e.ch, nombre: e.nombre, seccion: e.seccion, tonos: e.tonos, cat: e.cat } };
+  });
+  active = Math.min(active, Math.max(view.length - 1, 0));
+}
+
+function celdaHtml(it, i) {
+  const n = picked.indexOf(it.key);
+  const v = Caracteres.vista(it);
+  const cls = ["celda", it.tipo, i === active ? "activo" : "", n >= 0 ? "marcado" : "", v.etiqueta ? "invisible" : ""].join(" ");
+  return `<li class="${cls}" data-i="${i}" role="option" title="${esc(it.nombre)}">${esc(v.etiqueta ? v.texto : it.tipo === "emojis" ? it.ch : v.texto)}${n >= 0 ? `<span class="orden">${n + 1}</span>` : ""}</li>`;
+}
+
+function carInfoHtml() {
+  const it = activeItem();
+  if (!it) return "";
+  const fav = car.favoritos[it.tipo].includes(it.ch);
+  const v = Caracteres.vista(it);
+  return `<li id="carinfo" class="carinfo ${it.tipo}"><span class="grande">${esc(v.texto)}</span>` +
+    `<span class="texto"><span class="titulo">${esc(it.nombre)}</span> <span class="tenue">${esc(Caracteres.codigo(it.ch))} · ${esc(it.seccion)}</span></span>` +
+    `${fav ? '<span class="meta">★ favorito</span>' : ""}</li>`;
+}
+
+function renderCaracteres() {
+  $list.classList.add("rejilla");
+  if (!view.length) {
+    const msg = !Caracteres.cargados[effScope] ? "Cargando…" : "Nada coincide con la búsqueda.";
+    $list.innerHTML = `<li class="vacio">${msg}</li>`;
+  } else {
+    let html = "", seccion = null;
+    view.forEach((v, i) => {
+      if (v.it.seccion !== seccion) {
+        seccion = v.it.seccion;
+        // «Resultados» solo se rotula si hay algo antes (atajo, código).
+        if (seccion && !(seccion === "Resultados" && i === 0)) html += `<li class="seccion">${esc(seccion)}</li>`;
+      }
+      html += celdaHtml(v.it, i);
+    });
+    $list.innerHTML = html + carInfoHtml();
+    $list.querySelector("li.activo")?.scrollIntoView({ block: "nearest" });
+  }
+  const sc = CHAR_SCOPES[effScope];
+  $ambito.innerHTML = `<span class="icono">${sc.icon}</span>${esc(sc.name)}`;
+  $ambito.classList.add("filtrado");
+  $count.textContent = picked.length ? `${picked.length} marcados` : `${view.length}`;
+  $preview.hidden = true;
+  renderFooter();
+}
+
+/** Cambia la celda activa sin volver a pintar toda la cuadrícula. */
+function activarCelda(i) {
+  if (!view.length) return;
+  i = Math.max(0, Math.min(view.length - 1, i));
+  $list.querySelector("li.activo")?.classList.remove("activo");
+  active = i;
+  const li = $list.querySelector(`li[data-i="${i}"]`);
+  li?.classList.add("activo");
+  li?.scrollIntoView({ block: "nearest" });
+  const info = $("carinfo");
+  if (info) info.outerHTML = carInfoHtml();
+  renderFooter();
+}
+
+/** La celda de la fila de arriba o de abajo más cercana en horizontal. */
+function celdaVertical(dir) {
+  const celdas = $list.querySelectorAll("li[data-i]");
+  const cur = celdas[active];
+  if (!cur) return active;
+  const r = cur.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  let filaTop = null, mejor = null, dist = Infinity;
+  for (let j = active + dir; j >= 0 && j < celdas.length; j += dir) {
+    const q = celdas[j].getBoundingClientRect();
+    const otraFila = dir > 0 ? q.top > r.top + 2 : q.top < r.top - 2;
+    if (!otraFila) continue;
+    if (filaTop === null) filaTop = q.top;
+    if (Math.abs(q.top - filaTop) > 2) break;
+    const d = Math.abs(q.left + q.width / 2 - x);
+    if (d < dist) { dist = d; mejor = j; }
+  }
+  return mejor ?? active;
+}
+
+function caracteresAPegar() {
+  const it = activeItem();
+  if (!it) return [];
+  if (!picked.length) return [it.ch];
+  return picked.map((k) => k.slice(2));
+}
+
+async function pegarCaracteres(soloCopiar) {
+  const chars = caracteresAPegar();
+  if (!chars.length) return;
+  const tipo = effScope;
+  car.recientes[tipo] = Caracteres.anotar(car.recientes[tipo], chars);
+  await guardarCar();
+  paste(soloCopiar ? "copiar" : "uno", [{ text: chars.join("") }]);
+}
+
+function favoritoCaracter() {
+  const it = activeItem();
+  if (!it) return;
+  const fav = car.favoritos[it.tipo];
+  const i = fav.indexOf(it.ch);
+  if (i >= 0) fav.splice(i, 1); else fav.push(it.ch);
+  flash(i >= 0 ? "Quitado de favoritos." : "Añadido a favoritos.");
+  guardarCar();
+  filter();
+  render();
+}
+
+/** Supr: en Favoritos o Recientes, lo quita de ahí. */
+function quitarCaracter() {
+  const it = activeItem();
+  if (!it) return;
+  const de = it.seccion === "Favoritos" ? "favoritos" : it.seccion === "Recientes" ? "recientes" : null;
+  if (!de) return flash("Supr quita de Favoritos o de Recientes.");
+  car[de][it.tipo] = car[de][it.tipo].filter((c) => c !== it.ch);
+  guardarCar();
+  filter();
+  render();
+}
+
+/** Tab en un emoji con tonos: elegir el tono. */
+function tonosCaracter() {
+  const it = activeItem();
+  if (!it?.tonos) return false;
+  const base = Caracteres.cargados.emojis?.porCaracter.get(it.base);
+  const variantes = [base?.ch || it.base, ...it.tonos];
+  const nombres = ["Sin tono", "Claro", "Claro medio", "Medio", "Oscuro medio", "Oscuro"];
+  menuMode = "menu";
+  menuItems = variantes.map((ch, n) => ({
+    label: `${ch}  ${nombres[n]}`, current: n === (settings?.tono_piel || 0),
+    run: () => { picked = []; view[active].it = { ...it, ch, key: `c:${ch}` }; pegarCaracteres(false); },
+  }));
+  menuActive = settings?.tono_piel || 0;
+  const li = $list.querySelector("li.activo");
+  const r = li?.getBoundingClientRect() || { left: 40, bottom: 80 };
+  showMenu(r.left, r.bottom, buttons(menuItems));
+  paintMenu();
+  return true;
+}
+
+function menuCaracter(it) {
+  const fav = car.favoritos[it.tipo].includes(it.ch);
+  const m = [
+    { label: picked.length ? `Pegar ${picked.length} marcados` : "Pegar", key: "Enter", run: () => pegarCaracteres(false) },
+    { label: "Copiar", key: "Mayús Enter", run: () => pegarCaracteres(true) },
+  ];
+  if (it.tonos) m.push({ label: "Elegir tono…", key: "Tab", run: tonosCaracter });
+  m.push("-");
+  m.push({ label: picked.includes(it.key) ? "Desmarcar" : "Marcar", key: "Espacio", run: toggleMark });
+  m.push({ label: fav ? "Quitar de favoritos" : "Añadir a favoritos", key: "Ctrl P", run: favoritoCaracter });
+  if (it.seccion === "Recientes" || it.seccion === "Favoritos") m.push({ label: `Quitar de ${it.seccion}`, key: "Supr", run: quitarCaracter });
+  return m;
+}
+
+/** Teclas en la cuadrícula. Devuelve true si la tecla era suya. */
+function teclaCaracteres(e) {
+  const k = e.key, ctrl = e.ctrlKey, alt = e.altKey, shift = e.shiftKey;
+  const libre = navegando || !queryText; // sin texto que editar, las flechas laterales mueven
+  const hecho = () => { e.preventDefault(); return true; };
+  if (k === "ArrowRight" && libre && !ctrl) { navegando = true; activarCelda(active + 1); return hecho(); }
+  if (k === "ArrowLeft" && libre && !ctrl) { navegando = true; activarCelda(active - 1); return hecho(); }
+  if ((k === "ArrowDown" || k === "ArrowUp") && !ctrl) {
+    navegando = true;
+    activarCelda(celdaVertical(k === "ArrowDown" ? 1 : -1));
+    return hecho();
+  }
+  if (k === "PageDown" || k === "PageUp") {
+    navegando = true;
+    let i = active;
+    for (let n = 0; n < 4; n++) { $list.querySelector("li.activo")?.classList.remove("activo"); active = i; i = celdaVertical(k === "PageDown" ? 1 : -1); }
+    activarCelda(i);
+    return hecho();
+  }
+  if (ctrl && (k === "Home" || k === "End")) { activarCelda(k === "End" ? view.length - 1 : 0); return hecho(); }
+  if ((ctrl && e.code === "Space") || (k === " " && !ctrl && !alt && libre)) { toggleMark(); return hecho(); }
+  if (k === "Enter") { pegarCaracteres(shift); return hecho(); }
+  if (k === "Tab" && !ctrl) { tonosCaracter(); return hecho(); }
+  if (ctrl && e.code === "KeyP") { favoritoCaracter(); return hecho(); }
+  if (k === "Delete" && ($q.selectionStart === $q.value.length || shift)) { quitarCaracter(); return hecho(); }
+  if (ctrl && ["KeyS", "KeyE", "KeyT", "KeyK"].includes(e.code)) {
+    flash("Eso no se aplica a emojis y símbolos.");
+    return hecho();
+  }
+  return false;
+}
+
+listen("modo", (m) => abrirModo(m));
+
+function abrirModo(m) {
+  if (!m) return;
+  closeMenu();
+  if (!$ajustes.hidden) closeSettings();
+  scope = "todo";
+  picked = [];
+  $q.value = m;
+  navegando = false;
+  active = 0;
+  carLeido = false;
+  filter();
+  render();
+  $q.focus();
+}
+
 /* ---------- Teclado ---------- */
 
 document.addEventListener("keydown", (e) => {
@@ -1353,8 +1619,8 @@ document.addEventListener("keydown", (e) => {
 
   if (k === "ContextMenu" || (shift && k === "F10")) {
     e.preventDefault();
-    const li = $list.children[active];
-    if (li && li.dataset.i !== undefined) {
+    const li = $list.querySelector(`li[data-i="${active}"]`);
+    if (li) {
       const r = li.getBoundingClientRect();
       openMenu(r.left + 40, r.bottom);
     }
@@ -1362,6 +1628,8 @@ document.addEventListener("keydown", (e) => {
   }
 
   if (ctrl && k === "Tab") { e.preventDefault(); cycleScope(shift ? -1 : 1); return; }
+
+  if (esCaracteres(effScope) && teclaCaracteres(e)) return;
 
   if (k === "ArrowDown" || k === "ArrowUp") {
     e.preventDefault();
@@ -1440,7 +1708,8 @@ $list.addEventListener("mousedown", (e) => {
 });
 
 $list.addEventListener("dblclick", (e) => {
-  if (e.target.closest("li[data-i]")) pasteMain(false);
+  if (!e.target.closest("li[data-i]")) return;
+  if (esCaracteres(effScope)) pegarCaracteres(false); else pasteMain(false);
 });
 
 $preview.addEventListener("mousedown", (e) => {
@@ -1543,9 +1812,11 @@ window.addEventListener("focus", () => { if ($ajustes.hidden && !editing) $q.foc
     settings = ini.settings;
     $("version").textContent = `DOClipboard ${ini.version}`;
     document.querySelectorAll(".solo-windows").forEach((el) => (el.hidden = ini.plataforma !== "windows"));
+    document.querySelectorAll(".solo-linux").forEach((el) => (el.hidden = ini.plataforma !== "linux"));
   }
   applyTheme();
   rebuild();
   render();
+  if (ini?.modo) abrirModo(ini.modo);
   $q.focus();
 })();

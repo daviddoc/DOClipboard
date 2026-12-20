@@ -34,6 +34,15 @@ Preferencias del sistema → Teclado → Atajos → **Añadir nuevo** → Orden 
 
 Para usar Meta+V, quítaselo antes a Klipper (en la misma pantalla, busca «Klipper» o «portapapeles»).
 
+Para abrirlo directamente en emojis o en símbolos, añade dos órdenes más del mismo modo, por ejemplo con Ctrl+Alt+. y Ctrl+Alt+, (como en Windows):
+
+```
+/home/USUARIO/.local/bin/DOClipboard-linux --emojis
+/home/USUARIO/.local/bin/DOClipboard-linux --simbolos
+```
+
+Si ya está abierto en ese modo, el mismo atajo lo cierra.
+
 ### Arrancar con la sesión
 
 En Preferencias del sistema, busca **Inicio automático** → **Añadir** → Añadir aplicación o script, con la orden:
@@ -131,6 +140,31 @@ export default {
 };
 ```
 
+## Emojis y símbolos
+
+Se buscan escribiendo un prefijo, como las etiquetas (`#`), los snippets (`/`) y las personas (`@`):
+
+- **`:` emojis**, por su nombre en español: `:corazon`, `:pulgar`, `:fiesta` (también los códigos de GitHub, como `:thumbsup`). Están todos los de Emoji 15.0, los que pintan Windows 11 y Kubuntu.
+- **`;` símbolos**: todos los caracteres de la fuente DejaVu Sans Mono (3226: flechas, matemáticas, rayas y cajas, bloques y sombreados, griego, cirílico, árabe, fonética…), por nombre en español o en inglés: `;flecha doble`, `;esquina doble`, `;sombreado`. Se ven con esa fuente en todos los equipos.
+  - Atajos ASCII: `;->` →, `;=>` ⇒, `;<=` ≤, `;!=` ≠, `;+-` ±, `;...` …, `;--` —, `;1/2` ½, `;^2` ², `;(c)` © y otros.
+  - Por código: `;U+2192` o `;2192`.
+  - Los invisibles (espacio duro, espacio fino, ZWSP…) se ven con una etiqueta (`NBSP`, `THIN`, `ZWSP`).
+- También como ámbitos («Emojis» y «Símbolos», con Ctrl+Tab) y con atajos directos: en Windows, Ctrl+Alt+. y Ctrl+Alt+, (se cambian en Ajustes); en KDE, ver [Atajo para abrirlo](#atajo-para-abrirlo).
+
+Se ven en cuadrícula, con el nombre y el código del seleccionado abajo. Sin escribir nada salen arriba los favoritos y los recientes y, en símbolos, los más usados en español (comillas, rayas, flechas, matemáticas…), y luego todo por grupos.
+
+| Tecla | Acción |
+|---|---|
+| Flechas | Moverse por la cuadrícula (← → mueven el cursor del buscador mientras escribes; tras ↑ ↓ ya mueven por la cuadrícula) |
+| Enter | Pegar (los marcados, seguidos y en el orden en que se marcaron) |
+| Mayús+Enter | Solo copiar |
+| Espacio | Marcar |
+| Tab | En un emoji con tonos de piel, elegir el tono |
+| Ctrl+P | Añadir o quitar de favoritos |
+| Supr | Quitar de Favoritos o de Recientes |
+
+El tono de piel por defecto se elige en Ajustes (es común a todos los equipos). Favoritos y recientes se guardan en `.doctext/caracteres.json`, así que son los mismos en casa, en el trabajo y en el móvil, y DOCText los puede usar también ([formato](docs/FORMATO.md#9-emojis-y-símbolos-caracteresjson)).
+
 ## Traducción (Ctrl+T)
 
 Ctrl+T traduce el item activo (o los marcados) sin enviar el texto fuera del equipo, con los modelos de traducción de Firefox.
@@ -163,6 +197,7 @@ Ctrl+T traduce el item activo (o los marcados) sin enviar el texto fuera del equ
 | Ctrl+E | Editar el texto (y el título, en la biblioteca); Ctrl+Enter guarda |
 | Ctrl+↑ / ↓ | Reordenar dentro de una categoría o entre los fijados |
 | Ctrl+Tab / Ctrl+Mayús+Tab | Cambiar de ámbito |
+| `:` / `;` | Emojis y símbolos ([ver arriba](#emojis-y-símbolos)) |
 | Supr | Borrar el item, o todos los marcados si hay marcados (Mayús+Supr si estás escribiendo en mitad de la búsqueda). Los fijados no se borran: primero hay que soltarlos con Ctrl+P |
 | Menú o Mayús+F10 | Menú del item (también con el botón derecho) |
 | Tab | Mostrar u ocultar la vista previa; en una persona, su ficha |
@@ -241,3 +276,5 @@ cargo test --manifest-path nucleo/Cargo.toml
 ## Licencias de terceros
 
 - Motor de traducción [Bergamot](https://github.com/browsermt/bergamot-translator) (`ui/bergamot/`) y modelos de [Firefox Translations](https://github.com/mozilla/translations): Mozilla Public License 2.0.
+- Fuente [DejaVu Sans Mono](https://dejavu-fonts.github.io/) (`ui/fuentes/`): licencia de Bitstream Vera, en `ui/fuentes/LICENCIA-DejaVu.txt`.
+- Nombres de emojis y símbolos en español: [CLDR](https://cldr.unicode.org/) (licencia de Unicode) a través de [emojibase-data](https://github.com/milesj/emojibase) (MIT).

@@ -29,6 +29,10 @@ pub struct Settings {
     pub carpeta_doctext: String,
     /// Atajo global para abrir DOClipboard (solo Windows; en KDE se configura en el sistema).
     pub atajo: String,
+    /// Atajos globales que abren directamente en emojis y en símbolos (solo Windows;
+    /// en KDE, atajos del sistema con `doclipboard --emojis` y `--simbolos`).
+    pub atajo_emojis: String,
+    pub atajo_simbolos: String,
     /// Tamaño de la ventana en píxeles lógicos. Se cambia arrastrando un borde;
     /// la ventana siempre queda centrada.
     pub ventana_ancho: u32,
@@ -49,6 +53,8 @@ pub struct Settings {
     pub idioma_destino: String,
     /// Idioma al que se traduce lo que ya está en el idioma de destino.
     pub idioma_alternativo: String,
+    /// Tono de piel de los emojis que lo admiten: 0 = amarillo, 1–5 = de claro a oscuro.
+    pub tono_piel: u8,
 
     /* --- Solo para importar la biblioteca de la versión 0.5 --- */
     /// Antigua carpeta compartida de la biblioteca. Se lee, nunca se escribe.
@@ -65,6 +71,8 @@ struct Local<'a> {
     tema: &'a str,
     carpeta_doctext: &'a str,
     atajo: &'a str,
+    atajo_emojis: &'a str,
+    atajo_simbolos: &'a str,
     ventana_ancho: u32,
     ventana_alto: u32,
     /// Se conserva mientras exista, para poder volver a importar.
@@ -83,6 +91,7 @@ struct Shared {
     csv_separador: Option<String>,
     idioma_destino: Option<String>,
     idioma_alternativo: Option<String>,
+    tono_piel: Option<u8>,
 }
 
 fn default_date_formats() -> Vec<String> {
@@ -91,6 +100,9 @@ fn default_date_formats() -> Vec<String> {
         .map(|s| s.to_string())
         .collect()
 }
+
+pub const ATAJO_EMOJIS: &str = "Ctrl+Alt+Period";
+pub const ATAJO_SIMBOLOS: &str = "Ctrl+Alt+Comma";
 
 /// Tamaño por defecto de la ventana.
 pub const VENTANA_ANCHO: u32 = 680;
@@ -107,6 +119,8 @@ impl Default for Settings {
             tema: "sistema".into(),
             carpeta_doctext: String::new(),
             atajo: "Ctrl+Alt+V".into(),
+            atajo_emojis: ATAJO_EMOJIS.into(),
+            atajo_simbolos: ATAJO_SIMBOLOS.into(),
             ventana_ancho: VENTANA_ANCHO,
             ventana_alto: VENTANA_ALTO,
             sin_formato_por_defecto: false,
@@ -116,6 +130,7 @@ impl Default for Settings {
             csv_separador: ";".into(),
             idioma_destino: "es".into(),
             idioma_alternativo: "en".into(),
+            tono_piel: 0,
             carpeta_biblioteca: String::new(),
         }
     }
@@ -174,6 +189,9 @@ impl Settings {
         if let Some(v) = sh.idioma_alternativo {
             self.idioma_alternativo = v;
         }
+        if let Some(v) = sh.tono_piel {
+            self.tono_piel = v;
+        }
         *self = self.clone().sanitize();
         *self != before
     }
@@ -194,6 +212,10 @@ impl Settings {
         if self.atajo.is_empty() {
             self.atajo = "Ctrl+Alt+V".into();
         }
+        // Vacíos = sin atajo directo.
+        self.atajo_emojis = self.atajo_emojis.trim().to_string();
+        self.atajo_simbolos = self.atajo_simbolos.trim().to_string();
+        self.tono_piel = self.tono_piel.min(5);
         if !["pegar", "sustituir", "nuevo", "preguntar"].contains(&self.destino_orden.as_str()) {
             self.destino_orden = "pegar".into();
         }
@@ -221,6 +243,8 @@ impl Settings {
             tema: &self.tema,
             carpeta_doctext: &self.carpeta_doctext,
             atajo: &self.atajo,
+            atajo_emojis: &self.atajo_emojis,
+            atajo_simbolos: &self.atajo_simbolos,
             ventana_ancho: self.ventana_ancho,
             ventana_alto: self.ventana_alto,
             carpeta_biblioteca: &self.carpeta_biblioteca,
@@ -237,6 +261,7 @@ impl Settings {
             csv_separador: Some(self.csv_separador.clone()),
             idioma_destino: Some(self.idioma_destino.clone()),
             idioma_alternativo: Some(self.idioma_alternativo.clone()),
+            tono_piel: Some(self.tono_piel),
         };
         write_atomic(path, &serde_json::to_string_pretty(&sh).map_err(|e| e.to_string())?)
     }
@@ -250,6 +275,7 @@ impl Settings {
             || self.csv_separador != other.csv_separador
             || self.idioma_destino != other.idioma_destino
             || self.idioma_alternativo != other.idioma_alternativo
+            || self.tono_piel != other.tono_piel
     }
 }
 
