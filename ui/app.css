@@ -9,7 +9,7 @@
   --sobre-seleccion: #0d2633;
   --protegido: #f6b93b;
   --error: #ed8796;
-  --fijado: #2a2619;
+  --fijado: #1c2833;
   --fila: 34px;
   color-scheme: dark;
 }
@@ -23,7 +23,7 @@
     --sobre-seleccion: #ffffff;
     --marca: #1a6a9a;
     --error: #c0392b;
-    --fijado: #fbf5e4;
+    --fijado: #eef4f9;
     color-scheme: light;
   }
 
@@ -37,7 +37,7 @@
     --sobre-seleccion: #ffffff;
     --marca: #1a6a9a;
     --error: #c0392b;
-    --fijado: #fbf5e4;
+    --fijado: #eef4f9;
     color-scheme: light;
   }
 }
@@ -651,3 +651,20 @@ code {
 #bordes [data-b="se"] { bottom: 0; right: 0; cursor: nwse-resize; }
 body.redimensionando, body.redimensionando * { cursor: inherit !important; }
 #tamano-ventana { font-variant-numeric: tabular-nums; margin-right: 8px; }
+
+#marco-tamano {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--seleccion);
+  pointer-events: none;
+}
+#marco-tamano span {
+  padding: 3px 10px;
+  border-radius: 3px;
+  background: var(--seleccion);
+  color: var(--sobre-seleccion);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}

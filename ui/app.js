@@ -1229,46 +1229,63 @@ function paintWindowSize() {
 }
 
 (() => {
-  let borde = null, pendiente = null, enCurso = false;
-  const enviar = async () => {
-    if (!pendiente || enCurso) return;
-    const p = pendiente; pendiente = null; enCurso = true;
-    try { await call("ventana_tamano", { ...p, guardar: false }); } catch {}
-    enCurso = false;
-    if (pendiente) requestAnimationFrame(enviar);
-  };
+  // Mientras se arrastra, la ventana no cambia: un marco discontinuo enseña
+  // el tamaño nuevo y al soltar se aplica (centrada). Así las coordenadas del
+  // ratón no dependen de cómo informe cada compositor (KWin, sway, X11,
+  // Windows) mientras la ventana se mueve; con la ventana quieta todos coinciden.
+  let borde = null, ancho0 = 0, alto0 = 0, objetivo = null;
+  const marco = document.createElement("div");
+  marco.id = "marco-tamano";
+  marco.hidden = true;
+  marco.innerHTML = "<span></span>";
+  document.body.append(marco);
+  const MIN = [480, 300];
   const medir = (e) => ({
-    ancho: /[ew]/.test(borde) ? 2 * Math.abs(e.clientX - innerWidth / 2) : innerWidth,
-    alto: /[ns]/.test(borde) ? 2 * Math.abs(e.clientY - innerHeight / 2) : innerHeight,
+    ancho: Math.max(MIN[0], Math.round(/[ew]/.test(borde) ? 2 * Math.abs(e.clientX - ancho0 / 2) : ancho0)),
+    alto: Math.max(MIN[1], Math.round(/[ns]/.test(borde) ? 2 * Math.abs(e.clientY - alto0 / 2) : alto0)),
   });
+  const pintar = () => {
+    const w = Math.min(objetivo.ancho, innerWidth), h = Math.min(objetivo.alto, innerHeight);
+    Object.assign(marco.style, { width: `${w}px`, height: `${h}px`, left: `${(innerWidth - w) / 2}px`, top: `${(innerHeight - h) / 2}px` });
+    marco.firstChild.textContent = `${objetivo.ancho} × ${objetivo.alto}`;
+  };
   document.querySelectorAll("#bordes > div").forEach((el) => {
     el.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
       e.preventDefault();
       borde = el.dataset.b;
-      el.setPointerCapture(e.pointerId);
+      ancho0 = innerWidth;
+      alto0 = innerHeight;
+      objetivo = { ancho: ancho0, alto: alto0 };
+      try { el.setPointerCapture(e.pointerId); } catch {}
       document.body.classList.add("redimensionando");
       document.body.style.cursor = getComputedStyle(el).cursor;
+      marco.hidden = false;
+      pintar();
     });
-    el.addEventListener("pointermove", (e) => {
-      if (!borde) return;
-      pendiente = medir(e);
-      requestAnimationFrame(enviar);
-    });
-    const soltar = async (e) => {
-      if (!borde) return;
-      const fin = medir(e);
-      borde = null; pendiente = null;
-      document.body.classList.remove("redimensionando");
-      document.body.style.cursor = "";
-      try {
-        settings = await call("ventana_tamano", { ...fin, guardar: true });
-        paintWindowSize();
-      } catch {}
-    };
-    el.addEventListener("pointerup", soltar);
-    el.addEventListener("pointercancel", soltar);
   });
+  document.addEventListener("pointermove", (e) => {
+    if (!borde) return;
+    objetivo = medir(e);
+    pintar();
+  }, true);
+  const soltar = async (e, cancelar) => {
+    if (!borde) return;
+    if (!cancelar) objetivo = medir(e);
+    borde = null;
+    marco.hidden = true;
+    document.body.classList.remove("redimensionando");
+    document.body.style.cursor = "";
+    if (cancelar || (objetivo.ancho === ancho0 && objetivo.alto === alto0)) return;
+    try {
+      settings = await call("ventana_tamano", { ...objetivo, guardar: true });
+      paintWindowSize();
+    } catch {}
+  };
+  document.addEventListener("pointerup", (e) => soltar(e, false), true);
+  document.addEventListener("pointercancel", (e) => soltar(e, true), true);
+  // Esc mientras se arrastra: se queda como estaba.
+  document.addEventListener("keydown", (e) => { if (borde && e.key === "Escape") { e.stopPropagation(); e.preventDefault(); soltar(e, true); } }, true);
 })();
 
 $("tamano-defecto").addEventListener("click", async () => {

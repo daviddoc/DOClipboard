@@ -30,11 +30,17 @@ pub fn set_window_size(window: &tauri::WebviewWindow, ancho: u32, alto: u32, lay
     let _ = window.run_on_main_thread(move || {
         use gtk::prelude::*;
         if let Ok(gw) = w.gtk_window() {
+            // Para GTK la ventana no es redimensionable: si lo fuera, Tauri se
+            // quedaría los clics de los 5 px del borde para un redimensionado
+            // del gestor de ventanas, que con layer-shell no hace nada. Los
+            // bordes los gestiona la interfaz (ui/app.js) y el tamaño se pone aquí.
+            gw.set_resizable(false);
             if layer_shell {
                 gw.set_size_request(ancho as i32, alto as i32);
             } else {
                 // GTK la mantiene centrada aunque cambie de tamaño.
                 gw.set_position(gtk::WindowPosition::CenterAlways);
+                gw.set_size_request(ancho as i32, alto as i32);
             }
             gw.resize(ancho as i32, alto as i32);
         }
