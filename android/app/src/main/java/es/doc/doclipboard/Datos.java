@@ -27,8 +27,8 @@ import java.util.Set;
  * OneDrive no da acceso a carpetas en Android, así que la app guarda una copia
  * en files/doctext/ con la misma estructura que .doctext:
  *
- *   files/doctext/etiquetas.md, snippets.md, personas.md, personas.csv, caracteres.json
- *   files/doctext/doclipboard/<Categoría>.md, _sin_categoria.md, img/…
+ *   files/doctext/etiquetas.md, snippets.md, personas.md, personas.csv
+ *   files/doctext/doclipboard/<Categoría>.md, _sin_categoria.md, caracteres.json, img/…
  *
  * De dónde sale la copia:
  *  - una carpeta elegida con el selector de Android (la .doctext o la bóveda);
@@ -44,7 +44,7 @@ final class Datos {
     private static final String ULTIMA = "ultima";
     private static final long CADA = 60_000;
 
-    private static final Set<String> RAIZ = Set.of("etiquetas.md", "snippets.md", "personas.md", "personas.csv", "caracteres.json");
+    private static final Set<String> RAIZ = Set.of("etiquetas.md", "snippets.md", "personas.md", "personas.csv");
     private static final Set<String> IMAGENES = Set.of("png", "jpg", "jpeg", "webp", "gif", "bmp");
 
     private static final Object CERROJO = new Object();
@@ -142,6 +142,7 @@ final class Datos {
         if (nombre == null || nombre.isEmpty() || nombre.contains("/") || nombre.startsWith(".")) return null;
         String bajo = nombre.toLowerCase(Locale.ROOT);
         if (RAIZ.contains(bajo)) return new File(raiz, bajo);
+        if (bajo.equals("caracteres.json")) return new File(raiz, "doclipboard/caracteres.json");
         int punto = bajo.lastIndexOf('.');
         String ext = punto >= 0 ? bajo.substring(punto + 1) : "";
         if (ext.equals("md")) return new File(raiz, "doclipboard/" + nombre);
@@ -246,6 +247,8 @@ final class Datos {
             if (!d.esCarpeta() && d.nombre.toLowerCase(Locale.ROOT).endsWith(".md")) {
                 vistos.add(d.nombre);
                 copiarSiCambia(cr, arbol, d, new File(raiz, "doclipboard/" + d.nombre));
+            } else if (!d.esCarpeta() && d.nombre.equals("caracteres.json")) {
+                copiarSiCambia(cr, arbol, d, new File(raiz, "doclipboard/caracteres.json"));
             }
         }
         // Las categorías borradas en el escritorio desaparecen también aquí.

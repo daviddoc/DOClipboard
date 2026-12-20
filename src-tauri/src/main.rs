@@ -159,14 +159,25 @@ fn doclip_dir(data_dir: &std::path::Path, s: &Settings) -> PathBuf {
         .unwrap_or_else(|| data_dir.join("doclipboard"))
 }
 
-/// Favoritos y recientes de emojis y símbolos: `.doctext/caracteres.json`,
-/// junto a los datos de DOCText para que también pueda usarlos (formato en
-/// docs/FORMATO.md). Sin DOCText, en este equipo.
+/// Favoritos y recientes de emojis y símbolos: `.doctext/doclipboard/caracteres.json`,
+/// en la carpeta de DOClipboard (compartida entre equipos, no con DOCText).
+/// Formato en docs/FORMATO.md.
 fn caracteres_path(data_dir: &std::path::Path, s: &Settings) -> PathBuf {
-    doctext::resolve_dir(&s.carpeta_doctext)
-        .filter(|d| d.is_dir())
-        .map(|d| d.join("caracteres.json"))
-        .unwrap_or_else(|| data_dir.join("caracteres.json"))
+    let nuevo = doclip_dir(data_dir, s).join("caracteres.json");
+    // La compilación 20 lo guardaba en la raíz de .doctext: se mueve.
+    if !nuevo.exists() {
+        let viejo = doctext::resolve_dir(&s.carpeta_doctext)
+            .filter(|d| d.is_dir())
+            .map(|d| d.join("caracteres.json"))
+            .unwrap_or_else(|| data_dir.join("caracteres.json"));
+        if viejo.is_file() {
+            if let Some(dir) = nuevo.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let _ = std::fs::rename(&viejo, &nuevo);
+        }
+    }
+    nuevo
 }
 
 #[tauri::command]
@@ -1177,4 +1188,29 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar DOClipboard");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn caracteres_en_la_carpeta_de_doclipboard() {
+        let d = std::env::temp_dir().join(format!("doclip-car-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let doctext = d.join("boveda/.doctext");
+        std::fs::create_dir_all(&doctext).unwrap();
+        let mut s = Settings::default();
+        s.carpeta_doctext = d.join("boveda").to_string_lossy().into();
+        // Donde lo dejó la compilación 20: se mueve a doclipboard/.
+        std::fs::write(doctext.join("caracteres.json"), r#"{"favoritos":{"simbolos":["→"]}}"#).unwrap();
+        let p = caracteres_path(&d.join("datos"), &s);
+        assert_eq!(p, doctext.join("doclipboard/caracteres.json"));
+        assert!(p.is_file() && !doctext.join("caracteres.json").exists());
+        assert!(std::fs::read_to_string(&p).unwrap().contains("→"));
+        // Sin DOCText, en los datos de la app.
+        let p = caracteres_path(&d.join("datos"), &Settings::default());
+        assert_eq!(p, d.join("datos/doclipboard/caracteres.json"));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
 }

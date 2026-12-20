@@ -145,7 +145,7 @@ export default {
 Se buscan escribiendo un prefijo, como las etiquetas (`#`), los snippets (`/`) y las personas (`@`):
 
 - **`:` emojis**, por su nombre en español: `:corazon`, `:pulgar`, `:fiesta` (también los códigos de GitHub, como `:thumbsup`). Están todos los de Emoji 15.0, los que pintan Windows 11 y Kubuntu.
-- **`;` símbolos**: todos los caracteres de la fuente DejaVu Sans Mono (3226: flechas, matemáticas, rayas y cajas, bloques y sombreados, griego, cirílico, árabe, fonética…), por nombre en español o en inglés: `;flecha doble`, `;esquina doble`, `;sombreado`. Se ven con esa fuente en todos los equipos.
+- **`;` símbolos**: todos los caracteres de la fuente DejaVu Sans Mono (3226: flechas, matemáticas, rayas y cajas, bloques y sombreados, griego, cirílico, árabe, fonética…), todos con nombre en español, y se buscan en español: `;flecha doble`, `;esquina doble`, `;sombreado`, `;letra griega alfa`. Se ven con esa fuente en todos los equipos.
   - Atajos ASCII: `;->` →, `;=>` ⇒, `;<=` ≤, `;!=` ≠, `;+-` ±, `;...` …, `;--` —, `;1/2` ½, `;^2` ², `;(c)` © y otros.
   - Por código: `;U+2192` o `;2192`.
   - Los invisibles (espacio duro, espacio fino, ZWSP…) se ven con una etiqueta (`NBSP`, `THIN`, `ZWSP`).
@@ -163,7 +163,7 @@ Se ven en cuadrícula, con el nombre y el código del seleccionado abajo. Sin es
 | Ctrl+P | Añadir o quitar de favoritos |
 | Supr | Quitar de Favoritos o de Recientes |
 
-El tono de piel por defecto se elige en Ajustes (es común a todos los equipos). Favoritos y recientes se guardan en `.doctext/caracteres.json`, así que son los mismos en casa, en el trabajo y en el móvil, y DOCText los puede usar también ([formato](docs/FORMATO.md#9-emojis-y-símbolos-caracteresjson)).
+El tono de piel por defecto se elige en Ajustes (es común a todos los equipos). Favoritos y recientes se guardan con la biblioteca, en `.doctext/doclipboard/caracteres.json`, así que son los mismos en casa, en el trabajo y en el móvil ([formato](docs/FORMATO.md#9-emojis-y-símbolos-caracteresjson)). Son solo de DOClipboard: DOCText no los usa.
 
 ## Traducción (Ctrl+T)
 

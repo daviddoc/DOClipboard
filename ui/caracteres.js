@@ -63,7 +63,7 @@ const Caracteres = (() => {
         const d = window[t.variable];
         const secciones = d.grupos || d.bloques;
         const lista = d.lista.map(([ch, nombre, claves, seccion, extra]) => ({
-          ch, nombre, seccion: secciones[seccion] || "",
+          ch, nombre, seccion: secciones[seccion] || "", bloque: secciones[seccion] || "",
           tonos: tipo === "emojis" && Array.isArray(extra) ? extra : null,
           cat: tipo === "simbolos" ? extra : "So",
           hay: fold(`${nombre} ${claves} ${secciones[seccion] || ""}`),

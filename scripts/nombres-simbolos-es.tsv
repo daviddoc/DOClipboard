@@ -1,0 +1,683 @@
+# Nombres en español de los símbolos que no tienen nombre en CLDR ni salen
+# por familias (scripts/generar-caracteres.py). Código<TAB>nombre.
+# Tienen prioridad sobre CLDR y sobre las reglas.
+00A0	espacio duro (no separable)
+00A6	barra vertical partida
+00AA	indicador ordinal femenino (ª)
+00AD	guion discrecional (blando)
+00AF	macrón
+00B8	cedilla
+00BA	indicador ordinal masculino (º)
+00BC	un cuarto
+00BD	un medio
+00BE	tres cuartos
+02C7	carón
+02D8	breve
+02D9	punto encima
+02DA	anillo encima
+02DB	ogonek
+02DC	tilde pequeña
+02DD	doble acento agudo
+06F0	cero arábigo-índico extendido
+06F1	uno arábigo-índico extendido
+06F2	dos arábigo-índico extendido
+06F3	tres arábigo-índico extendido
+06F4	cuatro arábigo-índico extendido
+06F5	cinco arábigo-índico extendido
+06F6	seis arábigo-índico extendido
+06F7	siete arábigo-índico extendido
+06F8	ocho arábigo-índico extendido
+06F9	nueve arábigo-índico extendido
+2000	cuadratín medio
+2001	cuadratín
+2002	espacio de media eme
+2003	espacio de eme
+2004	espacio de un tercio de eme
+2005	espacio de un cuarto de eme
+2006	espacio de un sexto de eme
+2007	espacio de cifra
+2008	espacio de puntuación
+2009	espacio fino
+200A	espacio muy fino
+2011	guion no separable
+2012	raya de cifra
+2016	doble barra vertical
+2017	doble subrayado
+201B	comilla simple alta invertida
+201F	comilla doble alta invertida
+2023	viñeta triangular
+202F	espacio duro estrecho
+2031	por diez mil
+2035	prima invertida
+2036	doble prima invertida
+2037	triple prima invertida
+2039	comilla angular simple de apertura (‹)
+203A	comilla angular simple de cierre (›)
+203F	ligadura inferior
+2045	corchete de apertura con pluma
+2046	corchete de cierre con pluma
+2047	doble interrogación
+2048	interrogación y exclamación
+204B	calderón invertido
+205F	espacio matemático mediano
+20A0	signo de la unidad monetaria europea (ECU)
+20AF	dracma
+2102	C mayúscula de doble trazo (números complejos)
+2105	a la atención de (c/o)
+210D	H mayúscula de doble trazo
+210E	constante de Planck
+210F	constante de Planck reducida (h barra)
+2115	N mayúscula de doble trazo (números naturales)
+2116	signo de número (nº)
+2119	P mayúscula de doble trazo
+211A	Q mayúscula de doble trazo (números racionales)
+211D	R mayúscula de doble trazo (números reales)
+2124	Z mayúscula de doble trazo (números enteros)
+2126	ohmio
+212A	kelvin
+212B	angstrom
+212E	símbolo de cantidad estimada (℮)
+2148	i minúscula cursiva de doble trazo
+2150	un séptimo
+2151	un noveno
+2153	un tercio
+2154	dos tercios
+2155	un quinto
+2156	dos quintos
+2157	tres quintos
+2158	cuatro quintos
+2159	un sexto
+215A	cinco sextos
+215B	un octavo
+215C	tres octavos
+215D	cinco octavos
+215E	siete octavos
+215F	numerador uno (1/)
+2189	cero tercios
+21D5	flecha doble arriba y abajo
+21EB	flecha blanca hacia arriba sobre pedestal (bloqueo de mayúsculas)
+21EC	flecha blanca hacia arriba sobre pedestal con barra horizontal
+21ED	flecha blanca hacia arriba sobre pedestal con barra vertical
+21EE	flecha doble blanca hacia arriba
+21EF	flecha doble blanca hacia arriba sobre pedestal
+21F0	flecha blanca hacia la derecha desde una pared
+21F1	flecha hacia arriba a la izquierda hasta la esquina (inicio)
+21F2	flecha hacia abajo a la derecha hasta la esquina (fin)
+21F3	flecha blanca arriba y abajo
+21F4	flecha hacia la derecha con círculo pequeño
+21F6	tres flechas hacia la derecha
+21F7	flecha hacia la izquierda con trazo vertical
+21F8	flecha hacia la derecha con trazo vertical
+21F9	flecha izquierda y derecha con trazo vertical
+21FA	flecha hacia la izquierda con doble trazo vertical
+21FB	flecha hacia la derecha con doble trazo vertical
+21FC	flecha izquierda y derecha con doble trazo vertical
+21FD	flecha de punta abierta hacia la izquierda
+21FE	flecha de punta abierta hacia la derecha
+21FF	flecha de punta abierta izquierda y derecha
+2201	complemento
+2204	no existe
+220A	pertenece a (pequeño)
+220C	no contiene como elemento
+220D	contiene como elemento (pequeño)
+2210	coproducto
+221B	raíz cúbica
+221C	raíz cuarta
+2228	o lógico
+222D	integral triple
+2238	menos con punto
+2239	exceso
+223A	proporción geométrica
+223B	homotecia
+2241	no tilde
+2242	menos tilde
+2244	no asintóticamente igual a
+2246	aproximadamente pero no igual a
+2247	ni aproximadamente ni igual a
+2249	no casi igual a
+224A	casi igual o igual a
+224B	triple tilde
+224D	equivalente a
+224E	geométricamente equivalente a
+224F	diferencia entre
+2250	tiende al límite
+2251	geométricamente igual a
+2253	imagen de o aproximadamente igual a
+2254	dos puntos igual (asignación)
+2255	igual dos puntos
+2257	igual con anillo
+2258	corresponde a
+2259	estima
+225A	equiangular a
+225B	igual con estrella
+225C	igual con delta (igual por definición)
+225D	igual por definición
+225E	medido por
+225F	igual con interrogación
+2262	no idéntico a
+2268	menor que pero no igual a
+2269	mayor que pero no igual a
+226D	no equivalente a
+2270	ni menor ni igual que
+2271	ni mayor ni igual que
+2272	menor o equivalente a
+2274	ni menor ni equivalente a
+2275	ni mayor ni equivalente a
+2276	menor o mayor que
+2277	mayor o menor que
+2278	ni menor ni mayor que
+2279	ni mayor ni menor que
+227C	precede o igual a
+227D	sucede o igual a
+227E	precede o equivalente a
+227F	sucede o equivalente a
+2280	no precede
+2284	no es subconjunto de
+2285	no es superconjunto de
+2288	ni subconjunto ni igual a
+2289	ni superconjunto ni igual a
+228A	subconjunto propio de
+228B	superconjunto propio de
+228D	producto de multiconjuntos
+228E	unión de multiconjuntos
+228F	imagen cuadrada de
+2290	original cuadrado de
+2291	imagen cuadrada de o igual a
+2292	original cuadrado de o igual a
+2293	intersección cuadrada
+2294	unión cuadrada
+229C	igual en círculo
+229D	guion en círculo
+22A0	por en cuadrado
+22A1	punto en cuadrado
+22A2	tachuela a la derecha (implica)
+22A3	tachuela a la izquierda
+22A4	tachuela hacia abajo (verdadero)
+22B2	subgrupo normal de
+22B3	contiene como subgrupo normal
+22B4	subgrupo normal de o igual a
+22B5	contiene como subgrupo normal o igual a
+22B8	multiaplicación
+22C4	operador rombo
+22CD	tilde invertida igual
+22CE	o lógico curvo
+22CF	y lógico curvo
+22D0	doble subconjunto
+22D1	doble superconjunto
+22DA	menor, igual o mayor que
+22DB	mayor, igual o menor que
+22DC	igual o menor que
+22DD	igual o mayor que
+22DE	igual o precede
+22DF	igual o sucede
+22E0	no precede ni es igual
+22E1	no sucede ni es igual
+22E2	no es imagen cuadrada ni igual a
+22E3	no es original cuadrado ni igual a
+22E4	imagen cuadrada de o distinto de
+22E5	original cuadrado de o distinto de
+22E6	menor pero no equivalente a
+22E7	mayor pero no equivalente a
+22E8	precede pero no equivalente a
+22E9	sucede pero no equivalente a
+2300	diámetro
+2301	flecha eléctrica
+2302	casa
+2303	punta de flecha hacia arriba
+2304	punta de flecha hacia abajo
+2305	proyectiva
+2306	perspectiva
+2308	techo izquierdo
+2309	techo derecho
+230A	suelo izquierdo
+230B	suelo derecho
+230C	marca de recorte inferior derecha
+230D	marca de recorte inferior izquierda
+230E	marca de recorte superior derecha
+230F	marca de recorte superior izquierda
+2310	signo de negación invertido
+2311	rombo cuadrado
+2312	arco
+2313	segmento
+2314	sector
+2315	contestador telefónico
+2318	lugar de interés (tecla comando ⌘)
+2319	signo de negación girado
+231C	esquina superior izquierda
+231D	esquina superior derecha
+231E	esquina inferior izquierda
+231F	esquina inferior derecha
+2320	mitad superior de integral
+2321	mitad inferior de integral
+2325	tecla opción
+2326	borrar hacia la derecha (suprimir)
+2327	x en un rectángulo
+232B	borrar hacia la izquierda (retroceso)
+2335	avellanado
+2336	APL: viga en I
+2337	APL: cuadro estrecho
+2338	APL: cuadro con igual
+2339	APL: cuadro con división
+233A	APL: cuadro con rombo
+233B	APL: cuadro con jota
+233C	APL: cuadro con círculo
+233D	APL: círculo con barra
+233E	APL: círculo con jota
+233F	APL: barra con barra oblicua
+2340	APL: barra invertida con barra
+2341	APL: cuadro con barra oblicua
+2342	APL: cuadro con barra invertida
+2343	APL: cuadro con menor que
+2344	APL: cuadro con mayor que
+2345	APL: veleta hacia la izquierda
+2346	APL: veleta hacia la derecha
+2347	APL: cuadro con flecha hacia la izquierda
+2348	APL: cuadro con flecha hacia la derecha
+2349	APL: círculo con barra invertida
+234A	APL: tachuela abajo con subrayado
+234B	APL: delta con barra
+234C	APL: cuadro con circunflejo hacia abajo
+234D	APL: cuadro con delta
+234E	APL: tachuela abajo con jota
+234F	APL: veleta hacia arriba
+2350	APL: cuadro con flecha hacia arriba
+2351	APL: tachuela arriba con sobrerrayado
+2352	APL: nabla con barra
+2353	APL: cuadro con circunflejo hacia arriba
+2354	APL: cuadro con nabla
+2355	APL: tachuela arriba con jota
+2356	APL: veleta hacia abajo
+2357	APL: cuadro con flecha hacia abajo
+2358	APL: comilla con subrayado
+2359	APL: delta con subrayado
+235A	APL: rombo con subrayado
+235B	APL: jota con subrayado
+235C	APL: círculo con subrayado
+235D	APL: herradura arriba con jota (comentario)
+235E	APL: cuadro con comilla
+235F	APL: círculo con estrella
+2360	APL: cuadro con dos puntos
+2361	APL: tachuela arriba con diéresis
+2362	APL: nabla con diéresis
+2363	APL: estrella con diéresis
+2364	APL: jota con diéresis
+2365	APL: círculo con diéresis
+2366	APL: herradura abajo con barra
+2367	APL: herradura izquierda con barra
+2368	APL: tilde con diéresis
+2369	APL: mayor que con diéresis
+236A	APL: coma con barra
+236B	APL: nabla con tilde
+236C	APL: zilde (cero con tilde)
+236D	APL: barra con tilde
+236E	APL: punto y coma con subrayado
+236F	APL: cuadro con distinto
+2370	APL: cuadro con interrogación
+2371	APL: circunflejo hacia abajo con tilde
+2372	APL: circunflejo hacia arriba con tilde
+2373	APL: iota
+2374	APL: rho
+2375	APL: omega
+2376	APL: alfa con subrayado
+2377	APL: épsilon con subrayado
+2378	APL: iota con subrayado
+2379	APL: omega con subrayado
+237A	APL: alfa
+237D	caja abierta con hombros (espacio visible)
+2380	símbolo de inserción
+2381	símbolo de subrayado continuo
+2382	símbolo de subrayado discontinuo
+2383	símbolo de énfasis
+2388	símbolo de timón
+2389	barra horizontal con muesca en círculo
+238A	triángulo hacia abajo en círculo
+238B	círculo roto con flecha hacia arriba a la izquierda (escape)
+2395	APL: cuadro
+239B	paréntesis de apertura, gancho superior
+239C	paréntesis de apertura, prolongación
+239D	paréntesis de apertura, gancho inferior
+239E	paréntesis de cierre, gancho superior
+239F	paréntesis de cierre, prolongación
+23A0	paréntesis de cierre, gancho inferior
+23A1	corchete de apertura, esquina superior
+23A2	corchete de apertura, prolongación
+23A3	corchete de apertura, esquina inferior
+23A4	corchete de cierre, esquina superior
+23A5	corchete de cierre, prolongación
+23A6	corchete de cierre, esquina inferior
+23A7	llave de apertura, gancho superior
+23A8	llave de apertura, pieza central
+23A9	llave de apertura, gancho inferior
+23AA	llave, prolongación
+23AB	llave de cierre, gancho superior
+23AC	llave de cierre, pieza central
+23AD	llave de cierre, gancho inferior
+23AE	integral, prolongación
+23CE	símbolo de retorno (intro)
+2423	caja abierta (espacio visible ␣)
+2580	medio bloque superior
+2581	octavo de bloque inferior
+2582	cuarto de bloque inferior
+2583	tres octavos de bloque inferior
+2584	medio bloque inferior
+2585	cinco octavos de bloque inferior
+2586	tres cuartos de bloque inferior
+2587	siete octavos de bloque inferior
+2588	bloque lleno
+2589	siete octavos de bloque izquierdo
+258A	tres cuartos de bloque izquierdo
+258B	cinco octavos de bloque izquierdo
+258C	medio bloque izquierdo
+258D	tres octavos de bloque izquierdo
+258E	cuarto de bloque izquierdo
+258F	octavo de bloque izquierdo
+2590	medio bloque derecho
+2591	sombreado claro
+2592	sombreado medio
+2593	sombreado oscuro
+2594	octavo de bloque superior
+2595	octavo de bloque derecho
+2596	cuadrante inferior izquierdo
+2597	cuadrante inferior derecho
+2598	cuadrante superior izquierdo
+2599	cuadrantes superior izquierdo, inferior izquierdo e inferior derecho
+259A	cuadrantes superior izquierdo e inferior derecho
+259B	cuadrantes superior izquierdo, superior derecho e inferior izquierdo
+259C	cuadrantes superior izquierdo, superior derecho e inferior derecho
+259D	cuadrante superior derecho
+259E	cuadrantes superior derecho e inferior izquierdo
+259F	cuadrantes superior derecho, inferior izquierdo e inferior derecho
+25AF	rectángulo vertical blanco
+25B1	paralelogramo blanco
+25DA	mitad superior de círculo blanco invertido
+25DB	mitad inferior de círculo blanco invertido
+25E7	cuadrado con la mitad izquierda negra
+25E8	cuadrado con la mitad derecha negra
+25E9	cuadrado con la mitad diagonal superior izquierda negra
+25EA	cuadrado con la mitad diagonal inferior derecha negra
+25EB	cuadrado blanco partido por una línea vertical
+25EC	triángulo blanco hacia arriba con punto
+25ED	triángulo hacia arriba con la mitad izquierda negra
+25EE	triángulo hacia arriba con la mitad derecha negra
+25F0	cuadrado blanco con cuadrante superior izquierdo
+25F1	cuadrado blanco con cuadrante inferior izquierdo
+25F2	cuadrado blanco con cuadrante inferior derecho
+25F4	círculo blanco con cuadrante superior izquierdo
+25F5	círculo blanco con cuadrante inferior izquierdo
+25F6	círculo blanco con cuadrante inferior derecho
+25F8	triángulo superior izquierdo
+25F9	triángulo superior derecho
+25FA	triángulo inferior izquierdo
+2605	estrella negra
+2606	estrella blanca
+2607	relámpago
+2608	tormenta
+2609	sol (símbolo astronómico)
+260A	nodo ascendente
+260B	nodo descendente
+260C	conjunción
+260D	oposición
+260F	teléfono blanco
+2610	casilla vacía
+2612	casilla con aspa
+2613	aspa (cruz de San Andrés)
+2616	pieza de shogi blanca
+2617	pieza de shogi negra
+2619	viñeta de corazón floral girado e invertido
+261A	mano negra que señala a la izquierda
+261B	mano negra que señala a la derecha
+261C	mano blanca que señala a la izquierda
+261E	mano blanca que señala a la derecha
+261F	mano blanca que señala hacia abajo
+2621	señal de precaución
+2624	caduceo
+2625	anj (cruz egipcia)
+2627	crismón (ji rho)
+2628	cruz de Lorena
+2629	cruz de Jerusalén
+262B	símbolo farsi
+262C	adi shakti
+262D	hoz y martillo
+263B	cara sonriente negra
+263C	sol blanco con rayos
+263D	luna en cuarto creciente
+263E	luna en cuarto menguante
+263F	Mercurio
+2641	Tierra
+2643	Júpiter
+2644	Saturno
+2645	Urano
+2646	Neptuno
+2647	Plutón
+2654	rey blanco de ajedrez
+2655	dama blanca de ajedrez
+2656	torre blanca de ajedrez
+2657	alfil blanco de ajedrez
+2658	caballo blanco de ajedrez
+2659	peón blanco de ajedrez
+265A	rey negro de ajedrez
+265B	dama negra de ajedrez
+265C	torre negra de ajedrez
+265D	alfil negro de ajedrez
+265E	caballo negro de ajedrez
+2661	corazones blanco (palo)
+2662	diamantes blanco (palo)
+2664	picas blanco (palo)
+2667	tréboles blanco (palo)
+2669	negra (nota musical)
+266B	corcheas unidas
+266C	semicorcheas unidas
+266E	becuadro
+2670	cruz siríaca occidental
+2671	cruz siríaca oriental
+2672	símbolo universal de reciclaje
+2673	reciclaje: plástico tipo 1 (PET)
+2674	reciclaje: plástico tipo 2 (PEAD)
+2675	reciclaje: plástico tipo 3 (PVC)
+2676	reciclaje: plástico tipo 4 (PEBD)
+2677	reciclaje: plástico tipo 5 (PP)
+2678	reciclaje: plástico tipo 6 (PS)
+2679	reciclaje: plástico tipo 7 (otros)
+267A	reciclaje: materiales genéricos
+267C	papel reciclado
+267D	papel parcialmente reciclado
+2680	cara de dado: 1
+2681	cara de dado: 2
+2682	cara de dado: 3
+2683	cara de dado: 4
+2684	cara de dado: 5
+2685	cara de dado: 6
+2686	círculo blanco con punto a la derecha
+2687	círculo blanco con dos puntos
+2688	círculo negro con punto blanco a la derecha
+2689	círculo negro con dos puntos blancos
+268A	monograma del yang
+268B	monograma del yin
+2690	bandera blanca
+2691	bandera negra
+2698	flor
+269A	bastón de Hermes
+2701	tijeras, hoja superior
+2703	tijeras, hoja inferior
+2704	tijeras blancas
+2706	señal de teléfono
+2707	unidad de cinta
+270E	lápiz hacia abajo a la derecha
+2710	lápiz hacia arriba a la derecha
+2711	plumilla blanca
+2713	marca de verificación (visto)
+2715	aspa de multiplicación
+2717	aspa de votación
+2718	aspa de votación gruesa
+2719	cruz griega perfilada
+271A	cruz griega gruesa
+271B	cruz con el centro abierto
+271C	cruz gruesa con el centro abierto
+271E	cruz latina blanca con sombra
+271F	cruz latina perfilada
+2720	cruz de Malta
+2722	asterisco de cuatro radios en lágrima
+2723	asterisco de cuatro radios en globo
+2724	asterisco grueso de cuatro radios en globo
+2725	asterisco de cuatro radios en trébol
+2726	estrella negra de cuatro puntas
+2727	estrella blanca de cuatro puntas
+2729	estrella blanca perfilada
+272A	estrella blanca en círculo
+272B	estrella negra con el centro abierto
+272C	estrella blanca con el centro negro
+272D	estrella negra perfilada
+272E	estrella negra perfilada gruesa
+272F	estrella en molinillo
+2730	estrella blanca con sombra
+2731	asterisco grueso
+2732	asterisco con el centro abierto
+2735	estrella en molinillo de ocho puntas
+2736	estrella negra de seis puntas
+2737	estrella negra rectilínea de ocho puntas
+2738	estrella negra rectilínea gruesa de ocho puntas
+2739	estrella negra de doce puntas
+273A	asterisco de dieciséis puntas
+273B	asterisco de radios en lágrima
+273C	asterisco de radios en lágrima con el centro abierto
+273D	asterisco grueso de radios en lágrima
+273E	florecilla blanca y negra de seis pétalos
+273F	florecilla negra
+2740	florecilla blanca
+2741	florecilla negra perfilada de ocho pétalos
+2742	estrella de ocho puntas con el centro abierto en círculo
+2743	asterisco en molinillo grueso de radios en lágrima
+2745	copo de nieve de tres hojas apretadas
+2746	copo de nieve grueso con galones
+2748	destello grueso
+2749	asterisco de radios en globo
+274A	asterisco en hélice de ocho radios en lágrima
+274B	asterisco grueso en hélice de ocho radios en lágrima
+274D	círculo blanco con sombra
+274F	cuadrado blanco con sombra proyectada abajo a la derecha
+2750	cuadrado blanco con sombra proyectada arriba a la derecha
+2751	cuadrado blanco sombreado abajo a la derecha
+2752	cuadrado blanco sombreado arriba a la derecha
+2756	rombo negro con aspa blanca
+2758	barra vertical fina
+2759	barra vertical mediana
+275A	barra vertical gruesa
+275B	adorno de comilla simple de apertura gruesa
+275C	adorno de comilla simple de cierre gruesa
+275D	adorno de comilla doble de apertura gruesa
+275E	adorno de comilla doble de cierre gruesa
+2761	adorno de calderón con tallo curvo
+2762	adorno de exclamación gruesa
+2765	viñeta de corazón negro grueso girado
+2766	corazón floral
+2767	viñeta de corazón floral girado
+2768	adorno de paréntesis de apertura mediano
+2769	adorno de paréntesis de cierre mediano
+276A	adorno de paréntesis de apertura aplanado mediano
+276B	adorno de paréntesis de cierre aplanado mediano
+276C	adorno de corchete angular de apertura mediano
+276D	adorno de corchete angular de cierre mediano
+276E	adorno de comilla angular de apertura gruesa
+276F	adorno de comilla angular de cierre gruesa
+2770	adorno de corchete angular de apertura grueso
+2771	adorno de corchete angular de cierre grueso
+2772	adorno de corchete de caparazón de apertura fino
+2773	adorno de corchete de caparazón de cierre fino
+2774	adorno de llave de apertura mediana
+2775	adorno de llave de cierre mediana
+2794	flecha gruesa de punta ancha hacia la derecha
+2798	flecha gruesa hacia abajo a la derecha
+2799	flecha gruesa hacia la derecha
+279A	flecha gruesa hacia arriba a la derecha
+279B	flecha de dibujo técnico hacia la derecha
+279C	flecha gruesa de punta redonda hacia la derecha
+279D	flecha de punta triangular hacia la derecha
+279E	flecha gruesa de punta triangular hacia la derecha
+279F	flecha discontinua de punta triangular hacia la derecha
+27A0	flecha gruesa discontinua de punta triangular hacia la derecha
+27A2	punta de flecha en relieve hacia la derecha, iluminada por arriba
+27A3	punta de flecha en relieve hacia la derecha, iluminada por abajo
+27A4	punta de flecha negra hacia la derecha
+27A5	flecha negra gruesa curvada hacia abajo y a la derecha
+27A6	flecha negra gruesa curvada hacia arriba y a la derecha
+27A7	flecha negra achatada hacia la derecha
+27A8	flecha negra gruesa de punta cóncava hacia la derecha
+27A9	flecha blanca hacia la derecha sombreada a la derecha
+27AA	flecha blanca hacia la derecha sombreada a la izquierda
+27AB	flecha blanca hacia la derecha con sombra, inclinada hacia atrás
+27AC	flecha blanca hacia la derecha con sombra, inclinada hacia delante
+27AD	flecha blanca gruesa hacia la derecha con sombra abajo a la derecha
+27AE	flecha blanca gruesa hacia la derecha con sombra arriba a la derecha
+27AF	flecha blanca con muesca hacia la derecha con sombra abajo a la derecha
+27B1	flecha blanca con muesca hacia la derecha con sombra arriba a la derecha
+27B2	flecha blanca gruesa hacia la derecha en círculo
+27B3	flecha emplumada blanca hacia la derecha
+27B4	flecha emplumada negra hacia abajo a la derecha
+27B5	flecha emplumada negra hacia la derecha
+27B6	flecha emplumada negra hacia arriba a la derecha
+27B7	flecha emplumada negra gruesa hacia abajo a la derecha
+27B8	flecha emplumada negra gruesa hacia la derecha
+27B9	flecha emplumada negra gruesa hacia arriba a la derecha
+27BA	flecha con púas en lágrima hacia la derecha
+27BB	flecha gruesa con astil en lágrima hacia la derecha
+27BC	flecha con cola en cuña hacia la derecha
+27BD	flecha gruesa con cola en cuña hacia la derecha
+27BE	flecha perfilada abierta hacia la derecha
+27C2	perpendicular
+27C5	delimitador de bolsa en S de apertura
+27C6	delimitador de bolsa en S de cierre
+27DC	multiaplicación a la izquierda
+27E0	rombo partido por una línea horizontal
+27F5	flecha larga hacia la izquierda
+27F6	flecha larga hacia la derecha
+27F7	flecha larga izquierda y derecha
+2987	corchete de imagen de apertura (notación Z)
+2988	corchete de imagen de cierre (notación Z)
+2997	corchete de caparazón negro de apertura
+2998	corchete de caparazón negro de cierre
+29EB	rombo negro
+29FA	doble más
+29FB	triple más
+2A00	operador punto en círculo (n-ario)
+2A6A	tilde con punto encima
+2A6B	tilde con puntos ascendentes
+2B08	flecha negra hacia arriba a la derecha
+2B09	flecha negra hacia arriba a la izquierda
+2B0A	flecha negra hacia abajo a la derecha
+2B0B	flecha negra hacia abajo a la izquierda
+2B0C	flecha negra izquierda y derecha
+2B0D	flecha negra arriba y abajo
+2B12	cuadrado con la mitad superior negra
+2B13	cuadrado con la mitad inferior negra
+2B14	cuadrado con la mitad diagonal superior derecha negra
+2B15	cuadrado con la mitad diagonal inferior izquierda negra
+2B16	rombo con la mitad izquierda negra
+2B17	rombo con la mitad derecha negra
+2B18	rombo con la mitad superior negra
+2B19	rombo con la mitad inferior negra
+2B1A	cuadrado punteado
+2E18	interrobang invertido (⸘)
+2E1F	tilde con punto debajo
+2E22	medio corchete superior izquierdo
+2E23	medio corchete superior derecho
+2E24	medio corchete inferior izquierdo
+2E25	medio corchete inferior derecho
+2E2E	interrogación invertida (⸮)
+FEFF	espacio duro de ancho cero (BOM)
+FFF9	anotación interlineal: ancla
+FFFA	anotación interlineal: separador
+FFFB	anotación interlineal: terminador
+FFFC	carácter de sustitución de objeto
+FFFD	carácter de sustitución (�)
+27E6	corchete blanco de apertura (matemático)
+27E7	corchete blanco de cierre (matemático)
+27E8	corchete angular de apertura (matemático)
+27E9	corchete angular de cierre (matemático)
+27EA	corchete angular doble de apertura (matemático)
+27EB	corchete angular doble de cierre (matemático)
+02D1	medio signo de alargamiento
+FE73	fragmento de cola (árabe)
+A7F9	letra modificadora ligadura oe
+065A	signo vocálico v pequeña encima (árabe)
+2211	sumatorio
+220F	productorio

@@ -35,6 +35,15 @@ const C = ctx.Caracteres;
   assert.ok(primeros("simbolos", "interrogacion").includes("¿"));
   assert.ok(C.buscar("simbolos", "esquina doble").some((e) => e.ch === "╔"));
   assert.ok(primeros("simbolos", "raya").includes("—"));
+  // Nombres en español, también los que no tiene CLDR; nada en inglés.
+  const nombre = (ch) => C.cargados.simbolos.porCaracter.get(ch).nombre;
+  assert.equal(nombre("─"), "caja: línea horizontal fina");
+  assert.equal(nombre("▒"), "sombreado medio");
+  assert.equal(nombre("ñ"), "letra latina minúscula n con tilde");
+  assert.ok(C.cargados.simbolos.lista.every((e) => !/[A-Z]{4,}/.test(e.nombre.replace(/APL|ECU|PEAD|PEBD|BOM/g, ""))));
+  assert.ok(primeros("simbolos", "letra griega alfa").includes("α"));
+  assert.ok(primeros("simbolos", "caballo ajedrez").includes("♞"));
+  assert.equal(C.buscar("simbolos", "rightwards arrow").length, 0);
   // Sin texto: favoritos, recientes, frecuentes y todo.
   const vacio = C.buscar("simbolos", "", { favoritos: ["✓"], recientes: ["→"] });
   assert.deepEqual([vacio[0].seccion, vacio[0].ch, vacio[1].seccion], ["Favoritos", "✓", "Recientes"]);

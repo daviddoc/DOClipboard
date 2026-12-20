@@ -196,5 +196,5 @@ Opcional: un botón «Compilar todo».
 
 ## Emojis y símbolos
 
-Los mismos datos que el escritorio (`ui/caracteres.js`, `ui/datos/`, copiados por la tarea `copiarComun`). En el panel son dos chips más, «Emojis» y «Símbolos», o los prefijos `:` y `;`. Tocar escribe (en el teclado) o copia (en la app); una pulsación larga deja elegir el tono de un emoji o enseña el nombre y el código de un símbolo. Los favoritos vienen de `.doctext/caracteres.json` (se importa con lo demás; orden `caracteres` del núcleo); los recientes y el tono por defecto se guardan en el móvil. La fuente DejaVu Sans Mono va incrustada en `fuentes/dejavu-mono.css`, porque desde `file://` el WebView no carga fuentes sueltas.
+Los mismos datos que el escritorio (`ui/caracteres.js`, `ui/datos/`, copiados por la tarea `copiarComun`). En el panel son dos chips más, «Emojis» y «Símbolos», o los prefijos `:` y `;`. Tocar escribe (en el teclado) o copia (en la app); una pulsación larga deja elegir el tono de un emoji o enseña el nombre y el código de un símbolo. Los favoritos vienen de `.doctext/doclipboard/caracteres.json` (se importa con lo demás; orden `caracteres` del núcleo); los recientes y el tono por defecto se guardan en el móvil. La fuente DejaVu Sans Mono va incrustada en `fuentes/dejavu-mono.css`, porque desde `file://` el WebView no carga fuentes sueltas.
 

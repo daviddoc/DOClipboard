@@ -505,7 +505,7 @@ function aviso(texto, ms = 2600) {
 }
 
 /* ---------- Emojis y símbolos ----------
-   Favoritos: los de .doctext/caracteres.json (se editan en el escritorio).
+   Favoritos: los de .doctext/doclipboard/caracteres.json (se editan en el escritorio).
    Recientes: los de este dispositivo. Tocar escribe (o copia, en la app);
    pulsación larga: el tono de un emoji o el nombre de un símbolo. */
 

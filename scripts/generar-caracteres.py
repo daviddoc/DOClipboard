@@ -12,9 +12,10 @@ actualizar Unicode o cambiar el glosario):
   Kubuntu), con nombre y palabras clave en español (CLDR), atajos de GitHub
   y nombre en inglés para buscar, y sus variantes de tono de piel.
 - ui/datos/simbolos.js: todos los caracteres de DejaVu Sans Mono fuera del
-  ASCII básico, con nombre en español si CLDR lo tiene (si no, el oficial de
-  Unicode), palabras clave en español sacadas del glosario de abajo y el
-  bloque de Unicode en español.
+  ASCII básico, con nombre en español (scripts/nombres-simbolos-es.tsv, CLDR
+  o las reglas de scripts/nombres_es.py), palabras clave en español sacadas
+  del glosario de abajo y el bloque de Unicode en español. Nada en inglés:
+  la búsqueda es en español.
 - ui/fuentes/DejaVuSansMono.woff2: la fuente, para ver los símbolos igual en
   todos los equipos (en Windows no suele estar instalada), y
   ui/fuentes/dejavu-mono.css con la misma fuente incrustada (para Android).
@@ -28,6 +29,9 @@ from pathlib import Path
 
 from fontTools import unicodedata as fud
 from fontTools.ttLib import TTFont
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from nombres_es import traducir  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 MAX_EMOJI = 15.0  # Segoe UI Emoji (Windows 11) llega a 15.0
@@ -255,9 +259,20 @@ def cldr(raiz):
     return out
 
 
+def manuales():
+    out = {}
+    for linea in (RAIZ / "scripts/nombres-simbolos-es.tsv").read_text().splitlines():
+        if linea.strip() and not linea.startswith("#"):
+            cp, nombre = linea.split("\t", 1)
+            out[int(cp, 16)] = nombre.strip()
+    return out
+
+
 def simbolos(fuente, es):
     f = TTFont(fuente)
+    a_mano = manuales()
     lista, bloques = [], []
+    sin_traducir = []
     for cp in sorted(f.getBestCmap()):
         ch = chr(cp)
         if cp <= 0x7F or 0xE000 <= cp <= 0xF8FF or unicodedata.category(ch) in ("Cc", "Cs", "Co", "Cn"):
@@ -269,9 +284,16 @@ def simbolos(fuente, es):
         if bloque not in bloques:
             bloques.append(bloque)
         tts, kws = es.get(ch, ("", []))
-        nombre = tts or en.capitalize()
-        claves = " ".join(dict.fromkeys(" ".join([*kws, palabras_es(en), en.lower()]).split()))
+        # Nombre en español: a mano, CLDR o por familias. La búsqueda es solo en español.
+        nombre = a_mano.get(cp) or tts or traducir(en)
+        if not nombre:
+            sin_traducir.append(f"{cp:04X} {en}")
+            nombre = en.lower()
+        claves = " ".join(dict.fromkeys(" ".join([*kws, palabras_es(en)]).split()))
         lista.append([ch, nombre, claves, bloques.index(bloque), unicodedata.category(ch)])
+    if sin_traducir:
+        print(f"Sin nombre en español ({len(sin_traducir)}); añádelos a scripts/nombres-simbolos-es.tsv:")
+        print("\n".join(sin_traducir))
     return {"bloques": bloques, "lista": lista}
 
 

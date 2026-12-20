@@ -372,10 +372,10 @@ Para más adelante (sin decidir): LeanType con un parche mínimo («LeanType DOC
 
 - `:` emojis (Emoji 15.0, nombres en español de CLDR, tonos de piel) y `;` símbolos (los 3226 caracteres de DejaVu Sans Mono fuera del ASCII, con palabras clave en español, atajos ASCII como `;->` y por código `;U+2192`).
 - Cuadrícula con ficha del seleccionado; Enter pega, Mayús+Enter copia, Espacio marca, Tab elige tono, Ctrl+P favorito.
-- Favoritos y recientes en `.doctext/caracteres.json`, pensado para compartirlo con DOCText (formato en `docs/FORMATO.md`).
+- Todos los símbolos con nombre en español: CLDR (400), traducidos a mano (`scripts/nombres-simbolos-es.tsv`, unos 680) y por familias (`scripts/nombres_es.py`: letras, diacríticos, cajas…). La búsqueda es solo en español.
+- Favoritos y recientes en `.doctext/doclipboard/caracteres.json`: compartidos entre equipos, no con DOCText (formato en `docs/FORMATO.md`).
 - Atajos directos: Ctrl+Alt+. y Ctrl+Alt+, en Windows; `--emojis` y `--simbolos` en KDE.
 - Android: chips «Emojis» y «Símbolos» en el panel; favoritos del escritorio, recientes del móvil.
-- Pendiente: que DOCText use el mismo `caracteres.json` en su panel de emojis.
 
 ## 10. Riesgos
 

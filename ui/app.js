@@ -1323,7 +1323,7 @@ $gear.addEventListener("click", () => ($ajustes.hidden ? openSettings() : closeS
 /* ---------- Emojis (:) y símbolos (;) ----------
    Se buscan en sus propios datos (caracteres.js y datos/). Se ven en
    cuadrícula, con una ficha del seleccionado abajo. Favoritos y recientes
-   van en .doctext/caracteres.json (compartido entre equipos y con DOCText). */
+   van en .doctext/doclipboard/caracteres.json (compartido entre equipos; no con DOCText). */
 
 let car = { favoritos: { emojis: [], simbolos: [] }, recientes: { emojis: [], simbolos: [] } };
 let carLeido = false;
@@ -1363,7 +1363,7 @@ function filterCaracteres() {
   const res = Caracteres.buscar(tipo, queryText, { favoritos: car.favoritos[tipo], recientes: car.recientes[tipo] });
   view = res.map((e) => {
     const ch = tipo === "emojis" && e.tonos ? Caracteres.conTono(e, tono) : e.ch;
-    return { it: { key: `c:${ch}`, src: "c", tipo, ch, base: e.ch, nombre: e.nombre, seccion: e.seccion, tonos: e.tonos, cat: e.cat } };
+    return { it: { key: `c:${ch}`, src: "c", tipo, ch, base: e.ch, nombre: e.nombre, seccion: e.seccion, bloque: e.bloque, tonos: e.tonos, cat: e.cat } };
   });
   active = Math.min(active, Math.max(view.length - 1, 0));
 }
@@ -1381,7 +1381,7 @@ function carInfoHtml() {
   const fav = car.favoritos[it.tipo].includes(it.ch);
   const v = Caracteres.vista(it);
   return `<li id="carinfo" class="carinfo ${it.tipo}"><span class="grande">${esc(v.texto)}</span>` +
-    `<span class="texto"><span class="titulo">${esc(it.nombre)}</span> <span class="tenue">${esc(Caracteres.codigo(it.ch))} · ${esc(it.seccion)}</span></span>` +
+    `<span class="texto"><span class="titulo">${esc(it.nombre)}</span> <span class="tenue">${esc(Caracteres.codigo(it.ch))}${it.bloque ? ` · ${esc(it.bloque)}` : ""}</span></span>` +
     `${fav ? '<span class="meta">★ favorito</span>' : ""}</li>`;
 }
 

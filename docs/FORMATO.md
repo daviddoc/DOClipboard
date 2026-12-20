@@ -13,7 +13,7 @@ que debe leer y escribir exactamente esto.
 | Imágenes de la biblioteca | `.doctext/doclipboard/img/<huella>.<ext>` | Sí |
 | Órdenes propias | `.doctext/doclipboard/ordenes/*.js` | Sí |
 | Ajustes comunes | `.doctext/doclipboard/ajustes.json` | Sí |
-| Favoritos y recientes de emojis y símbolos | `.doctext/caracteres.json` | Sí (pensado para compartirlo también con DOCText) |
+| Favoritos y recientes de emojis y símbolos | `.doctext/doclipboard/caracteres.json` | Sí (solo DOClipboard) |
 | Etiquetas, snippets y personas | `.doctext/etiquetas.md`, `snippets.md`, `personas.md` | Sí (son de DOCText; DOClipboard solo los lee) |
 | Historial de copiado | `historial.sqlite` en los datos de la app | No |
 | Ajustes propios del equipo | `ajustes.json` en la configuración de la app | No |
@@ -206,9 +206,10 @@ para esto.
 
 ## 9. Emojis y símbolos: `caracteres.json`
 
-En la raíz de `.doctext` (no dentro de `doclipboard/`), porque no es solo de
-DOClipboard: DOCText puede leer y escribir el mismo archivo para su panel de
-emojis y símbolos. Sin carpeta de DOCText, en los datos de la app.
+En `.doctext/doclipboard/`, con la biblioteca: se comparte entre los equipos
+de DOClipboard y no lo usa DOCText. Sin carpeta de DOCText, en
+`doclipboard/` dentro de los datos de la app. (La compilación 20 lo guardaba
+en la raíz de `.doctext`; si lo encuentra allí, DOClipboard lo mueve.)
 
 ```json
 {
@@ -220,10 +221,12 @@ emojis y símbolos. Sin carpeta de DOCText, en los datos de la app.
 - Cada lista son caracteres tal cual (un emoji puede llevar su tono de piel).
 - `recientes`: lo último, primero; como mucho 32 por tipo. DOClipboard la
   reescribe al pegar.
-- Un programa que no conozca una clave la deja como está.
+- Una clave desconocida se conserva.
 - En Android se lee (favoritos); los recientes del móvil se quedan en el móvil.
 
 Los datos de los caracteres (nombres, palabras clave, grupos) no van aquí: están
 en `ui/datos/` y se generan con `scripts/generar-caracteres.py` (emojis de
-emojibase/CLDR en español; símbolos, todos los de DejaVu Sans Mono).
+emojibase/CLDR en español; símbolos, todos los de DejaVu Sans Mono, con
+nombre en español de `scripts/nombres-simbolos-es.tsv`, CLDR o las reglas de
+`scripts/nombres_es.py`).
 
