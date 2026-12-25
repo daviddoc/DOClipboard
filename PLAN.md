@@ -21,13 +21,13 @@ Documentación complementaria:
 |---|---|---|
 | Kubuntu 26.10 · KDE Plasma 6 · Wayland | 1 | Equipo de casa. Es el entorno difícil. |
 | Windows 11 (políticas M365 de la Junta) | 2 | Equipo del trabajo. `.exe` portable. |
-| Android | 3 | Versión sencilla: DOClipboard como teclado que se abre desde LeanType, con DOCText y la biblioteca en solo lectura; el historial lo lleva LeanType. Icono: `assets/icono-android.svg` (trazo blanco). Ver `docs/ANDROID.md`. |
+| Android | 3 | Versión sencilla: DOClipboard como teclado que se abre desde LeanType, con DOCText y la biblioteca en solo lectura; el historial lo lleva LeanType. Icono: `assets/icono-android.svg` (trazo blanco sobre fondo negro). Ver `docs/ANDROID.md`. |
 
 GNOME no es un objetivo: Mutter no implementa ningún protocolo de control del portapapeles.
 
 ## 2. Decisiones tomadas
 
-- **Icono de escritorio:** `assets/icono.svg` (azul `#0EA5E9`); de él salen `icon.png` e `icon.ico`.
+- **Icono de escritorio:** `assets/icono.svg` (degradado violeta `#A78BFA` → `#6D28D9` con el glifo de copia en blanco); de él salen `icon.png` (512 px) e `icon.ico` (16 a 256 px). La bandeja sigue con su glifo propio (`assets/bandeja-*.svg`).
 - **Icono de la bandeja (0.6):** solo el símbolo de copiar, `assets/bandeja-oscura.svg` (blanco, para bandejas oscuras) y `assets/bandeja-clara.svg` (gris oscuro), en PNG de 64 px en `src-tauri/icons/`. Cambia solo con el tema: en Windows, el de la barra de tareas (`SystemUsesLightTheme`); en KDE, el fondo de las ventanas del esquema de color (`kdeglobals`). Menú: Abrir, Ajustes y Salir; en Windows, el clic abre. En Linux necesita `libayatana-appindicator3-1`; si falta, no hay icono y la barra de estado lo dice.
 
 - **Tecnología:** Tauri 2, con núcleo en Rust e interfaz en HTML, CSS y JS sin framework ni paso de compilación de frontend.

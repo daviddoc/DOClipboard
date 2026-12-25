@@ -221,8 +221,8 @@ function rowHtml(it, i) {
   const n = picked.indexOf(it.key);
   const cls = [i === active ? "activo" : "", n >= 0 ? "marcado" : "", it.pinned && settings?.fijados_con_fondo ? "fijado" : ""].join(" ");
   const orden = `<span class="orden">${n >= 0 ? n + 1 : ""}</span>`;
-  const icon = `<span class="icono" aria-hidden="true">${it.src === "d" ? DOC_CATS[it.cat].icon : ""}</span>`;
-  const pin = it.pinned ? PIN : "";
+  // El pin va a la izquierda, en la columna del icono (los de DOCText no se fijan).
+  const icon = `<span class="icono">${it.src === "d" ? `<span aria-hidden="true">${DOC_CATS[it.cat].icon}</span>` : it.pinned ? PIN : ""}</span>`;
   const showCat = it.src === "b" && it.catName && !effScope.startsWith("cat:");
   let body, meta = "";
 
@@ -242,7 +242,7 @@ function rowHtml(it, i) {
     body = `<span class="texto">${highlight(line)}</span>`;
     meta = showCat ? esc(it.catName) : count > 1 ? `+${count - 1}${it.more ? "…" : ""} líneas` : "";
   }
-  return `<li class="${cls}" data-i="${i}" role="option">${orden}${icon}${body}<span class="meta">${meta}</span>${pin}</li>`;
+  return `<li class="${cls}" data-i="${i}" role="option">${orden}${icon}${body}<span class="meta">${meta}</span></li>`;
 }
 
 function render() {

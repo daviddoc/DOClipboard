@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fondo">#FCFCFB</color>
+    <!-- Fondo del icono de la app (también en modo oscuro). -->
+    <color name="icono_fondo">#000000</color>
 </resources>
