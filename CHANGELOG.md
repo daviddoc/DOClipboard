@@ -8,6 +8,8 @@ publicar, el flujo «Publicar versión» las pasa a su número
 
 ## [Sin publicar]
 
+## [0.7.1] - 2026-12-26
+
 ### Mejoras
 
 - **Iconos nuevos** en todas las plataformas: el marco DOC con dos hojas. En Linux y Windows, degradado gris pizarra; en Android, marco negro con trazo blanco (también en los iconos temáticos de Android 13 y posteriores).
