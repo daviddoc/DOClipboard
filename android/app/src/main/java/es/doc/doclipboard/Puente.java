@@ -178,10 +178,10 @@ final class Puente {
     }
 
     @JavascriptInterface
-    public void descargarActualizacion(long compilacion) {
+    public void descargarActualizacion() {
         if (ctx instanceof android.app.Activity) {
             android.app.Activity a = (android.app.Activity) ctx;
-            ui.post(() -> Actualizacion.descargar(a, web, compilacion));
+            ui.post(() -> Actualizacion.descargar(a, web));
         }
     }
 

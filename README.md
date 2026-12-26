@@ -186,6 +186,8 @@ Ctrl+T traduce el item activo (o los marcados) sin enviar el texto fuera del equ
 | Espacio | Marcar o desmarcar, si no estás escribiendo una búsqueda (aparece su número de orden) |
 | Ctrl+Espacio | Marcar o desmarcar siempre |
 | Mayús+↑ / ↓ | Marcar seguidos |
+| RePág / AvPág | Subir o bajar una página (con Mayús, marcando) |
+| Inicio / Fin | Ir al primero o al último. Mientras escribes en el buscador mueven el cursor del texto; Ctrl+Inicio y Ctrl+Fin van siempre a la lista |
 | Ctrl+Enter | Pegar los marcados, uno por línea |
 | Alt+Enter | Pegar los marcados todo seguido, separados por un espacio |
 | Ctrl+Mayús+Enter | Pegar los marcados en párrafos (línea en blanco entre ellos) |
@@ -241,19 +243,35 @@ Los ajustes se cambian desde el engranaje (Ctrl+,) y se aplican al momento:
 
 Si al pegar a veces no aparece nada, sube `focus_delay_ms`.
 
-La versión exacta está al final de los ajustes (y en el icono de la bandeja; en Android, en sus ajustes): por ejemplo «0.6.0 · compilación 57 · d0ecf94», con el número de la ejecución de GitHub Actions y el código del cambio. Así se sabe qué compilación está abierta.
+La versión exacta está al final de los ajustes (y en el icono de la bandeja; en Android, en sus ajustes): por ejemplo «0.7.0 · compilación 57 · d0ecf94», con el número de la ejecución de GitHub Actions y el código del cambio. Así se sabe qué compilación está abierta.
 
 ## Actualizaciones
 
-Cada compilación de GitHub Actions se publica en una única release, [**ultima**](https://github.com/daviddoc/DOClipboard/releases/tag/ultima) (rolling release: cada compilación sustituye a la anterior y no se acumulan versiones). Junto a cada ejecutable va un `.json` con su número de compilación, su commit, su tamaño y su SHA-256 (lo escribe `scripts/publicar.sh`).
+Cada versión tiene su número (0.7.0, 0.7.1…) y su propia release en [GitHub](https://github.com/daviddoc/DOClipboard/releases), con las novedades de [`CHANGELOG.md`](CHANGELOG.md). Solo hay un canal: la última versión publicada es la que instalan las apps. Junto a cada ejecutable va un `.json` con su versión, su compilación, su commit, su tamaño y su SHA-256 (lo escribe `scripts/publicar.py`).
 
-- **Windows y Linux.** Al arrancar (y al abrir la ventana si hace más de 6 horas de la última vez) DOClipboard mira si hay una compilación más nueva. Si la hay, el pie lo dice con un botón **Actualizar y reiniciar**; también en Ajustes, que tiene además **Buscar actualizaciones**. Nunca se actualiza sin pedírselo. Al actualizar descarga el ejecutable, comprueba tamaño y SHA-256, lo pone en lugar del actual (misma carpeta, mismo nombre) y se reinicia; el historial y los ajustes no se tocan. En Windows el `.exe` antiguo se aparta como `.exe.old` y se borra en el siguiente arranque. Una compilación local no se actualiza.
-- **Android.** Al abrir la app se mira lo mismo. Si hay compilación nueva aparece una barra con **Descargar**: baja el APK y abre el instalador de Android (la primera vez pide permitir que DOClipboard instale apps). En Ajustes → Actualizaciones están **Buscar ahora** y **Descargar en el navegador**.
+| Plataforma | Archivo | Manifiesto |
+|---|---|---|
+| Linux | `DOClipboard-0.7.0-linux-x86_64` | `DOClipboard-linux-x86_64.json` |
+| Windows | `DOClipboard-0.7.0-windows-x64.exe` | `DOClipboard-windows-x64.json` |
+| Android | `DOClipboard-0.7.0-android-arm64.apk` | `DOClipboard-android-arm64.json` |
 
-Para que las apps puedan consultar la release, el repositorio tiene que ser público.
+- **Windows y Linux.** Al arrancar (y al abrir la ventana si hace más de 6 horas de la última vez) DOClipboard pregunta a GitHub cuál es la última versión. Si es más nueva que la instalada, el pie lo dice con un botón **Actualizar y reiniciar**; en Ajustes salen además la fecha, el tamaño y las novedades, **Buscar actualizaciones** y **Ver las versiones en GitHub**. Nunca se actualiza sin pedírselo. Al actualizar descarga el ejecutable, comprueba tamaño y SHA-256, lo pone en lugar del actual (misma carpeta, mismo nombre) y se reinicia; el historial y los ajustes no se tocan. En Windows el `.exe` antiguo se aparta como `.exe.old` y se borra en el siguiente arranque. Una compilación local no se actualiza.
+- **Android.** Al abrir la app se mira lo mismo. Si hay versión nueva aparece una barra con **Descargar**: baja el APK, lo comprueba y abre el instalador de Android (la primera vez pide permitir que DOClipboard instale apps). En Ajustes → Actualizaciones están las novedades, **Buscar ahora** y **Ver las versiones en GitHub**.
+
+Las releases en borrador o marcadas como prerelease no se ofrecen nunca. Para que las apps puedan consultar las releases, el repositorio tiene que ser público.
+
+### Publicar una versión
+
+1. Las novedades se van apuntando en `CHANGELOG.md`, en «Sin publicar».
+2. En GitHub: **Actions → Publicar versión → Run workflow**, y se elige el tipo: **parche** (0.7.0 → 0.7.1, correcciones), **menor** (0.7.0 → 0.8.0, funciones nuevas) o **mayor** (0.7.0 → 1.0.0).
+3. El flujo sube el número de versión en `Cargo.toml`, pasa las notas de «Sin publicar» a la versión nueva, hace el commit y la etiqueta (`v0.8.0`) y crea la release en borrador. Compila Linux, Windows y Android desde esa etiqueta, sube los tres ejecutables con su manifiesto, comprueba que están los tres y solo entonces publica la release.
+4. Si falla una plataforma, la release se queda en borrador y ninguna app la ve: se arregla y se vuelve a lanzar **solo el trabajo que falló** («Re-run failed jobs»), no el flujo entero (eso subiría otra versión).
+
+Después hay que hacer `git pull`, porque el flujo deja un commit «Versión X» en `main`. Los flujos de cada plataforma siguen pudiéndose lanzar a mano para probar una compilación: entonces no publican nada.
 
 ## Documentación
 
+- [`CHANGELOG.md`](CHANGELOG.md): novedades de cada versión.
 - [`PLAN.md`](PLAN.md): plan, decisiones y estado de cada fase.
 - [`docs/FORMATO.md`](docs/FORMATO.md): formato de todos los archivos (biblioteca, ajustes, órdenes, importación desde la 0.5).
 - [`docs/ANDROID.md`](docs/ANDROID.md): investigación y decisiones para la versión de Android.

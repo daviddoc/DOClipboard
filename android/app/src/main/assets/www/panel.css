@@ -501,3 +501,16 @@ code { font-size: 12px; overflow-wrap: anywhere; }
 #hoja-acciones button.tono { min-width: 52px; font-size: 30px; padding: 6px; }
 .campo-tono { display: grid; gap: 6px; margin: 12px 0 4px; }
 .campo-tono select { min-height: 44px; padding: 0 10px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); color: var(--texto); font: inherit; }
+
+.notas-version {
+  margin: 4px 0 10px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--marca);
+  border-radius: 0 var(--radio) var(--radio) 0;
+  background: var(--superficie);
+  line-height: 1.45;
+}
+.notas-version h3 { margin: 8px 0 2px; font-size: 14px; }
+.notas-version ul { margin: 2px 0; padding-left: 20px; }
+.notas-version p { margin: 2px 0; }
+#actualizacion-texto { cursor: pointer; }

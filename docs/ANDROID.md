@@ -192,7 +192,7 @@ Opcional: un botón «Compilar todo».
 
 ## Actualizaciones
 
-`Actualizacion.java` lee `DOClipboard-android.json` de la release «ultima» al abrir la app (como mucho cada 5 minutos) y compara su `compilacion` con el `versionCode` instalado. «Descargar» usa DownloadManager (en la carpeta propia de la app, sin permisos de almacenamiento) y abre el instalador con el permiso `REQUEST_INSTALL_PACKAGES`. Android solo instala encima si el APK va firmado con la misma clave (`android/app/doclipboard.keystore`).
+`Actualizacion.java` pregunta a la API de GitHub por la última release publicada (`releases/latest`, que nunca devuelve borradores ni prereleases) al abrir la app (como mucho cada 5 minutos), lee su `DOClipboard-android-arm64.json` y compara su `version_code` con el `versionCode` instalado. El `versionCode` sale de la versión de `src-tauri/Cargo.toml`: MAYOR×1 000 000 + MENOR×10 000 + PARCHE×100 (0.7.0 → 70000), así que siempre sube. «Descargar» usa DownloadManager (en la carpeta propia de la app, sin permisos de almacenamiento), comprueba tamaño y SHA-256 y abre el instalador con el permiso `REQUEST_INSTALL_PACKAGES`. Android solo instala encima si el APK va firmado con la misma clave (`android/app/doclipboard.keystore`).
 
 ## Emojis y símbolos
 

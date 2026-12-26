@@ -472,20 +472,43 @@ function siguienteAltura() {
 
 let nuevaVersion = null, descargando = false;
 
+const megas = (b) => `${(b / 1048576).toFixed(1).replace(".", ",")} MB`;
+const fechaCorta = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }); };
+
+/** Las notas de la versión (Markdown sencillo de CHANGELOG.md) como HTML. */
+function notasHtml(md) {
+  let html = "", lista = false;
+  const cerrar = () => { if (lista) { html += "</ul>"; lista = false; } };
+  const inline = (x) => esc(x).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`(.+?)`/g, "<code>$1</code>");
+  for (const linea of String(md || "").split("\n")) {
+    const t = linea.trim();
+    if (/^#{1,6}\s/.test(t)) { cerrar(); html += `<h3>${inline(t.replace(/^#+\s*/, ""))}</h3>`; }
+    else if (/^[-*]\s/.test(t)) { if (!lista) { html += "<ul>"; lista = true; } html += `<li>${inline(t.slice(2))}</li>`; }
+    else if (t) { cerrar(); html += `<p>${inline(t)}</p>`; }
+  }
+  cerrar();
+  return html;
+}
+
 function pintarActualizacion() {
   const n = nuevaVersion;
   $("actualizacion").hidden = !n || MODO !== "app";
   $("actualizacion").classList.remove("fallo");
   $("b-descargar").hidden = false;
   $("b-descargar").textContent = "Descargar";
-  if (n) $("actualizacion-texto").textContent = `Compilación ${n.compilacion} disponible`;
-  $("actualizacion-estado").textContent = n ? `Compilación ${n.compilacion} disponible (${n.commit}).` : "";
+  if (n) $("actualizacion-texto").textContent = `Versión ${n.version} disponible (${megas(n.tamano)})`;
+  $("actualizacion-estado").textContent = n
+    ? `Versión ${n.version} disponible · ${fechaCorta(n.fecha)} · ${megas(n.tamano)} (instalada: ${n.instalada}).` : "";
+  $("notas-version").hidden = !n?.notas;
+  $("notas-version").innerHTML = n?.notas ? notasHtml(n.notas) : "";
 }
 
 $("b-descargar").addEventListener("click", () => {
   if (!nuevaVersion || descargando) return;
-  A.descargarActualizacion(nuevaVersion.compilacion);
+  A.descargarActualizacion();
 });
+// Tocar el aviso (fuera del botón) lleva a Ajustes, donde están las novedades.
+$("actualizacion-texto").addEventListener("click", () => abrirAjustes());
 $("b-buscar-act").addEventListener("click", () => {
   $("actualizacion-estado").textContent = "Comprobando…";
   A.buscarActualizacion(true);
@@ -704,7 +727,7 @@ window.panel = {
     A.actualizar(false);
     if (MODO === "app") A.buscarActualizacion(false);
   },
-  /** Respuesta de A.buscarActualizacion: la compilación nueva (o null) y, si se buscó a mano, un mensaje. */
+  /** Respuesta de A.buscarActualizacion: la versión nueva (o null) y, si se buscó a mano, un mensaje. */
   hayActualizacion(n, mensaje) {
     nuevaVersion = n;
     descargando = false;

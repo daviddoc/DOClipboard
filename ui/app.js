@@ -220,9 +220,12 @@ function firstLine(text) {
 function rowHtml(it, i) {
   const n = picked.indexOf(it.key);
   const cls = [i === active ? "activo" : "", n >= 0 ? "marcado" : "", it.pinned && settings?.fijados_con_fondo ? "fijado" : ""].join(" ");
-  const orden = `<span class="orden">${n >= 0 ? n + 1 : ""}</span>`;
-  // El pin va a la izquierda, en la columna del icono (los de DOCText no se fijan).
-  const icon = `<span class="icono">${it.src === "d" ? `<span aria-hidden="true">${DOC_CATS[it.cat].icon}</span>` : it.pinned ? PIN : ""}</span>`;
+  // Una sola columna a la izquierda: el número de orden si está marcado; si no,
+  // el pin (fijados) o el icono de la categoría de DOCText.
+  const icon = `<span class="icono">${
+    n >= 0 ? `<span class="orden">${n + 1}</span>`
+      : it.src === "d" ? `<span aria-hidden="true">${DOC_CATS[it.cat].icon}</span>`
+      : it.pinned ? PIN : ""}</span>`;
   const showCat = it.src === "b" && it.catName && !effScope.startsWith("cat:");
   let body, meta = "";
 
@@ -242,7 +245,7 @@ function rowHtml(it, i) {
     body = `<span class="texto">${highlight(line)}</span>`;
     meta = showCat ? esc(it.catName) : count > 1 ? `+${count - 1}${it.more ? "…" : ""} líneas` : "";
   }
-  return `<li class="${cls}" data-i="${i}" role="option">${orden}${icon}${body}<span class="meta">${meta}</span></li>`;
+  return `<li class="${cls}" data-i="${i}" role="option">${icon}${body}<span class="meta">${meta}</span></li>`;
 }
 
 function render() {
@@ -329,7 +332,7 @@ function renderFooter() {
     if (msg && (msg.startsWith("Descargando") || msg.startsWith("Reiniciando") || msg.startsWith("No se pudo actualizar"))) {
       parts.push(`<span class="${msg.startsWith("No") ? "mal" : "nueva"}">${esc(msg)}</span>`);
     } else if (n) {
-      parts.push(`<span class="nueva">Compilación ${n.compilacion} disponible</span> <button type="button" class="actualizar" data-accion="actualizar">Actualizar y reiniciar</button>`);
+      parts.push(`<span class="nueva">Versión ${esc(n.version)} disponible</span> <button type="button" class="actualizar" data-accion="actualizar">Actualizar y reiniciar</button>`);
     }
     if (lastError) parts.push(`<span class="mal">${esc(String(lastError))}</span>`);
     if (status.capture_error) parts.push(`<span class="mal">Captura: ${esc(status.capture_error)}</span>`);
@@ -351,6 +354,12 @@ function renderFooter() {
 /* ---------- Acciones sobre items ---------- */
 
 const activeItem = () => view[active]?.it;
+
+/** Cuántas filas caben en la lista (para RePág y AvPág). */
+function filasVisibles() {
+  const fila = $list.querySelector("li[data-i]")?.offsetHeight || 34;
+  return Math.max(1, Math.floor($list.clientHeight / fila) - 1);
+}
 
 function move(delta, extend) {
   navegando = true;
@@ -1636,11 +1645,14 @@ document.addEventListener("keydown", (e) => {
     if (ctrl) reorderActive(k === "ArrowDown" ? 1 : -1);
     else move(k === "ArrowDown" ? 1 : -1, shift);
   } else if (k === "PageDown" || k === "PageUp") {
+    // Una página de lo que se ve.
     e.preventDefault();
-    move(k === "PageDown" ? 8 : -8, shift);
-  } else if (ctrl && (k === "Home" || k === "End")) {
+    move((k === "PageDown" ? 1 : -1) * filasVisibles(), shift);
+  } else if ((k === "Home" || k === "End") && (ctrl || navegando || !$q.value)) {
+    // Inicio y Fin van al primero y al último; mientras se escribe, mueven el
+    // cursor del buscador (Ctrl Inicio y Ctrl Fin van siempre a la lista).
     e.preventDefault();
-    move(k === "End" ? view.length : -view.length, false);
+    move(k === "End" ? view.length : -view.length, shift);
   } else if ((ctrl && e.code === "Space") || (k === " " && !ctrl && !alt && (navegando || !$q.value))) {
     // Espacio marca si no se está escribiendo una búsqueda (o tras moverse con las flechas).
     e.preventDefault();
@@ -1775,10 +1787,36 @@ listen("status", (s) => { status = s; renderFooter(); paintUpdate(); });
 /* ---------- Actualizaciones ----------
    Rust mira al arrancar si hay una compilación nueva; aquí solo se avisa y
    se actualiza cuando se pide. */
+let versionInstalada = "";
+
+function fechaCorta(iso) {
+  const d = iso ? new Date(iso) : null;
+  return d && !isNaN(d) ? d.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) : "";
+}
+
+/** Las notas de la versión (Markdown sencillo de CHANGELOG.md) como HTML. */
+function notasHtml(md) {
+  let html = "", lista = false;
+  const cerrar = () => { if (lista) { html += "</ul>"; lista = false; } };
+  for (const linea of String(md || "").split("\n")) {
+    const t = linea.trim();
+    const inline = (x) => esc(x).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`(.+?)`/g, "<code>$1</code>");
+    if (/^#{1,6}\s/.test(t)) { cerrar(); html += `<h4>${inline(t.replace(/^#+\s*/, ""))}</h4>`; }
+    else if (/^[-*]\s/.test(t)) { if (!lista) { html += "<ul>"; lista = true; } html += `<li>${inline(t.slice(2))}</li>`; }
+    else if (t) { cerrar(); html += `<p>${inline(t)}</p>`; }
+  }
+  cerrar();
+  return html;
+}
+
 function paintUpdate() {
   const n = status?.actualizacion, msg = status?.actualizando;
-  $("estado-actualizacion").textContent = msg || (n ? `Compilación ${n.compilacion} disponible (${n.commit}).` : "");
+  const detalle = n ? [`Versión ${n.version} disponible`, fechaCorta(n.fecha), size(n.tamano)].filter(Boolean).join(" · ") + "." : "";
+  $("estado-actualizacion").textContent = msg || detalle;
   $("actualizar-ajustes").hidden = !n || Boolean(msg?.startsWith("Descargando"));
+  const notas = $("notas-version");
+  notas.hidden = !n?.notas;
+  notas.innerHTML = n?.notas ? `<p class="tenue">Novedades de la ${esc(n.version)} (instalada: ${esc(versionInstalada.split(" ")[0])}):</p>` + notasHtml(n.notas) : "";
 }
 const pedirActualizacion = () => call("actualizar").catch((e) => flash(String(e)));
 document.querySelector("footer").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
@@ -1786,6 +1824,7 @@ document.querySelector("footer").addEventListener("click", (e) => {
   if (e.target.closest('[data-accion="actualizar"]')) pedirActualizacion();
 });
 $("actualizar-ajustes").addEventListener("click", pedirActualizacion);
+$("ver-versiones").addEventListener("click", () => call("abrir_versiones", { url: status?.actualizacion?.pagina || null }).catch((e) => flash(String(e))));
 $("buscar-actualizacion").addEventListener("click", () => {
   $("estado-actualizacion").textContent = "Comprobando…";
   call("buscar_actualizaciones");
@@ -1804,6 +1843,7 @@ window.addEventListener("focus", () => { if ($ajustes.hidden && !editing) $q.foc
 
 (async () => {
   const ini = await call("initial");
+  versionInstalada = ini?.version || "";
   if (ini) {
     hist = ini.historial;
     lib = ini.biblioteca;

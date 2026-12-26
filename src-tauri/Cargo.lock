@@ -936,6 +936,7 @@ dependencies = [
  "nucleo",
  "rusqlite",
  "ruzstd",
+ "semver",
  "serde",
  "serde_json",
  "sha2 0.11.3",

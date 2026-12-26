@@ -4,7 +4,7 @@ Gestor de portapapeles para teclado, con aspecto de lanzador al estilo de KRunne
 Una biblioteca de items en Markdown dentro de la carpeta `.doctext` de DOCText,
 compartida entre casa y trabajo mediante OneDrive educa, e historial local en cada equipo.
 
-Estado: **fase 6** (biblioteca en Markdown, 0.6.0) y fases **A0–A1** de Android hechas, pendientes de probar.
+Estado: **0.7.0**: fases 6 y 7 (emojis y símbolos), Android A0–A1 y actualización desde GitHub con versiones numeradas.
 Pendiente también: probar la fase 3 (Windows y sincronización) en el equipo del trabajo.
 Siguiente: versión de Android (sección 9, fases A; detalle en `docs/ANDROID.md`).
 
@@ -35,6 +35,7 @@ GNOME no es un objetivo: Mutter no implementa ningún protocolo de control del p
 - **Qué se sincroniza:** la biblioteca (un archivo Markdown por categoría, en `.doctext/doclipboard/`), sus imágenes, las órdenes propias y los ajustes comunes. **El historial no se sincroniza**, ni los ajustes propios de cada equipo, ni los modelos de traducción.
 - **Biblioteca en Markdown (desde la 0.6):** legible y editable a mano (DOCText, Obsidian, Acode), con el formato de los snippets de DOCText, y fácil de leer desde Android. Sustituye al registro de cambios por equipo de la 0.5, que evitaba conflictos pero era ilegible. Formato en `docs/FORMATO.md`.
 - **Ajustes en dos archivos (desde la 0.6):** los comunes (fechas, CSV, idiomas, destino de las órdenes, pegar sin formato) viajan con la biblioteca; los propios del equipo (ruta de `.doctext`, atajo, retardos, tema, límite del historial) se quedan en local.
+- **Versiones numeradas (desde la 0.7):** cada versión es una release de GitHub con número SemVer, etiqueta `vX.Y.Z` y notas de `CHANGELOG.md`, que publica el flujo «Publicar versión». Un único canal (estable), porque el programa es para uso propio. La versión sale solo de `src-tauri/Cargo.toml` (Tauri y Android la leen de ahí). Sustituye a la release «ultima» (rolling release), en la que no se sabía qué cambiaba entre compilaciones. La firma del APK sigue siendo la del repositorio, y la integridad de cada descarga se comprueba con tamaño y SHA-256 por HTTPS (sin firma propia de las actualizaciones). Detalle en el README («Actualizaciones»).
 - **Android:** el historial lo lleva LeanType; DOClipboard aporta DOCText y la biblioteca como un teclado que se abre desde LeanType. Sin modificar LeanType por ahora.
 - **Traducción:** local y sin conexión, con Bergamot (el motor de Firefox Translations). El texto nunca sale del equipo.
 - **Lenguaje de órdenes:** JavaScript.

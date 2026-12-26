@@ -2,6 +2,13 @@ plugins {
     id 'com.android.application'
 }
 
+// Versión de la app: la de src-tauri/Cargo.toml.
+def versionApp = (new File(rootDir, '../src-tauri/Cargo.toml').text =~ /(?m)^version\s*=\s*"([^"]+)"/)[0][1]
+def codigoAndroid(String v) {
+    def p = v.tokenize('-')[0].tokenize('.').collect { it.toInteger() }
+    return p[0] * 1000000 + p[1] * 10000 + p[2] * 100
+}
+
 android {
     namespace 'es.doc.doclipboard'
     compileSdk 35
@@ -10,12 +17,14 @@ android {
         applicationId 'es.doc.doclipboard'
         minSdk 28
         targetSdk 34 // 34: sin el «de borde a borde» obligatorio de Android 15
-        // Cada compilación de GitHub Actions sube el número: cada APK se instala encima de la anterior.
-        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
-        // Como en el escritorio: «0.6.0 · compilación 57 · d0ecf94», o «compilación local».
+        // La versión sale de src-tauri/Cargo.toml (la única fuente; ver scripts/version.py).
+        // versionCode: 0.7.1 → 70100, siempre crece entre versiones (el de antes de las
+        // versiones era el número de compilación, como mucho unos cientos).
+        versionCode(codigoAndroid(versionApp))
+        // Como en el escritorio: «0.7.1 · compilación 57 · d0ecf94», o «compilación local».
         versionName(System.getenv('GITHUB_RUN_NUMBER')
-                ? "0.6.0 · compilación ${System.getenv('GITHUB_RUN_NUMBER')} · ${(System.getenv('GITHUB_SHA') ?: '').take(7)}"
-                : '0.6.0 · compilación local')
+                ? "${versionApp} · compilación ${System.getenv('GITHUB_RUN_NUMBER')} · ${(System.getenv('GITHUB_SHA') ?: '').take(7)}"
+                : "${versionApp} · compilación local")
         ndk {
             // Móvil y tabletas de 64 bits (arm64). El núcleo en Rust se compila solo para esto.
             abiFilters 'arm64-v8a'

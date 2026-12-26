@@ -1,17 +1,30 @@
 name: Compilar para Linux
 
-# Solo se ejecuta a mano: pestaña Actions > «Compilar para Linux» > Run workflow.
+# A mano (Actions > «Compilar para Linux» > Run workflow): compilación de prueba,
+# solo queda como archivo descargable en Actions.
+# Desde «Publicar versión» (publicar.yml): compila la etiqueta y sube el archivo
+# y su .json a la release en borrador.
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: Etiqueta de la versión (vX.Y.Z)
+        type: string
+        required: true
 
 permissions:
-  contents: write  # para publicar en la release «ultima»
+  contents: read
 
 jobs:
   linux:
+    permissions:
+      contents: write  # subir a la release en borrador
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Dependencias del sistema
         run: |
@@ -49,7 +62,8 @@ jobs:
           path: dist/DOClipboard-linux
           retention-days: 30
 
-      - name: Publicar en la release «ultima»
+      - name: Subir a la release
+        if: ${{ inputs.tag }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/publicar.sh dist/DOClipboard-linux linux
+        run: python3 scripts/publicar.py subir dist/DOClipboard-linux linux x86_64 ${{ inputs.tag }}

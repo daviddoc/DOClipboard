@@ -166,8 +166,9 @@ mark {
 
 .pin {
   display: block;
-  width: 12px;
-  height: 12px;
+  width: 15px;
+  height: 15px;
+  margin: 0 auto;
   fill: var(--secundario);
 }
 
@@ -389,7 +390,9 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 /* Símbolo de la categoría de DOCText: el mismo que la invoca allí. */
 .icono {
   flex: none;
-  width: 12px;
+  display: grid;
+  place-items: center;
+  width: 20px;
   color: var(--secundario);
   font-weight: 600;
   text-align: center;
@@ -735,3 +738,16 @@ body.redimensionando, body.redimensionando * { cursor: inherit !important; }
 #list.rejilla li.carinfo .grande { min-width: 40px; font-size: 30px; line-height: 1; text-align: center; }
 #list.rejilla li.carinfo.simbolos .grande { font-family: "DOC DejaVu Sans Mono", "DejaVu Sans Mono", monospace; }
 #list.rejilla li.carinfo .texto { flex: 1; min-width: 0; }
+
+.notas-version {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--seleccion);
+  background: var(--superficie);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.notas-version h4 { margin: 8px 0 2px; font-size: 13px; }
+.notas-version ul { margin: 2px 0; padding-left: 18px; }
+.notas-version p { margin: 2px 0; }
+.notas-version code { font-family: "DOC DejaVu Sans Mono", monospace; font-size: 12px; }

@@ -77,7 +77,7 @@ fn buscar_actualizacion(app: &AppHandle, state: &AppState, manual: bool) {
                 Ok(n) => {
                     if manual && n.is_none() {
                         s.actualizando = Some(match actualizacion::compilacion_actual() {
-                            Some(_) => "Tienes la última compilación.".into(),
+                            Some(_) => format!("Tienes la última versión ({}).", env!("CARGO_PKG_VERSION")),
                             None => "Es una compilación local: no se actualiza.".into(),
                         });
                     } else if s.actualizando.as_deref().is_some_and(|m| !m.starts_with("Descargando")) {
@@ -91,6 +91,20 @@ fn buscar_actualizacion(app: &AppHandle, state: &AppState, manual: bool) {
         }
         emit_status(&app, &state);
     });
+}
+
+/// Abre en el navegador una página de las releases de DOClipboard (y nada más).
+#[tauri::command]
+fn abrir_versiones(url: Option<String>) -> Res<()> {
+    let url = url.unwrap_or_else(|| actualizacion::VERSIONES.to_string());
+    if !url.starts_with(actualizacion::VERSIONES) {
+        return Err("Solo se abren las páginas de las versiones de DOClipboard.".into());
+    }
+    #[cfg(windows)]
+    let r = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url]).spawn();
+    #[cfg(not(windows))]
+    let r = std::process::Command::new("xdg-open").arg(&url).spawn();
+    r.map(|_| ()).map_err(|e| format!("No se pudo abrir el navegador: {e}"))
 }
 
 #[tauri::command]
@@ -108,7 +122,7 @@ fn actualizar(app: AppHandle, state: State<'_, AppState>) -> Res<()> {
             return Ok(());
         }
         let n = s.actualizacion.clone().ok_or("No hay ninguna compilación nueva.")?;
-        s.actualizando = Some(format!("Descargando la compilación {}…", n.compilacion));
+        s.actualizando = Some(format!("Descargando la versión {}…", n.version));
         n
     };
     emit_status(&app, &state);
@@ -117,7 +131,7 @@ fn actualizar(app: AppHandle, state: State<'_, AppState>) -> Res<()> {
         let progreso = |hecho: u64, total: u64| {
             let pct = if total > 0 { hecho * 100 / total } else { 0 };
             if ultimo.swap(pct, std::sync::atomic::Ordering::Relaxed) != pct {
-                state.status.lock().unwrap().actualizando = Some(format!("Descargando la compilación {}… {pct} %", nueva.compilacion));
+                state.status.lock().unwrap().actualizando = Some(format!("Descargando la versión {}… {pct} %", nueva.version));
                 emit_status(&app, &state);
             }
         };
@@ -1159,6 +1173,7 @@ fn main() {
             ventana_tamano,
             buscar_actualizaciones,
             actualizar,
+            abrir_versiones,
             item_full,
             pin,
             save_to,
