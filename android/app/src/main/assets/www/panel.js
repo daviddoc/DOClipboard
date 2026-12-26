@@ -203,7 +203,8 @@ function firstLine(text) {
 function rowHtml(v, i) {
   if (v.sep) return `<li class="seccion">${esc(v.sep)}</li>`;
   const it = v.it;
-  const icon = it.src === "d" ? DOC_CATS[it.cat].icon : "";
+  // Una sola columna a la izquierda: el icono de DOCText o, si está fijado, el pin.
+  const icon = it.src === "d" ? DOC_CATS[it.cat].icon : it.pinned ? PIN : "";
   let l1, l2 = "", lead = "", tail = "";
   if (it.kind === "image") {
     lead = it.thumb ? `<img class="mini" src="${it.thumb}" alt="">` : "";
@@ -223,7 +224,7 @@ function rowHtml(v, i) {
   return `<li class="item" data-i="${i}" role="option">` +
     `<span class="icono" aria-hidden="true">${icon}</span>${lead}` +
     `<span class="cuerpo"><span class="linea1">${l1}</span>${l2 ? `<span class="linea2">${l2}</span>` : ""}</span>` +
-    `${it.pinned ? PIN : ""}${tail}</li>`;
+    `${tail}</li>`;
 }
 
 function render() {

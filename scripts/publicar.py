@@ -58,11 +58,18 @@ def sha256(ruta):
     return h.hexdigest()
 
 
+def commit():
+    """Commit corto de lo que se compila (la etiqueta). GITHUB_SHA no vale: desde
+    «Publicar versión» es el commit de antes del cambio de versión."""
+    return subprocess.run(["git", "rev-parse", "--short=7", "HEAD"], capture_output=True,
+                          text=True, check=True).stdout.strip()
+
+
 def manifiesto(ruta, version, plataforma, arquitectura, tag):
     datos = {
         "version": version,
         "compilacion": int(os.environ.get("GITHUB_RUN_NUMBER", "0")),
-        "commit": os.environ.get("GITHUB_SHA", "")[:7],
+        "commit": commit(),
         "fecha": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "plataforma": plataforma,
         "arquitectura": arquitectura,
@@ -129,7 +136,7 @@ def transicion(tag):
             shutil.move(Path(d, binario), antiguo)
             # Compilación muy alta: las instalaciones antiguas comparan solo ese número.
             datos = {"plataforma": plataforma, "version": version, "compilacion": 1_000_000,
-                     "commit": os.environ.get("GITHUB_SHA", "")[:7], "archivo": antiguo.name,
+                     "commit": commit(), "archivo": antiguo.name,
                      "tamano": antiguo.stat().st_size, "sha256": sha256(antiguo)}
             js = Path(d, f"{NOMBRE}-{plataforma}.json")
             js.write_text(json.dumps(datos, indent=2) + "\n")

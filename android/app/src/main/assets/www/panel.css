@@ -222,10 +222,11 @@ button {
 
 .icono {
   flex: none;
-  width: 16px;
+  display: grid;
+  place-items: center;
+  width: 20px;
   color: var(--marca);
   font-weight: 700;
-  text-align: center;
 }
 
 .cuerpo { flex: 1; min-width: 0; }
@@ -243,7 +244,7 @@ mark { background: none; color: var(--marca); font-weight: 700; }
   border-radius: 4px;
 }
 
-.pin { flex: none; width: 15px; height: 15px; margin-right: 6px; color: var(--tenue); }
+.pin { width: 15px; height: 15px; color: var(--tenue); }
 
 .mas {
   flex: none;

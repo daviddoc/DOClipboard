@@ -1,5 +1,6 @@
-//! Icono en la bandeja del sistema: solo el símbolo de copiar, blanco en
-//! bandejas oscuras y gris oscuro en las claras (`assets/bandeja-*.svg`).
+//! Icono en la bandeja del sistema: solo el glifo de copiar, sin marco ni
+//! fondo, blanco en bandejas oscuras y gris oscuro en las claras
+//! (`assets/bandeja-*.svg`, en PNG de 16, 20, 24 y 32 px).
 //! Cambia solo con el tema: en Windows, el de la barra de tareas; en KDE, el
 //! del panel. Menú: Abrir, Ajustes y Salir; en Windows, el clic abre.
 
@@ -9,16 +10,53 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter};
 
 const ID: &str = "principal";
-/// Para bandejas claras: símbolo gris oscuro.
-const PARA_CLARA: &[u8] = include_bytes!("../icons/bandeja-clara.png");
-/// Para bandejas oscuras: símbolo blanco.
-const PARA_OSCURA: &[u8] = include_bytes!("../icons/bandeja-oscura.png");
+/// Tamaños del glifo en PNG (`scripts/generar-iconos.sh`).
+const TAMANOS: [u32; 4] = [16, 20, 24, 32];
+/// Para bandejas claras: glifo gris oscuro.
+const PARA_CLARA: [&[u8]; 4] = [
+    include_bytes!("../icons/bandeja-clara-16.png"),
+    include_bytes!("../icons/bandeja-clara-20.png"),
+    include_bytes!("../icons/bandeja-clara-24.png"),
+    include_bytes!("../icons/bandeja-clara-32.png"),
+];
+/// Para bandejas oscuras: glifo blanco.
+const PARA_OSCURA: [&[u8]; 4] = [
+    include_bytes!("../icons/bandeja-oscura-16.png"),
+    include_bytes!("../icons/bandeja-oscura-20.png"),
+    include_bytes!("../icons/bandeja-oscura-24.png"),
+    include_bytes!("../icons/bandeja-oscura-32.png"),
+];
 
-fn imagen(clara: bool) -> Image<'static> {
-    let png = if clara { PARA_CLARA } else { PARA_OSCURA };
+/// Tamaño en píxeles del icono de la bandeja. En Windows, el de los iconos
+/// pequeños del sistema con su escala (16 al 100 %, 24 al 150 %, 32 al 200 %),
+/// para que Windows no tenga que reducirlo. En KDE el panel lo ajusta a su
+/// tamaño, así que se le da el mayor.
+#[cfg(windows)]
+fn tamano_bandeja() -> u32 {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSMICON};
+    let s = unsafe { GetSystemMetrics(SM_CXSMICON) };
+    if s > 0 { s as u32 } else { 16 }
+}
+#[cfg(not(windows))]
+fn tamano_bandeja() -> u32 {
+    32
+}
+
+/// El PNG más pequeño que no baja del tamaño pedido (o el mayor, si ninguno llega).
+fn indice_para(tamano: u32) -> usize {
+    TAMANOS.iter().position(|&t| t >= tamano).unwrap_or(TAMANOS.len() - 1)
+}
+
+fn imagen_de(clara: bool, tamano: u32) -> Image<'static> {
+    let i = indice_para(tamano);
+    let png = if clara { PARA_CLARA[i] } else { PARA_OSCURA[i] };
     let rgba = image::load_from_memory(png).expect("icono de la bandeja").to_rgba8();
     let (w, h) = rgba.dimensions();
     Image::new_owned(rgba.into_raw(), w, h)
+}
+
+fn imagen(clara: bool) -> Image<'static> {
+    imagen_de(clara, tamano_bandeja())
 }
 
 /// ¿La bandeja (barra de tareas o panel) es clara?
@@ -151,7 +189,10 @@ mod tests {
         assert_eq!(clara_en_kdeglobals("[General]\nColorScheme=BreezeLight\n"), Some(true));
         assert_eq!(clara_en_kdeglobals("[KDE]\nSingleClick=false\n"), None);
         // Los dos iconos se pueden leer.
-        assert_eq!(imagen(true).width(), 64);
-        assert_eq!(imagen(false).height(), 64);
+        assert_eq!(imagen_de(true, 16).width(), 16);
+        assert_eq!(imagen_de(false, 24).height(), 24);
+        assert_eq!(imagen_de(true, 30).width(), 32);
+        assert_eq!(imagen_de(false, 48).width(), 32);
+        assert_eq!(imagen(true).width(), 32);
     }
 }

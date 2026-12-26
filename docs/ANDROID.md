@@ -102,7 +102,7 @@ Hechas las fases A0 y A1 (pendientes de probar en el Realme):
   comportamiento.
 - `ui/app.js` pasa todas sus llamadas por `call()`: basta una capa que elija
   Tauri (escritorio) o el puente de Android.
-- Icono: `assets/icono-android.svg` (trazo blanco) sobre fondo negro sólido (`@color/icono_fondo`). Adaptativo: `drawable/ic_launcher_foreground.xml`, el SVG de 48 ampliado ×1,46 y centrado (desplazado 18,96) en el lienzo de 108; también como monocromo. PNG de respaldo de mdpi a xxxhdpi: `ic_launcher.png` (cuadrado negro, glifo al 82 %) e `ic_launcher_round.png` (círculo negro, glifo al 66 %), generados con `rsvg-convert` desde el SVG.
+- Icono: `assets/icono-android.svg` (marco DOC relleno de negro, glifo y marco con trazo blanco de 1) sobre fondo negro sólido (`@color/icono_fondo`). Adaptativo: `drawable/ic_launcher_foreground.xml`, el SVG de 48 ampliado ×1,46 y centrado (desplazado 18,96) en el lienzo de 108. Monocromo (iconos temáticos): `drawable/ic_launcher_monochrome.xml`, el mismo dibujo solo con trazo, porque Android usa solo la transparencia y el relleno saldría como una mancha. PNG de respaldo de mdpi a xxxhdpi: `ic_launcher.png` (cuadrado negro, SVG al 82 %) e `ic_launcher_round.png` (círculo negro, SVG al 66 %), generados con `scripts/generar-iconos.sh`.
 - Compilación en GitHub Actions, manual, como las de escritorio (ver sección 5).
 
 ## 3. Opciones estudiadas para más adelante

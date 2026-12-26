@@ -8,6 +8,16 @@ publicar, el flujo «Publicar versión» las pasa a su número
 
 ## [Sin publicar]
 
+### Mejoras
+
+- **Iconos nuevos** en todas las plataformas: el marco DOC con dos hojas. En Linux y Windows, degradado gris pizarra; en Android, marco negro con trazo blanco (también en los iconos temáticos de Android 13 y posteriores).
+- **Icono de la bandeja nuevo**, solo con las dos hojas, en 16, 20, 24 y 32 px. En Windows se usa el que corresponde a la escala de la pantalla, así que se ve nítido al 100 %, 150 % y 200 %.
+- En Android, el pin de los fijados va a la izquierda, en la columna de los iconos, como en el escritorio.
+
+### Correcciones de errores
+
+- La versión que se ve en Ajustes y en el icono de la bandeja indicaba un commit equivocado (el de antes del cambio de versión). Ahora indica el commit desde el que se compila.
+
 ## [0.7.0] - 2026-12-26
 
 ### Nuevas funcionalidades

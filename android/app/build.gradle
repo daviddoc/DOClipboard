@@ -23,7 +23,7 @@ android {
         versionCode(codigoAndroid(versionApp))
         // Como en el escritorio: «0.7.1 · compilación 57 · d0ecf94», o «compilación local».
         versionName(System.getenv('GITHUB_RUN_NUMBER')
-                ? "${versionApp} · compilación ${System.getenv('GITHUB_RUN_NUMBER')} · ${(System.getenv('GITHUB_SHA') ?: '').take(7)}"
+                ? "${versionApp} · compilación ${System.getenv('GITHUB_RUN_NUMBER')} · ${(System.getenv('DOC_COMMIT') ?: '').take(7)}"
                 : "${versionApp} · compilación local")
         ndk {
             // Móvil y tabletas de 64 bits (arm64). El núcleo en Rust se compila solo para esto.

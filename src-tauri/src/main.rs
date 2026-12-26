@@ -325,11 +325,13 @@ struct Initial {
     modo: &'static str,
 }
 
-/// «0.6.0 · compilación 57 · d0ecf94» en GitHub Actions (número de la
-/// ejecución y código del cambio); «0.6.0 · compilación local» si no.
+/// «0.7.1 · compilación 2 · d0ecf94» en GitHub Actions (número de la
+/// ejecución y commit que se compila); «0.7.1 · compilación local» si no.
+/// El commit llega en `DOC_COMMIT` (`git rev-parse` en el flujo): `GITHUB_SHA`
+/// no sirve, porque desde «Publicar versión» es el de antes de la etiqueta.
 pub(crate) fn version_completa() -> String {
     let base = env!("CARGO_PKG_VERSION");
-    match (option_env!("GITHUB_RUN_NUMBER"), option_env!("GITHUB_SHA")) {
+    match (option_env!("GITHUB_RUN_NUMBER"), option_env!("DOC_COMMIT")) {
         (Some(n), Some(sha)) => format!("{base} · compilación {n} · {}", &sha[..sha.len().min(7)]),
         _ => format!("{base} · compilación local"),
     }

@@ -26,6 +26,10 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref }}
 
+      - name: Commit que se compila
+        shell: bash
+        run: echo "DOC_COMMIT=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
