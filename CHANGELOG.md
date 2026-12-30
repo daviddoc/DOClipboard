@@ -8,6 +8,8 @@ publicar, el flujo «Publicar versión» las pasa a su número
 
 ## [Sin publicar]
 
+## [0.8.0] - 2026-12-30
+
 ### Nuevas funcionalidades
 
 - **Liberar memoria en reposo** (Ajustes): pasado 1 o 5 minutos con la ventana oculta, se cierra la interfaz y DOClipboard ocupa bastante menos. La captura, la bandeja y los atajos siguen funcionando. La siguiente apertura tarda un poco más, y la ventana empieza de cero (sin la búsqueda ni los marcados anteriores). Viene desactivado.
