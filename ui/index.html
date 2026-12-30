@@ -59,6 +59,11 @@
             <select name="tono_piel"><option value="0">Sin tono (amarillo)</option><option value="1">Claro</option><option value="2">Claro medio</option><option value="3">Medio</option><option value="4">Oscuro medio</option><option value="5">Oscuro</option></select>
             <small>Para los emojis que lo admiten. Tab sobre uno deja elegir otro tono.</small>
           </label>
+          <label class="campo">
+            <span>Liberar memoria en reposo</span>
+            <select name="liberar_memoria"><option value="0">Nunca</option><option value="1">Tras 1 minuto oculta</option><option value="5">Tras 5 minutos oculta</option></select>
+            <small>Cierra del todo la ventana mientras no se usa. Ocupa bastante menos, pero la siguiente apertura tarda un poco más. La captura, la bandeja y los atajos siguen funcionando.</small>
+          </label>
           <div class="campo">
             <span>Tamaño de la ventana</span>
             <span class="unidad"><output id="tamano-ventana"></output> <button id="tamano-defecto" type="button">Tamaño por defecto</button></span>

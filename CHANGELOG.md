@@ -8,6 +8,22 @@ publicar, el flujo «Publicar versión» las pasa a su número
 
 ## [Sin publicar]
 
+### Nuevas funcionalidades
+
+- **Liberar memoria en reposo** (Ajustes): pasado 1 o 5 minutos con la ventana oculta, se cierra la interfaz y DOClipboard ocupa bastante menos. La captura, la bandeja y los atajos siguen funcionando. La siguiente apertura tarda un poco más, y la ventana empieza de cero (sin la búsqueda ni los marcados anteriores). Viene desactivado.
+
+### Mejoras
+
+- El programa de escritorio ya no incluye archivos que no usa.
+
+### Correcciones de errores
+
+- Si una traducción fallaba, el motor se quedaba cargado en memoria; ahora se cierra.
+
+### Problemas conocidos
+
+- En Windows, «Liberar memoria en reposo» no se ha probado en un equipo real.
+
 ## [0.7.1] - 2026-12-26
 
 ### Mejoras

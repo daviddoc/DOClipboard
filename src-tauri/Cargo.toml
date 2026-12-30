@@ -30,6 +30,8 @@ wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 ashpd = { version = "0.11", default-features = false, features = ["tokio"] }
 gtk = "0.18"
 gtk-layer-shell = { version = "0.8", features = ["v0_6"] }
+# La misma que usa Tauri: para cerrar el proceso web en reposo.
+webkit2gtk = { version = "2.0", features = ["v2_34"] }
 
 [profile.release]
 opt-level = "s"

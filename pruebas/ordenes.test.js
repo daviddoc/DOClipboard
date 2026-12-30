@@ -1,4 +1,4 @@
-const O = require("../ordenes.js");
+const O = require("../ui/ordenes.js");
 const assert = require("assert");
 const d = new Date(2026, 11, 18, 9, 5, 7); // viernes 18 dic 2026
 assert.equal(O.formatDate("dddd, D [de] MMMM [de] YYYY", d), "viernes, 18 de diciembre de 2026");

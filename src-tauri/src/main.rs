@@ -6,6 +6,7 @@ compile_error!("DOClipboard se compila para Linux y Windows.");
 
 // Núcleo común con Android: `nucleo/`.
 use nucleo::{content, doctext, library};
+mod reposo;
 mod actualizacion;
 mod bandeja;
 mod settings;
@@ -230,6 +231,11 @@ fn modo_de_args(args: &[String]) -> Option<&'static str> {
 
 /// Abre en emojis (":") o símbolos (";"); si ya está abierta en ese modo, la cierra.
 fn abrir_en(app: &AppHandle, modo: &'static str) {
+    if reposo::falta_ventana(app) {
+        *MODO_ABIERTO.lock().unwrap() = modo;
+        reposo::abrir(app, Some(modo), false);
+        return;
+    }
     let Some(w) = app.get_webview_window("main") else { return };
     let visible = w.is_visible().unwrap_or(false);
     if visible && *MODO_ABIERTO.lock().unwrap() == modo {
@@ -262,6 +268,10 @@ fn open_library(data_dir: &std::path::Path, s: &Settings) -> Library {
 }
 
 fn show(app: &AppHandle) {
+    if reposo::falta_ventana(app) {
+        reposo::abrir(app, None, false);
+        return;
+    }
     if let Some(w) = app.get_webview_window("main") {
         if !w.is_visible().unwrap_or(false) {
             platform::remember_foreground();
@@ -284,6 +294,10 @@ fn show(app: &AppHandle) {
 
 fn toggle(app: &AppHandle) {
     *MODO_ABIERTO.lock().unwrap() = "";
+    if reposo::falta_ventana(app) {
+        reposo::abrir(app, None, false);
+        return;
+    }
     if let Some(w) = app.get_webview_window("main") {
         if w.is_visible().unwrap_or(false) {
             let _ = w.hide();
@@ -349,6 +363,12 @@ fn initial(state: State<'_, AppState>) -> Initial {
         plataforma: if cfg!(windows) { "windows" } else { "linux" },
         modo: std::mem::take(&mut *MODO_INICIAL.lock().unwrap()),
     }
+}
+
+/// La interfaz ha terminado de cargarse.
+#[tauri::command]
+fn lista(app: AppHandle) {
+    reposo::lista(&app);
 }
 
 #[tauri::command]
@@ -677,6 +697,7 @@ async fn translation_download(app: AppHandle, state: State<'_, AppState>, par: S
     let handle = app.clone();
     let code = par.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        let _ocupada = reposo::Descarga::nueva();
         let last = std::sync::Mutex::new(0u64);
         traduccion::download(&root, &code, &|hecho, total| {
             // Como mucho un aviso por cada 1 % para no saturar la interfaz.
@@ -1115,6 +1136,7 @@ fn main() {
             }
 
             spawn_folder_watcher(app.handle().clone(), state.clone());
+            reposo::vigilar(app.handle().clone(), state.clone());
 
             // Primera comprobación de actualizaciones, sin estorbar el arranque.
             {
@@ -1170,6 +1192,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             initial,
+            lista,
             caracteres,
             caracteres_guardar,
             ventana_tamano,
@@ -1203,8 +1226,15 @@ fn main() {
             paste,
             connect_portal
         ])
-        .run(tauri::generate_context!())
-        .expect("no se pudo iniciar DOClipboard");
+        .build(tauri::generate_context!())
+        .expect("no se pudo iniciar DOClipboard")
+        .run(|_app, event| {
+            // Sin ventanas (destruida para liberar memoria) la app sigue en
+            // marcha. Salir de verdad (`exit`) trae un código y no se toca.
+            if let tauri::RunEvent::ExitRequested { code: None, api, .. } = event {
+                api.prevent_exit();
+            }
+        });
 }
 
 #[cfg(test)]

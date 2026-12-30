@@ -62,6 +62,8 @@ android {
 // La búsqueda difusa es la misma que la del escritorio: se copia de ui/busqueda.js.
 tasks.register('copiarComun', Copy) {
     from('../../ui') { include 'busqueda.js', 'caracteres.js', 'datos/**', 'fuentes/**' }
+    // La fuente incrustada solo la usa Android (file:// no carga fuentes sueltas).
+    from('../fuentes') { into 'fuentes' }
     into('src/main/assets/www')
 }
 preBuild.dependsOn copiarComun

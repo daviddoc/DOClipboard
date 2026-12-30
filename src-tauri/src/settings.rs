@@ -37,6 +37,9 @@ pub struct Settings {
     /// la ventana siempre queda centrada.
     pub ventana_ancho: u32,
     pub ventana_alto: u32,
+    /// Minutos oculta tras los que se destruye la ventana para liberar memoria
+    /// (0 = nunca, 1 o 5). Se vuelve a crear al abrirla.
+    pub liberar_memoria: u32,
 
     /* --- Compartidos --- */
     /// Enter pega sin formato y Mayús+Enter con formato.
@@ -75,6 +78,7 @@ struct Local<'a> {
     atajo_simbolos: &'a str,
     ventana_ancho: u32,
     ventana_alto: u32,
+    liberar_memoria: u32,
     /// Se conserva mientras exista, para poder volver a importar.
     #[serde(skip_serializing_if = "str::is_empty")]
     carpeta_biblioteca: &'a str,
@@ -123,6 +127,7 @@ impl Default for Settings {
             atajo_simbolos: ATAJO_SIMBOLOS.into(),
             ventana_ancho: VENTANA_ANCHO,
             ventana_alto: VENTANA_ALTO,
+            liberar_memoria: 0,
             sin_formato_por_defecto: false,
             fijados_con_fondo: true,
             destino_orden: "pegar".into(),
@@ -201,6 +206,9 @@ impl Settings {
         self.max_items = self.max_items.clamp(10, 100_000);
         self.ventana_ancho = self.ventana_ancho.clamp(VENTANA_MIN.0, 8000);
         self.ventana_alto = self.ventana_alto.clamp(VENTANA_MIN.1, 8000);
+        if ![0, 1, 5].contains(&self.liberar_memoria) {
+            self.liberar_memoria = 0;
+        }
         self.focus_delay_ms = self.focus_delay_ms.clamp(0, 2000);
         self.step_delay_ms = self.step_delay_ms.clamp(0, 2000);
         if !["sistema", "oscuro", "claro"].contains(&self.tema.as_str()) {
@@ -247,6 +255,7 @@ impl Settings {
             atajo_simbolos: &self.atajo_simbolos,
             ventana_ancho: self.ventana_ancho,
             ventana_alto: self.ventana_alto,
+            liberar_memoria: self.liberar_memoria,
             carpeta_biblioteca: &self.carpeta_biblioteca,
         };
         write_atomic(path, &serde_json::to_string_pretty(&local).map_err(|e| e.to_string())?)

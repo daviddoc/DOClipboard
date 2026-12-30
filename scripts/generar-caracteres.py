@@ -18,7 +18,7 @@ actualizar Unicode o cambiar el glosario):
   la búsqueda es en español.
 - ui/fuentes/DejaVuSansMono.woff2: la fuente, para ver los símbolos igual en
   todos los equipos (en Windows no suele estar instalada), y
-  ui/fuentes/dejavu-mono.css con la misma fuente incrustada (para Android).
+  android/fuentes/dejavu-mono.css con la misma fuente incrustada (para Android).
 
 Requiere fontTools y brotli (pip install fonttools brotli).
 """
@@ -340,7 +340,7 @@ def main():
     print(f"{woff2.relative_to(RAIZ)}: {woff2.stat().st_size // 1024} KB")
     # Para Android: desde file:// el WebView no carga fuentes sueltas, así que va incrustada.
     import base64
-    css = RAIZ / "ui/fuentes/dejavu-mono.css"
+    css = RAIZ / "android/fuentes/dejavu-mono.css"
     css.write_text("/* Generado por scripts/generar-caracteres.py. DejaVu Sans Mono (LICENCIA-DejaVu.txt). */\n"
                    "@font-face { font-family: \"DOC DejaVu Sans Mono\"; src: url(data:font/woff2;base64,"
                    + base64.b64encode(woff2.read_bytes()).decode() + ") format(\"woff2\"); }\n")

@@ -106,6 +106,18 @@
     /** Traduce conservando los saltos de línea (cada párrafo por separado). */
     async translate(pairs, text) {
       clearTimeout(this.idle);
+      try {
+        const out = await this.traducirLineas(pairs, text);
+        this.idle = setTimeout(() => this.reset(), 5 * 60 * 1000);
+        return out;
+      } catch (e) {
+        // Tras un fallo se cierra ya: no se queda el motor ocupando memoria.
+        this.reset();
+        throw e;
+      }
+    }
+
+    async traducirLineas(pairs, text) {
       await this.init();
       for (const p of pairs) await this.load(p);
       const lines = String(text).replace(/\r/g, "").split("\n");
@@ -118,7 +130,6 @@
         const lead = lines[idx[k]].match(/^\s*/)[0];
         out[idx[k]] = lead + r.target.text;
       });
-      this.idle = setTimeout(() => this.reset(), 5 * 60 * 1000);
       return out.join("\n");
     }
   }

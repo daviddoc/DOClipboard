@@ -1104,6 +1104,7 @@ function fillSettings() {
   $form.elements.idioma_destino.value = settings.idioma_destino || "es";
   $form.elements.idioma_alternativo.value = settings.idioma_alternativo || "en";
   $form.elements.tono_piel.value = String(settings.tono_piel || 0);
+  $form.elements.liberar_memoria.value = String(settings.liberar_memoria || 0);
   refreshTransStatus();
   paintDatePreview();
   for (const r of $form.querySelectorAll('input[name="tema"]')) r.checked = r.value === settings.tema;
@@ -1228,6 +1229,7 @@ async function saveSettings(e) {
     atajo_emojis: f.atajo_emojis.value,
     atajo_simbolos: f.atajo_simbolos.value,
     tono_piel: Number(f.tono_piel.value) || 0,
+    liberar_memoria: Number(f.liberar_memoria.value) || 0,
     destino_orden: f.destino_orden.value,
     csv_separador: f.csv_separador.value,
     formatos_fecha: f.formatos_fecha.value.split("\n"),
@@ -1859,4 +1861,6 @@ window.addEventListener("focus", () => { if ($ajustes.hidden && !editing) $q.foc
   render();
   if (ini?.modo) abrirModo(ini.modo);
   $q.focus();
+  // Si la interfaz se había cerrado para liberar memoria, ya se puede mostrar.
+  call("lista");
 })();

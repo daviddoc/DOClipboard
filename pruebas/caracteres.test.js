@@ -4,7 +4,7 @@ const path = require("path");
 const vm = require("vm");
 const assert = require("assert");
 
-const ui = path.join(__dirname, "..");
+const ui = path.join(__dirname, "..", "ui");
 // Un navegador mínimo: caracteres.js carga los datos con <script>.
 const ctx = { window: {}, console };
 ctx.document = {

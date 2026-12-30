@@ -147,6 +147,7 @@ pub fn crear(app: &AppHandle) -> Option<String> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, ev| match ev.id().as_ref() {
             "abrir" => crate::show(app),
+            "ajustes" if crate::reposo::falta_ventana(app) => crate::reposo::abrir(app, None, true),
             "ajustes" => {
                 crate::show(app);
                 let _ = app.emit("abrir-ajustes", ());

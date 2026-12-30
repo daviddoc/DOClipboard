@@ -1,4 +1,4 @@
-const T = require("../traduccion.js");
+const T = require("../ui/traduccion.js");
 const assert = require("assert");
 const casos = {
   es: ["Os recordamos que el plazo de inscripción termina el viernes.", "¿Puedes enviarme el acta de la reunión?", "Hola"],
