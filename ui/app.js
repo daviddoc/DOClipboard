@@ -1087,7 +1087,35 @@ function applyTheme() {
   const tema = settings?.tema || "sistema";
   if (tema === "sistema") delete document.documentElement.dataset.tema;
   else document.documentElement.dataset.tema = tema;
+  // Color de letra de los clips activos y marcados. Sin color propio, manda el
+  // de la hoja de estilos, que cambia con el tema.
+  document.body.classList.toggle("colorear", Boolean(settings?.colorear_seleccion));
+  const raiz = document.documentElement.style;
+  if (settings?.color_seleccion) raiz.setProperty("--texto-seleccion", settings.color_seleccion);
+  else raiz.removeProperty("--texto-seleccion");
 }
+
+const COLORES = [["Turquesa", "#1abc9c"], ["Verde", "#2ecc71"], ["Amarillo", "#f6b93b"], ["Naranja", "#f67400"], ["Rojo", "#ed5565"], ["Violeta", "#9b59b6"]];
+
+function paintColor() {
+  const f = $form.elements;
+  const actual = settings.color_seleccion || "";
+  f.color_seleccion.value = actual;
+  f.color_seleccion.placeholder = getComputedStyle(document.documentElement).getPropertyValue("--marca").trim();
+  $("paleta-color").innerHTML = COLORES.map(([n, c]) =>
+    `<button type="button" data-color="${c}" style="background:${c}" title="${n}" aria-label="${n}" aria-pressed="${c === actual}"></button>`).join("");
+  $("color-defecto").disabled = !actual;
+  $("campo-color").hidden = !settings.colorear_seleccion;
+}
+
+$("campo-color").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const color = b.dataset.color || "";
+  $form.elements.color_seleccion.value = color;
+  // Al guardar se repinta la paleta: el foco vuelve al color elegido.
+  saveSettings().then(() => (color ? $("paleta-color").querySelector(`[data-color="${color}"]`) : $form.elements.color_seleccion)?.focus());
+});
 
 const TEXT_FIELDS = ["max_items", "focus_delay_ms", "step_delay_ms", "carpeta_doctext", "atajo", "atajo_emojis", "atajo_simbolos"];
 
@@ -1098,6 +1126,8 @@ function fillSettings() {
   for (const k of TEXT_FIELDS) $form.elements[k].value = settings[k] ?? "";
   $form.elements.sin_formato_por_defecto.checked = Boolean(settings.sin_formato_por_defecto);
   $form.elements.fijados_con_fondo.checked = Boolean(settings.fijados_con_fondo);
+  $form.elements.colorear_seleccion.checked = Boolean(settings.colorear_seleccion);
+  paintColor();
   $form.elements.destino_orden.value = settings.destino_orden || "pegar";
   $form.elements.csv_separador.value = settings.csv_separador || ";";
   $form.elements.formatos_fecha.value = (settings.formatos_fecha || []).join("\n");
@@ -1224,6 +1254,8 @@ async function saveSettings(e) {
     tema: $form.querySelector('input[name="tema"]:checked')?.value || "sistema",
     sin_formato_por_defecto: f.sin_formato_por_defecto.checked,
     fijados_con_fondo: f.fijados_con_fondo.checked,
+    colorear_seleccion: f.colorear_seleccion.checked,
+    color_seleccion: f.color_seleccion.value,
     carpeta_doctext: f.carpeta_doctext.value,
     atajo: f.atajo.value,
     atajo_emojis: f.atajo_emojis.value,

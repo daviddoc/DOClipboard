@@ -176,6 +176,8 @@ existe, el primer equipo que lo necesita lo crea con sus valores.
 | `atajo_emojis`, `atajo_simbolos` | `"Ctrl+Alt+Period"`, `"Ctrl+Alt+Comma"` | Atajos para abrir directamente en emojis y en símbolos (solo Windows; vacío = sin atajo) |
 | `ventana_ancho`, `ventana_alto` | `680`, `440` | Tamaño de la ventana en píxeles lógicos (mínimo 480 × 300) |
 | `liberar_memoria` | `0` | Minutos en reposo antes de cerrar la interfaz (`0` nunca, `1` o `5`) |
+| `colorear_seleccion` | `true` | Otro color de letra en los clips activos y marcados |
+| `color_seleccion` | `""` | Ese color, como `#rrggbb` (vacío = el azul de cada tema) |
 
 ## 6. Órdenes propias: `ordenes/*.js`
 

@@ -75,6 +75,19 @@
             <small>Además del icono, los fijados se ven con otro fondo.</small>
           </label>
           <label class="campo">
+            <span>Color de letra en los clips activos y marcados</span>
+            <input name="colorear_seleccion" type="checkbox">
+          </label>
+          <div class="campo" id="campo-color">
+            <span id="muestra-color">Así se verá el texto</span>
+            <span class="colores">
+              <span id="paleta-color" role="group" aria-label="Colores"></span>
+              <input name="color_seleccion" type="text" maxlength="7" spellcheck="false" aria-label="Otro color, en hexadecimal">
+              <button id="color-defecto" type="button">Color por defecto</button>
+            </span>
+            <small>Elige uno o escribe otro en hexadecimal, por ejemplo #ff8800. Por defecto, el azul del clip activo, más oscuro en el tema claro. Se guarda en este equipo.</small>
+          </div>
+          <label class="campo">
             <span>Pegar sin formato por defecto</span>
             <input name="sin_formato_por_defecto" type="checkbox">
             <small>Enter pega sin formato y Mayús+Enter con formato.</small>

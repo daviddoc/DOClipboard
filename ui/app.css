@@ -10,6 +10,7 @@
   --protegido: #f6b93b;
   --error: #ed8796;
   --fijado: #1c2833;
+  --texto-seleccion: var(--marca);
   --fila: 34px;
   color-scheme: dark;
 }
@@ -164,6 +165,16 @@ mark {
 
 .tenue { color: var(--secundario); }
 
+/* Ajuste «Color de letra en los clips activos y marcados». Las coincidencias de
+   la búsqueda son del mismo azul: ahí se subrayan para que no se pierdan. */
+.colorear #list li:is(.activo, .marcado) .texto { color: var(--texto-seleccion); }
+.colorear #list li:is(.activo, .marcado) mark {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.colorear #list li:is(.activo, .marcado) .tenue { color: var(--secundario); }
+
 .pin {
   display: block;
   width: 15px;
@@ -314,6 +325,30 @@ fieldset.campo legend { float: left; padding: 0; }
 .campo input:focus-visible { outline: 2px solid var(--seleccion); outline-offset: -1px; }
 input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 .unidad { color: var(--secundario); }
+
+#campo-color[hidden] { display: none; }
+#muestra-color {
+  justify-self: start;
+  padding: 3px 8px;
+  border-left: 2px solid var(--seleccion);
+  background: var(--superficie);
+  color: var(--texto-seleccion);
+}
+.colores { display: flex; align-items: center; gap: 8px; }
+#paleta-color { display: flex; gap: 5px; }
+#paleta-color button { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
+#paleta-color button[aria-pressed="true"],
+#paleta-color button:focus-visible { outline: 2px solid var(--texto); outline-offset: 1px; }
+.campo input[name="color_seleccion"] {
+  width: 76px;
+  padding: 4px 6px;
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+}
+#color-defecto:disabled { opacity: .5; }
 
 #guardado { min-height: 1.4em; margin: 0; color: var(--secundario); font-size: 12px; }
 
@@ -542,7 +577,7 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 .avisos { margin: -6px 0 12px; padding: 0; list-style: none; color: var(--secundario); font-size: 12px; }
 .avisos li { margin: 0 0 4px; white-space: pre-line; user-select: text; }
 
-#antigua button, #tamano-defecto, .actualizacion button {
+#antigua button, #tamano-defecto, #color-defecto, .actualizacion button {
   padding: 4px 10px;
   border: 1px solid var(--linea);
   border-radius: 3px;
@@ -552,7 +587,7 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
   font-size: 13px;
   cursor: default;
 }
-#antigua button:focus-visible, #tamano-defecto:focus-visible { outline: 2px solid var(--seleccion); }
+#antigua button:focus-visible, #tamano-defecto:focus-visible, #color-defecto:focus-visible { outline: 2px solid var(--seleccion); }
 .cats button:focus-visible { outline: 2px solid var(--seleccion); }
 
 .version { margin: 18px 0 0; color: var(--secundario); font-size: 12px; font-variant-numeric: tabular-nums; }

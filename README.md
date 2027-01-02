@@ -234,6 +234,8 @@ Los ajustes se cambian desde el engranaje (Ctrl+,) y se aplican al momento:
 | `atajo` | equipo | `Ctrl+Alt+V` | Atajo para abrir (solo Windows) |
 | `ventana_ancho`, `ventana_alto` | equipo | 680 × 440 | Tamaño de la ventana. Se cambia arrastrando un borde o una esquina (la ventana sigue centrada); en Ajustes, «Tamaño por defecto» lo restablece |
 | `liberar_memoria` | equipo | `0` | Minutos oculta tras los que se cierra la interfaz para ocupar menos memoria: `0` nunca, `1` o `5`. La siguiente apertura tarda un poco más |
+| `colorear_seleccion` | equipo | sí | Otro color de letra en los clips activos y marcados |
+| `color_seleccion` | equipo | vacío | Ese color, como `#rrggbb`. Vacío: el azul del clip activo (`#3daee9`; en el tema claro, `#1a6a9a`) |
 | `sin_formato_por_defecto` | común | no | Enter pega sin formato y Mayús+Enter con formato |
 | `fijados_con_fondo` | común | sí | Los fijados llevan, además del icono, un fondo distinto |
 | `destino_orden` | común | `pegar` | Qué hacer con el resultado de una orden |

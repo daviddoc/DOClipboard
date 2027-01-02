@@ -40,6 +40,10 @@ pub struct Settings {
     /// Minutos oculta tras los que se destruye la ventana para liberar memoria
     /// (0 = nunca, 1 o 5). Se vuelve a crear al abrirla.
     pub liberar_memoria: u32,
+    /// Los clips activos y marcados llevan otro color de letra.
+    pub colorear_seleccion: bool,
+    /// Ese color, como "#rrggbb". Vacío = el azul de cada tema.
+    pub color_seleccion: String,
 
     /* --- Compartidos --- */
     /// Enter pega sin formato y Mayús+Enter con formato.
@@ -79,6 +83,8 @@ struct Local<'a> {
     ventana_ancho: u32,
     ventana_alto: u32,
     liberar_memoria: u32,
+    colorear_seleccion: bool,
+    color_seleccion: &'a str,
     /// Se conserva mientras exista, para poder volver a importar.
     #[serde(skip_serializing_if = "str::is_empty")]
     carpeta_biblioteca: &'a str,
@@ -128,6 +134,8 @@ impl Default for Settings {
             ventana_ancho: VENTANA_ANCHO,
             ventana_alto: VENTANA_ALTO,
             liberar_memoria: 0,
+            colorear_seleccion: true,
+            color_seleccion: String::new(),
             sin_formato_por_defecto: false,
             fijados_con_fondo: true,
             destino_orden: "pegar".into(),
@@ -139,6 +147,12 @@ impl Default for Settings {
             carpeta_biblioteca: String::new(),
         }
     }
+}
+
+/// "#rrggbb" en minúsculas (admite sin almohadilla); si no es un color, vacío.
+fn color_valido(c: &str) -> String {
+    let c = c.trim().trim_start_matches('#').to_ascii_lowercase();
+    if c.len() == 6 && c.bytes().all(|b| b.is_ascii_hexdigit()) { format!("#{c}") } else { String::new() }
 }
 
 fn write_atomic(path: &Path, json: &str) -> Result<(), String> {
@@ -209,6 +223,7 @@ impl Settings {
         if ![0, 1, 5].contains(&self.liberar_memoria) {
             self.liberar_memoria = 0;
         }
+        self.color_seleccion = color_valido(&self.color_seleccion);
         self.focus_delay_ms = self.focus_delay_ms.clamp(0, 2000);
         self.step_delay_ms = self.step_delay_ms.clamp(0, 2000);
         if !["sistema", "oscuro", "claro"].contains(&self.tema.as_str()) {
@@ -256,6 +271,8 @@ impl Settings {
             ventana_ancho: self.ventana_ancho,
             ventana_alto: self.ventana_alto,
             liberar_memoria: self.liberar_memoria,
+            colorear_seleccion: self.colorear_seleccion,
+            color_seleccion: &self.color_seleccion,
             carpeta_biblioteca: &self.carpeta_biblioteca,
         };
         write_atomic(path, &serde_json::to_string_pretty(&local).map_err(|e| e.to_string())?)
@@ -291,6 +308,18 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn color_de_la_seleccion() {
+        assert_eq!(color_valido(" #3DAEE9 "), "#3daee9");
+        assert_eq!(color_valido("ff8800"), "#ff8800");
+        for malo in ["", "azul", "#fff", "#12345g", "#1234567", "ñññ"] {
+            assert_eq!(color_valido(malo), "", "{malo}");
+        }
+        // Un archivo anterior, sin el ajuste: activado y con el azul del tema.
+        let s: Settings = serde_json::from_str("{}").unwrap();
+        assert!(s.colorear_seleccion && s.color_seleccion.is_empty());
+    }
 
     #[test]
     fn locales_y_compartidos_por_separado() {
