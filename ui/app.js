@@ -270,6 +270,11 @@ function render() {
   renderFooter();
 }
 
+function togglePreview() {
+  $preview.hidden = !$preview.hidden;
+  renderPreview();
+}
+
 async function renderPreview() {
   if ($preview.hidden || editing) return;
   const it = activeItem();
@@ -309,7 +314,7 @@ async function renderPreview() {
 }
 
 const HINTS = {
-  normal: [["Enter", "pegar"], ["Espacio", "marcar"], ["Ctrl S", "guardar"], ["Ctrl K", "órdenes"], ["Tab", "vista previa"]],
+  normal: [["Enter", "pegar"], ["Espacio", "marcar"], ["Ctrl S", "guardar"], ["Ctrl K", "órdenes"], ["Mayús Espacio", "vista previa"]],
   persona: [["Enter", "pegar nombre"], ["Tab", "ficha"], ["Espacio", "marcar"]],
   marcados: [["Ctrl Enter", "líneas"], ["Alt Enter", "seguido"], ["Alt Mayús Enter", "formulario"], ["Ctrl K", "órdenes"]],
   ficha: [["Espacio", "marcar campo"], ["Enter", "pegar"], ["Alt Mayús Enter", "formulario"], ["Esc", "volver"]],
@@ -1720,6 +1725,10 @@ document.addEventListener("keydown", (e) => {
     // cursor del buscador (Ctrl Inicio y Ctrl Fin van siempre a la lista).
     e.preventDefault();
     move(k === "End" ? view.length : -view.length, shift);
+  } else if (k === " " && shift && !ctrl && !alt && (navegando || !$q.value)) {
+    // Como en DOCFiles: Espacio marca y Mayús Espacio enseña. En una persona, Tab abre la ficha y esto, la vista previa.
+    e.preventDefault();
+    if (!e.repeat) togglePreview();
   } else if ((ctrl && e.code === "Space") || (k === " " && !ctrl && !alt && (navegando || !$q.value))) {
     // Espacio marca si no se está escribiendo una búsqueda (o tras moverse con las flechas).
     e.preventDefault();
@@ -1733,10 +1742,7 @@ document.addEventListener("keydown", (e) => {
     else pasteMain(shift);
   } else if (k === "Tab") {
     e.preventDefault();
-    if (!openFicha()) {
-      $preview.hidden = !$preview.hidden;
-      renderPreview();
-    }
+    if (!openFicha()) togglePreview();
   } else if (ctrl && e.code === "KeyP") {
     e.preventDefault();
     togglePin();

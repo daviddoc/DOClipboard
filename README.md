@@ -215,7 +215,8 @@ Ctrl+T traduce el item activo (o los marcados) sin enviar el texto fuera del equ
 | `:` / `;` | Emojis y símbolos ([ver arriba](#emojis-y-símbolos)) |
 | Supr | Borrar el item, o todos los marcados si hay marcados (Mayús+Supr si estás escribiendo en mitad de la búsqueda). Los fijados no se borran: primero hay que soltarlos con Ctrl+P |
 | Menú o Mayús+F10 | Menú del item (también con el botón derecho) |
-| Tab | Mostrar u ocultar la vista previa; en una persona, su ficha |
+| Mayús+Espacio | Mostrar u ocultar la vista previa, si no estás escribiendo una búsqueda. Es la misma tecla que en DOCFiles |
+| Tab | Mostrar u ocultar la vista previa siempre; en una persona, su ficha |
 | Ctrl+, | Ajustes (también con el engranaje) |
 | Ctrl+R | Volver a pedir el permiso de pegado |
 | Ctrl+Q | Salir |
