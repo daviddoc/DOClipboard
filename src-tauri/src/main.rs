@@ -7,6 +7,7 @@ compile_error!("DOClipboard se compila para Linux y Windows.");
 // Núcleo común con Android: `nucleo/`.
 use nucleo::{content, doctext, library};
 mod reposo;
+mod portable;
 mod actualizacion;
 mod bandeja;
 mod settings;
@@ -168,6 +169,10 @@ type Res<T> = Result<T, String>;
 /// Carpeta de la biblioteca y los ajustes compartidos: `.doctext/doclipboard`.
 /// Sin carpeta de DOCText (o si no existe), una carpeta local de este equipo.
 fn doclip_dir(data_dir: &std::path::Path, s: &Settings) -> PathBuf {
+    // En modo portable, siempre con los demás datos.
+    if portable::dir().is_some() {
+        return data_dir.join("doclipboard");
+    }
     doctext::resolve_dir(&s.carpeta_doctext)
         .filter(|d| d.is_dir())
         .map(|d| d.join("doclipboard"))
@@ -335,6 +340,8 @@ struct Initial {
     settings: Settings,
     version: String,
     plataforma: &'static str,
+    /// Carpeta de datos, si se está en modo portable.
+    portable: Option<String>,
     /// ":" o ";" si se arrancó con --emojis o --simbolos.
     modo: &'static str,
 }
@@ -361,8 +368,36 @@ fn initial(state: State<'_, AppState>) -> Initial {
         settings: state.settings.lock().unwrap().clone(),
         version: version_completa(),
         plataforma: if cfg!(windows) { "windows" } else { "linux" },
+        portable: portable::dir().map(|d| d.display().to_string()),
         modo: std::mem::take(&mut *MODO_INICIAL.lock().unwrap()),
     }
+}
+
+#[tauri::command]
+fn portable_unidades() -> Vec<portable::Unidad> {
+    portable::unidades()
+}
+
+/// Crea una copia portable en `destino` con los programas de los dos sistemas.
+/// Devuelve lo que hay que contarle al usuario.
+#[tauri::command]
+async fn portable_crear(state: State<'_, AppState>, destino: String, historial: bool) -> Res<String> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let settings = state.settings.lock().unwrap().clone();
+        let origen = portable::Origen { biblioteca: doclip_dir(&state.data_dir, &settings), data_dir: &state.data_dir, settings };
+        let dir = portable::crear(&destino, &origen, &state.store, historial)?;
+        let sistema = if cfg!(windows) { "Linux" } else { "Windows" };
+        let otro = actualizacion::descargar_otro().and_then(|(v, exe)| portable::escribir_programa(&dir.join(portable::OTRO), &exe).map(|_| v));
+        let nota = match otro {
+            Ok(v) if v == env!("CARGO_PKG_VERSION") => String::new(),
+            Ok(v) => format!(" El programa de {sistema} es la versión {v} y este la {}: actualiza los dos desde la copia.", env!("CARGO_PKG_VERSION")),
+            Err(e) => format!(" Falta el programa de {sistema} ({e}): descárgalo de GitHub y ponlo ahí como {}.", portable::OTRO),
+        };
+        Ok(format!("Copia creada en {}.{nota}", dir.display()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// La interfaz ha terminado de cargarse.
@@ -730,6 +765,9 @@ fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Settings)
     let mut settings = settings.sanitize();
     let old = state.settings.lock().unwrap().clone();
     settings.carpeta_biblioteca = old.carpeta_biblioteca.clone();
+    if portable::dir().is_some() {
+        settings.elegir_doctext();
+    }
     let moved = doclip_dir(&state.data_dir, &old) != doclip_dir(&state.data_dir, &settings);
     let shared = shared_settings_path(&state.data_dir, &settings);
     if moved && shared.exists() {
@@ -750,7 +788,7 @@ fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Settings)
         emit_library(&app, &state);
     }
     if old.carpeta_doctext != settings.carpeta_doctext {
-        *state.doctext.lock().unwrap() = DocText::open(&settings.carpeta_doctext);
+        *state.doctext.lock().unwrap() = DocText::open(&portable::ruta(&settings.carpeta_doctext));
         emit_doctext(&app, &state);
     }
     #[cfg(windows)]
@@ -1069,10 +1107,18 @@ fn main() {
     actualizacion::limpiar();
     let args: Vec<String> = std::env::args().collect();
     let modo_al_arrancar = modo_de_args(&args);
-    let toggle_at_start = modo_al_arrancar.is_some() || args.iter().any(|a| a == "--toggle");
+    // En una copia portable no hay atajo en el sistema: se muestra al abrirla.
+    let toggle_at_start = portable::dir().is_some() || modo_al_arrancar.is_some() || args.iter().any(|a| a == "--toggle");
     if let Some(m) = modo_al_arrancar {
         *MODO_INICIAL.lock().unwrap() = m;
         *MODO_ABIERTO.lock().unwrap() = m;
+    }
+
+    // Con otro identificador, la copia portable funciona aunque en el equipo ya
+    // esté abierto un DOClipboard instalado.
+    let mut contexto: tauri::Context<tauri::Wry> = tauri::generate_context!();
+    if portable::dir().is_some() {
+        contexto.config_mut().identifier.push_str(".portable");
     }
 
     tauri::Builder::default()
@@ -1088,12 +1134,17 @@ fn main() {
             }
         }))
         .setup(move |app| {
-            let data_dir = app.path().app_data_dir()?;
-            let config_dir = app.path().app_config_dir()?;
+            let (data_dir, config_dir) = match portable::dir() {
+                Some(d) => (d.to_path_buf(), d.to_path_buf()),
+                None => (app.path().app_data_dir()?, app.path().app_config_dir()?),
+            };
             let settings_path = config_dir.join("ajustes.json");
             let mut settings = Settings::load(&settings_path);
+            if portable::dir().is_some() {
+                settings.elegir_doctext();
+            }
             settings.load_shared(&shared_settings_path(&data_dir, &settings));
-            let store = Store::open(&data_dir.join("historial.sqlite"))
+            let store = Store::open(&data_dir.join("historial.sqlite"), portable::dir().is_some())
                 .map_err(|e| format!("No se pudo abrir el historial: {e}"))?;
             store.prune(settings.max_items);
 
@@ -1102,7 +1153,7 @@ fn main() {
             for c in store.take_pinned() {
                 let _ = library.add_content(&c, None, true);
             }
-            let doctext = DocText::open(&settings.carpeta_doctext);
+            let doctext = DocText::open(&portable::ruta(&settings.carpeta_doctext));
 
             let state: AppState = Arc::new(App {
                 store: Mutex::new(store),
@@ -1112,7 +1163,7 @@ fn main() {
                 settings_path,
                 data_dir: data_dir.clone(),
                 own: Mutex::new(VecDeque::new()),
-                paster: Paster::new(data_dir.join("portal-token")),
+                paster: Paster::new(portable::archivo_portal(&data_dir)),
                 status: Mutex::new(Status { portal: "pendiente".into(), ..Default::default() }),
             });
             app.manage(state.clone());
@@ -1192,6 +1243,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             initial,
+            portable_unidades,
+            portable_crear,
             lista,
             caracteres,
             caracteres_guardar,
@@ -1226,7 +1279,7 @@ fn main() {
             paste,
             connect_portal
         ])
-        .build(tauri::generate_context!())
+        .build(contexto)
         .expect("no se pudo iniciar DOClipboard")
         .run(|_app, event| {
             // Sin ventanas (destruida para liberar memoria) la app sigue en

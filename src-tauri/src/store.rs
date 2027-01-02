@@ -69,15 +69,20 @@ fn view_from_row(r: &Row) -> rusqlite::Result<ClipView> {
 }
 
 impl Store {
-    pub fn open(path: &Path) -> rusqlite::Result<Self> {
+    /// `portable`: en un pincho, sin WAL y esperando a que cada cambio llegue al
+    /// disco, para que aguante mejor que lo retiren sin avisar.
+    pub fn open(path: &Path, portable: bool) -> rusqlite::Result<Self> {
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
         let db = Connection::open(path)?;
+        db.execute_batch(if portable {
+            "PRAGMA journal_mode = TRUNCATE; PRAGMA synchronous = FULL;"
+        } else {
+            "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;"
+        })?;
         db.execute_batch(
-            "PRAGMA journal_mode = WAL;
-             PRAGMA synchronous = NORMAL;
-             CREATE TABLE IF NOT EXISTS items (
+            "CREATE TABLE IF NOT EXISTS items (
                id      INTEGER PRIMARY KEY,
                hash    INTEGER NOT NULL UNIQUE,
                kind    TEXT    NOT NULL,
@@ -98,6 +103,11 @@ impl Store {
              PRAGMA user_version = 1;",
         )?;
         Ok(Self { db })
+    }
+
+    /// Copia limpia de todo el historial en un archivo nuevo.
+    pub fn copiar_a(&self, path: &Path) -> rusqlite::Result<()> {
+        self.db.execute("VACUUM INTO ?1", [path.to_string_lossy()]).map(|_| ())
     }
 
     pub fn list(&self) -> Vec<ClipView> {
@@ -258,7 +268,7 @@ mod tests {
         static N: AtomicUsize = AtomicUsize::new(0);
         let n = N.fetch_add(1, Ordering::SeqCst);
         let dir = std::env::temp_dir().join(format!("doclipboard-test-{}-{n}", std::process::id()));
-        Store::open(&dir.join("h.sqlite")).unwrap()
+        Store::open(&dir.join("h.sqlite"), false).unwrap()
     }
 
     #[test]

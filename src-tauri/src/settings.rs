@@ -27,6 +27,9 @@ pub struct Settings {
     /// Carpeta `.doctext` (o la bóveda que la contiene). Vacía = sin DOCText,
     /// y la biblioteca se queda solo en este equipo.
     pub carpeta_doctext: String,
+    /// Modo portable: una ruta por sistema. `carpeta_doctext` es la del actual.
+    pub carpeta_doctext_linux: String,
+    pub carpeta_doctext_windows: String,
     /// Atajo global para abrir DOClipboard (solo Windows; en KDE se configura en el sistema).
     pub atajo: String,
     /// Atajos globales que abren directamente en emojis y en símbolos (solo Windows;
@@ -77,6 +80,10 @@ struct Local<'a> {
     step_delay_ms: u64,
     tema: &'a str,
     carpeta_doctext: &'a str,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    carpeta_doctext_linux: &'a str,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    carpeta_doctext_windows: &'a str,
     atajo: &'a str,
     atajo_emojis: &'a str,
     atajo_simbolos: &'a str,
@@ -128,6 +135,8 @@ impl Default for Settings {
             step_delay_ms: 90,
             tema: "sistema".into(),
             carpeta_doctext: String::new(),
+            carpeta_doctext_linux: String::new(),
+            carpeta_doctext_windows: String::new(),
             atajo: "Ctrl+Alt+V".into(),
             atajo_emojis: ATAJO_EMOJIS.into(),
             atajo_simbolos: ATAJO_SIMBOLOS.into(),
@@ -215,6 +224,15 @@ impl Settings {
         *self != before
     }
 
+    pub fn doctext_de_este_sistema(&mut self) -> &mut String {
+        if cfg!(windows) { &mut self.carpeta_doctext_windows } else { &mut self.carpeta_doctext_linux }
+    }
+
+    /// En modo portable manda la ruta de DOCText del sistema en el que se está.
+    pub fn elegir_doctext(&mut self) {
+        self.carpeta_doctext = self.doctext_de_este_sistema().clone();
+    }
+
     /// Corrige valores fuera de rango.
     pub fn sanitize(mut self) -> Self {
         self.max_items = self.max_items.clamp(10, 100_000);
@@ -230,7 +248,9 @@ impl Settings {
             self.tema = "sistema".into();
         }
         self.carpeta_biblioteca = self.carpeta_biblioteca.trim().to_string();
-        self.carpeta_doctext = self.carpeta_doctext.trim().to_string();
+        for c in [&mut self.carpeta_doctext, &mut self.carpeta_doctext_linux, &mut self.carpeta_doctext_windows] {
+            *c = c.trim().to_string();
+        }
         self.atajo = self.atajo.trim().to_string();
         if self.atajo.is_empty() {
             self.atajo = "Ctrl+Alt+V".into();
@@ -265,6 +285,8 @@ impl Settings {
             step_delay_ms: self.step_delay_ms,
             tema: &self.tema,
             carpeta_doctext: &self.carpeta_doctext,
+            carpeta_doctext_linux: &self.carpeta_doctext_linux,
+            carpeta_doctext_windows: &self.carpeta_doctext_windows,
             atajo: &self.atajo,
             atajo_emojis: &self.atajo_emojis,
             atajo_simbolos: &self.atajo_simbolos,

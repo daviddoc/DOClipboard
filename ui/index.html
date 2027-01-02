@@ -146,9 +146,18 @@
           <ul id="idiomas" class="idiomas"></ul>
 
           <h2>DOCText</h2>
+          <label class="campo ruta solo-portable" hidden>
+            <span>Carpeta .doctext en Linux</span>
+            <input name="carpeta_doctext_linux" type="text" spellcheck="false" placeholder="Sin DOCText">
+          </label>
+          <label class="campo ruta solo-portable" hidden>
+            <span>Carpeta .doctext en Windows</span>
+            <input name="carpeta_doctext_windows" type="text" spellcheck="false" placeholder="Sin DOCText">
+            <small>Solo se usa la del sistema en el que estés. Si está en el mismo pincho, escríbela a partir de la carpeta del programa, por ejemplo ../.doctext.</small>
+          </label>
           <label class="campo ruta">
-            <span>Carpeta .doctext</span>
-            <input name="carpeta_doctext" type="text" spellcheck="false" placeholder="Sin DOCText">
+            <span class="solo-instalado">Carpeta .doctext</span>
+            <input class="solo-instalado" name="carpeta_doctext" type="text" spellcheck="false" placeholder="Sin DOCText">
             <small id="estado-doctext"></small>
           </label>
 
@@ -169,6 +178,26 @@
             <span>Versión anterior</span>
             <button type="button" id="importar-antigua">Importar lo que falte</button>
             <small id="antigua-nota"></small>
+          </div>
+
+          <div id="portable" class="solo-instalado">
+            <h2>Copia portable</h2>
+            <p class="campo-nota">Crea una carpeta «DOClipboard» con los programas de Windows y Linux, tus ajustes, la biblioteca, los fijados y los idiomas de traducción. Va por su cuenta: lo que cambies en ella no llega a este equipo, ni al revés.</p>
+            <label class="campo ruta">
+              <span>Dónde crearla</span>
+              <span id="portable-unidades" class="portable-unidades"></span>
+              <input id="portable-destino" type="text" spellcheck="false" placeholder="Carpeta o unidad">
+            </label>
+            <label class="campo">
+              <span>Incluir el historial</span>
+              <input id="portable-historial" type="checkbox">
+              <small>Va sin cifrar: si pierdes el pincho, cualquiera podría leer lo que hayas copiado. Lo que copies usando la copia portable también se guarda en ella.</small>
+            </label>
+            <p class="version actualizacion"><button id="portable-crear" type="button">Crear copia portable</button> <span id="portable-estado" aria-live="polite"></span></p>
+          </div>
+          <div class="solo-portable" hidden>
+            <h2>Copia portable</h2>
+            <p class="campo-nota">Estás usando la copia portable. Todo se guarda en <code id="portable-carpeta"></code>. Antes de retirar el pincho, sal de DOClipboard con Ctrl Q.</p>
           </div>
 
           <h2>Atajos</h2>

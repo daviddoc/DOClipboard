@@ -177,6 +177,7 @@ existe, el primer equipo que lo necesita lo crea con sus valores.
 | `ventana_ancho`, `ventana_alto` | `680`, `440` | Tamaño de la ventana en píxeles lógicos (mínimo 480 × 300) |
 | `liberar_memoria` | `0` | Minutos en reposo antes de cerrar la interfaz (`0` nunca, `1` o `5`) |
 | `colorear_seleccion` | `true` | Otro color de letra en los clips activos y marcados |
+| `carpeta_doctext_linux`, `carpeta_doctext_windows` | `""` | Solo en la copia portable: la carpeta de DOCText de cada sistema. Puede ser relativa a la carpeta del programa |
 | `color_seleccion` | `""` | Ese color, como `#rrggbb` (vacío = el azul de cada tema) |
 
 ## 6. Órdenes propias: `ordenes/*.js`

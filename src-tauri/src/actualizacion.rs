@@ -17,10 +17,12 @@ use std::time::Duration;
 const API: &str = "https://api.github.com/repos/daviddoc/DOClipboard/releases/latest";
 const DESCARGAS: &str = "https://github.com/daviddoc/DOClipboard/releases/download/";
 pub const VERSIONES: &str = "https://github.com/daviddoc/DOClipboard/releases";
-#[cfg(windows)]
-const PLATAFORMA: (&str, &str) = ("windows", "x64");
-#[cfg(not(windows))]
-const PLATAFORMA: (&str, &str) = ("linux", "x86_64");
+type Plataforma = (&'static str, &'static str);
+const WINDOWS: Plataforma = ("windows", "x64");
+const LINUX: Plataforma = ("linux", "x86_64");
+/// La de este programa y la del otro que va en una copia portable.
+const PLATAFORMA: Plataforma = if cfg!(windows) { WINDOWS } else { LINUX };
+const OTRA: Plataforma = if cfg!(windows) { LINUX } else { WINDOWS };
 
 /// La release, tal como la da la API de GitHub (solo lo que se usa).
 #[derive(Deserialize, Debug)]
@@ -83,8 +85,27 @@ pub fn compilacion_actual() -> Option<u64> {
     option_env!("GITHUB_RUN_NUMBER")?.parse().ok()
 }
 
-fn nombre_manifiesto() -> String {
-    format!("DOClipboard-{}-{}.json", PLATAFORMA.0, PLATAFORMA.1)
+fn nombre_manifiesto(p: Plataforma) -> String {
+    format!("DOClipboard-{}-{}.json", p.0, p.1)
+}
+
+fn leer_manifiesto(agent: &ureq::Agent, rel: &Release, asset: &Asset, p: Plataforma) -> Result<Nueva, String> {
+    let bytes = crate::traduccion::get(agent, &asset.browser_download_url, 64 * 1024, |_| {})?;
+    let m: Manifiesto = serde_json::from_slice(&bytes).map_err(|e| format!("información de versión no válida: {e}"))?;
+    validar(rel, m, p)
+}
+
+/// Descarga y comprueba el programa del otro sistema, de la última versión
+/// publicada. Devuelve la versión y el ejecutable.
+pub fn descargar_otro() -> Result<(String, Vec<u8>), String> {
+    let agent = crate::traduccion::agent();
+    let datos = crate::traduccion::get(&agent, API, 2 * 1024 * 1024, |_| {})?;
+    let rel: Release = serde_json::from_slice(&datos).map_err(|e| format!("respuesta de GitHub no válida: {e}"))?;
+    let asset = rel.assets.iter().find(|a| a.name == nombre_manifiesto(OTRA)).ok_or("la última versión no lo trae")?;
+    let n = leer_manifiesto(&agent, &rel, asset, OTRA)?;
+    let exe = crate::traduccion::get(&agent, &n.url, 512 * 1024 * 1024, |_| {})?;
+    verificar(&n, &exe)?;
+    Ok((n.version, exe))
 }
 
 /// La última versión publicada, si es posterior a esta y trae archivo para esta plataforma.
@@ -96,9 +117,7 @@ pub fn comprobar() -> Result<Option<Nueva>, String> {
     let datos = crate::traduccion::get(&agent, API, 2 * 1024 * 1024, |_| {})?;
     let rel: Release = serde_json::from_slice(&datos).map_err(|e| format!("respuesta de GitHub no válida: {e}"))?;
     let Some(asset) = candidata(&rel, env!("CARGO_PKG_VERSION"))? else { return Ok(None) };
-    let bytes = crate::traduccion::get(&agent, &asset.browser_download_url, 64 * 1024, |_| {})?;
-    let m: Manifiesto = serde_json::from_slice(&bytes).map_err(|e| format!("información de versión no válida: {e}"))?;
-    validar(&rel, m).map(Some)
+    leer_manifiesto(&agent, &rel, asset, PLATAFORMA).map(Some)
 }
 
 /// Si la release es posterior a `instalada` y tiene .json para esta plataforma, ese .json.
@@ -113,16 +132,16 @@ fn candidata<'a>(rel: &'a Release, instalada: &str) -> Result<Option<&'a Asset>,
         return Ok(None);
     }
     // Sin archivo para esta plataforma no hay nada que ofrecer.
-    Ok(rel.assets.iter().find(|a| a.name == nombre_manifiesto()))
+    Ok(rel.assets.iter().find(|a| a.name == nombre_manifiesto(PLATAFORMA)))
 }
 
 /// Comprueba que el .json es de esta release y esta plataforma, y que su archivo está en ella.
-fn validar(rel: &Release, m: Manifiesto) -> Result<Nueva, String> {
+fn validar(rel: &Release, m: Manifiesto, p: Plataforma) -> Result<Nueva, String> {
     let version = rel.tag_name.trim_start_matches('v');
     if m.tag != rel.tag_name || m.version != version {
         return Err(format!("el .json es de {} y la release de {}", m.tag, rel.tag_name));
     }
-    if (m.plataforma.as_str(), m.arquitectura.as_str()) != PLATAFORMA {
+    if (m.plataforma.as_str(), m.arquitectura.as_str()) != p {
         return Err(format!("el .json es para {} {}", m.plataforma, m.arquitectura));
     }
     let asset = rel.assets.iter().find(|a| a.name == m.archivo).ok_or_else(|| format!("falta {} en la release", m.archivo))?;
@@ -176,8 +195,29 @@ pub fn instalar(n: &Nueva, progreso: &dyn Fn(u64, u64)) -> Result<PathBuf, Strin
     let exe = std::env::current_exe().map_err(|e| format!("no se encuentra el ejecutable: {e}"))?;
     let dir = exe.parent().ok_or("el ejecutable no está en ninguna carpeta")?;
     let tmp = dir.join(".DOClipboard.nuevo");
+    // En una copia portable se actualizan los dos programas, que comparten
+    // datos. Se descarga antes de cambiar nada: o los dos, o ninguno.
+    let otro = dir.join(crate::portable::OTRO);
+    let otro = if crate::portable::dir().is_some() && otro.is_file() {
+        let (version, datos) = descargar_otro().map_err(|e| format!("el programa del otro sistema: {e}"))?;
+        if version != n.version {
+            return Err("acaba de publicarse otra versión; vuelve a buscar actualizaciones".into());
+        }
+        Some((otro, datos))
+    } else {
+        None
+    };
     let sin_permiso = |e: std::io::Error| format!("no se puede escribir en {}: {e}", dir.display());
     std::fs::write(&tmp, &datos).map_err(sin_permiso)?;
+    if let Some((ruta, datos)) = otro {
+        let tmp2 = dir.join(".DOClipboard.otro");
+        crate::portable::escribir_programa(&tmp2, &datos)
+            .and_then(|_| std::fs::rename(&tmp2, &ruta).map_err(|e| format!("no se pudo sustituir {}: {e}", ruta.display())))
+            .inspect_err(|_| {
+                let _ = std::fs::remove_file(&tmp);
+                let _ = std::fs::remove_file(&tmp2);
+            })?;
+    }
     sustituir(&tmp, &exe).inspect_err(|_| {
         let _ = std::fs::remove_file(&tmp);
     })?;
@@ -187,7 +227,13 @@ pub fn instalar(n: &Nueva, progreso: &dyn Fn(u64, u64)) -> Result<PathBuf, Strin
 #[cfg(unix)]
 fn sustituir(nuevo: &std::path::Path, exe: &std::path::Path) -> Result<(), String> {
     use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(nuevo, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+    // En FAT32 y exFAT los permisos los pone el montaje y cambiarlos puede
+    // fallar: solo importa si al final no se puede ejecutar.
+    let r = std::fs::set_permissions(nuevo, std::fs::Permissions::from_mode(0o755));
+    let ejecutable = std::fs::metadata(nuevo).is_ok_and(|m| m.permissions().mode() & 0o111 != 0);
+    if !ejecutable {
+        return Err(r.err().map_or("no se puede hacer ejecutable".into(), |e| e.to_string()));
+    }
     // Renombrar encima de un ejecutable en marcha está permitido: el proceso
     // actual sigue con el archivo antiguo hasta que termina.
     std::fs::rename(nuevo, exe).map_err(|e| format!("no se pudo sustituir {}: {e}", exe.display()))
@@ -282,7 +328,7 @@ mod tests {
             browser_download_url: format!("{DESCARGAS}{tag}/DOClipboard-{v}-{p}-{a}{ext}"),
         }];
         if con_manifiesto {
-            assets.push(Asset { name: nombre_manifiesto(), size: 300, browser_download_url: format!("{DESCARGAS}{tag}/{}", nombre_manifiesto()) });
+            assets.push(Asset { name: nombre_manifiesto(PLATAFORMA), size: 300, browser_download_url: format!("{DESCARGAS}{tag}/{}", nombre_manifiesto(PLATAFORMA)) });
         }
         Release {
             tag_name: tag.into(), draft: false, prerelease: false, published_at: Some("2026-12-26T20:00:00Z".into()),
@@ -318,19 +364,19 @@ mod tests {
     #[test]
     fn valida_el_manifiesto() {
         let rel = release("v0.7.0", true);
-        let n = validar(&rel, manifiesto("v0.7.0")).unwrap();
+        let n = validar(&rel, manifiesto("v0.7.0"), PLATAFORMA).unwrap();
         assert_eq!((n.version.as_str(), n.tamano), ("0.7.0", 10));
         assert!(n.url.starts_with("https://github.com/daviddoc/DOClipboard/releases/download/v0.7.0/"));
-        assert!(validar(&rel, manifiesto("v0.6.9")).unwrap_err().contains("el .json es de"));
+        assert!(validar(&rel, manifiesto("v0.6.9"), PLATAFORMA).unwrap_err().contains("el .json es de"));
         let mut m = manifiesto("v0.7.0");
         m.tamano = 11;
-        assert!(validar(&rel, m).is_err());
+        assert!(validar(&rel, m, PLATAFORMA).is_err());
         let mut m = manifiesto("v0.7.0");
         m.plataforma = "android".into();
-        assert!(validar(&rel, m).is_err());
+        assert!(validar(&rel, m, PLATAFORMA).is_err());
         let mut rel2 = release("v0.7.0", true);
         rel2.assets[0].browser_download_url = "https://ejemplo.com/malo".into();
-        assert!(validar(&rel2, manifiesto("v0.7.0")).unwrap_err().contains("inesperada"));
+        assert!(validar(&rel2, manifiesto("v0.7.0"), PLATAFORMA).unwrap_err().contains("inesperada"));
         // Lo que devuelve la API (campos de sobra incluidos).
         let api = r#"{"tag_name":"v0.7.0","draft":false,"prerelease":false,"published_at":"2026-12-26T20:00:00Z","body":"x","html_url":"h","assets":[{"name":"a","size":1,"browser_download_url":"u","content_type":"x"}],"author":{}}"#;
         assert_eq!(serde_json::from_str::<Release>(api).unwrap().assets.len(), 1);
@@ -338,7 +384,7 @@ mod tests {
 
     #[test]
     fn verifica_la_descarga() {
-        let n = validar(&release("v0.7.0", true), manifiesto("v0.7.0")).unwrap();
+        let n = validar(&release("v0.7.0", true), manifiesto("v0.7.0"), PLATAFORMA).unwrap();
         assert!(verificar(&n, b"ejecutable").is_ok());
         assert!(verificar(&n, b"ejecutablf").unwrap_err().contains("SHA-256"));
         assert!(verificar(&n, b"ejecu").unwrap_err().contains("incompleta"));

@@ -8,6 +8,15 @@ publicar, el flujo «Publicar versión» las pasa a su número
 
 ## [Sin publicar]
 
+### Nuevas funcionalidades
+
+- **Copia portable** (Ajustes): crea en un pincho una carpeta con los programas de Windows y Linux, que comparten ajustes, biblioteca, fijados, idiomas de traducción y, si quieres, el historial. La carpeta de DOCText se indica por separado para cada sistema y solo se usa la que toca.
+- Al actualizar desde la copia portable se actualizan los dos programas.
+
+### Problemas conocidos
+
+- La copia portable no se ha probado en un equipo con Windows ni en un pincho FAT32 o exFAT.
+
 ## [0.9.0] - 2027-01-02
 
 ### Nuevas funcionalidades

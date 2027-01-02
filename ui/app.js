@@ -1117,7 +1117,7 @@ $("campo-color").addEventListener("click", (e) => {
   saveSettings().then(() => (color ? $("paleta-color").querySelector(`[data-color="${color}"]`) : $form.elements.color_seleccion)?.focus());
 });
 
-const TEXT_FIELDS = ["max_items", "focus_delay_ms", "step_delay_ms", "carpeta_doctext", "atajo", "atajo_emojis", "atajo_simbolos"];
+const TEXT_FIELDS = ["max_items", "focus_delay_ms", "step_delay_ms", "carpeta_doctext", "carpeta_doctext_linux", "carpeta_doctext_windows", "atajo", "atajo_emojis", "atajo_simbolos"];
 
 function fillSettings() {
   if (!settings) return;
@@ -1141,13 +1141,17 @@ function fillSettings() {
   $("estado-doctext").textContent = doc.estado || "";
   renderLibraryInfo();
   renderCats();
+  paintDrives();
   refreshLegacy();
 }
 
 function renderLibraryInfo() {
   $("carpeta-actual").textContent = lib.carpeta || "";
+  if (portable) {
+    $("biblioteca-nota").textContent = "En la copia portable, junto a los demás datos. De DOCText se leen etiquetas, snippets y personas.";
+  }
   const local = !doc.carpeta || !(lib.carpeta || "").startsWith(doc.carpeta);
-  $("biblioteca-nota").textContent = local
+  if (!portable) $("biblioteca-nota").textContent = local
     ? "Solo en este equipo. Indica la carpeta de DOCText para tenerla en todos tus equipos."
     : "Dentro de .doctext, así que viaja con DOCText a tus otros equipos.";
   const avisos = [...(lib.avisos || [])];
@@ -1244,7 +1248,7 @@ function closeSettings() {
 }
 
 async function saveSettings(e) {
-  if (e?.target?.closest("#cats") || e?.target?.closest("#idiomas")) return; // se guardan aparte
+  if (e?.target?.closest("#cats") || e?.target?.closest("#idiomas") || e?.target?.closest("#portable")) return; // se guardan aparte
   const f = $form.elements;
   const next = {
     ...settings,
@@ -1257,6 +1261,8 @@ async function saveSettings(e) {
     colorear_seleccion: f.colorear_seleccion.checked,
     color_seleccion: f.color_seleccion.value,
     carpeta_doctext: f.carpeta_doctext.value,
+    carpeta_doctext_linux: f.carpeta_doctext_linux.value,
+    carpeta_doctext_windows: f.carpeta_doctext_windows.value,
     atajo: f.atajo.value,
     atajo_emojis: f.atajo_emojis.value,
     atajo_simbolos: f.atajo_simbolos.value,
@@ -1279,6 +1285,33 @@ async function saveSettings(e) {
 }
 
 $form.addEventListener("change", saveSettings);
+
+/* ---- Copia portable ---- */
+let portable = null; // carpeta de datos, si se está usando una copia portable
+
+async function paintDrives() {
+  if (portable) return;
+  const u = (await call("portable_unidades").catch(() => null)) || [];
+  $("portable-unidades").innerHTML = u.map((d) => `<button type="button" data-ruta="${esc(d.ruta)}">${esc(d.nombre)}</button>`).join("");
+}
+
+$("portable-unidades").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  e.preventDefault();
+  $("portable-destino").value = b.dataset.ruta;
+  $("portable-crear").focus();
+});
+
+$("portable-crear").addEventListener("click", async () => {
+  const b = $("portable-crear"), estado = $("portable-estado");
+  b.disabled = true;
+  estado.textContent = "Creando la copia…";
+  try {
+    estado.textContent = await call("portable_crear", { destino: $("portable-destino").value, historial: $("portable-historial").checked });
+  } catch (err) { estado.textContent = String(err); }
+  b.disabled = false;
+});
 
 /* ---- Tamaño de la ventana ----
    Se arrastra cualquier borde o esquina. Como la ventana está centrada, la
@@ -1887,6 +1920,11 @@ window.addEventListener("focus", () => { if ($ajustes.hidden && !editing) $q.foc
     $("version").textContent = `DOClipboard ${ini.version}`;
     document.querySelectorAll(".solo-windows").forEach((el) => (el.hidden = ini.plataforma !== "windows"));
     document.querySelectorAll(".solo-linux").forEach((el) => (el.hidden = ini.plataforma !== "linux"));
+    portable = ini.portable || null;
+    document.querySelectorAll(".solo-portable").forEach((el) => (el.hidden = !portable));
+    document.querySelectorAll(".solo-instalado").forEach((el) => (el.hidden = Boolean(portable)));
+    $("portable-carpeta").textContent = portable || "";
+    for (const so of ["linux", "windows"]) $form.elements[`carpeta_doctext_${so}`].classList.toggle("inactiva", so !== ini.plataforma);
   }
   applyTheme();
   rebuild();

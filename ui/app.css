@@ -326,7 +326,10 @@ fieldset.campo legend { float: left; padding: 0; }
 input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 .unidad { color: var(--secundario); }
 
-#campo-color[hidden] { display: none; }
+#campo-color[hidden], .campo[hidden] { display: none; }
+.campo input.inactiva:not(:focus) { opacity: .6; }
+.portable-unidades { display: flex; flex-wrap: wrap; gap: 6px; }
+.portable-unidades:empty { display: none; }
 #muestra-color {
   justify-self: start;
   padding: 3px 8px;
@@ -577,7 +580,7 @@ input[type="radio"] { accent-color: var(--seleccion); margin: 0; }
 .avisos { margin: -6px 0 12px; padding: 0; list-style: none; color: var(--secundario); font-size: 12px; }
 .avisos li { margin: 0 0 4px; white-space: pre-line; user-select: text; }
 
-#antigua button, #tamano-defecto, #color-defecto, .actualizacion button {
+#antigua button, #tamano-defecto, #color-defecto, .portable-unidades button, .actualizacion button {
   padding: 4px 10px;
   border: 1px solid var(--linea);
   border-radius: 3px;

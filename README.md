@@ -69,6 +69,19 @@ Cada vez que arranca, KDE avisa con la notificación «Sesión de control remoto
 
 En el móvil la biblioteca es de solo lectura. Detalles en [`docs/ANDROID.md`](docs/ANDROID.md).
 
+## Copia portable
+
+En Ajustes, **Copia portable** crea en un pincho la carpeta `DOClipboard`, con los programas de Windows (`DOClipboard.exe`) y Linux (`DOClipboard-linux`) y la carpeta `DOClipboard-datos`. Mientras esa carpeta esté junto al programa, todo se guarda en ella y lo comparten los dos sistemas: ajustes, historial, biblioteca y modelos de traducción.
+
+- **DOCText** es lo único que va por separado: una ruta para Linux y otra para Windows, y solo se usa la del sistema en el que se está. Puede ser relativa a la carpeta del programa. De DOCText se leen etiquetas, snippets y personas; la biblioteca se queda siempre en `DOClipboard-datos`.
+- **Historial:** se copia solo si se marca. Va sin cifrar, y lo que se copie usando la copia portable también se guarda en ella.
+- **Independiente:** los cambios de la copia portable no llegan al DOClipboard instalado, ni al revés. Los dos pueden estar abiertos a la vez; en Windows, el segundo no podrá usar los mismos atajos.
+- **Al abrirla** se muestra la ventana. Para volver a mostrarla, abre otra vez el programa o usa el icono de la bandeja.
+- **Actualizar** desde la copia portable cambia los dos programas.
+- **Antes de retirar el pincho**, sal de DOClipboard (Ctrl+Q).
+- **En Linux** hacen falta las mismas bibliotecas que en [Instalar en Kubuntu](#instalar-en-kubuntu), y cada equipo pide una vez el permiso de pegado. En FAT32 puede que el sistema no deje ejecutar el programa; en exFAT suele funcionar.
+- En cada equipo queda la caché de la interfaz (`es.doc.doclipboard.portable`), sin lo que se copia.
+
 ## Compartir la biblioteca entre casa y el trabajo
 
 La biblioteca vive dentro de la carpeta `.doctext` de DOCText, así que viaja con ella:
