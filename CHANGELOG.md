@@ -8,6 +8,8 @@ publicar, el flujo «Publicar versión» las pasa a su número
 
 ## [Sin publicar]
 
+## [0.10.0] - 2027-01-02
+
 ### Nuevas funcionalidades
 
 - **Copia portable** (Ajustes): crea en un pincho una carpeta con los programas de Windows y Linux, que comparten ajustes, biblioteca, fijados, idiomas de traducción y, si quieres, el historial. La carpeta de DOCText se indica por separado para cada sistema y solo se usa la que toca.
