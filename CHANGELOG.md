@@ -11,6 +11,11 @@ publicar, el flujo «Publicar versión» las pasa a su número
 ### Mejoras
 
 - **Mayús+Espacio** abre y cierra la vista previa, como en DOCFiles. Espacio sigue marcando, y Tab sigue abriendo la vista previa o la ficha de una persona. Mientras escribes una búsqueda, Mayús+Espacio es un espacio normal.
+- **Android:** si un archivo elegido ya no se puede leer, el aviso dice qué hacer.
+
+### Correcciones de errores
+
+- **Android:** con una carpeta elegida, salía «No se pudo actualizar…» por archivos sueltos elegidos tiempo atrás. Ahora manda la carpeta y esos archivos se olvidan, así que tampoco pueden sustituir sus datos por otros más antiguos.
 
 ## [0.10.0] - 2027-01-02
 

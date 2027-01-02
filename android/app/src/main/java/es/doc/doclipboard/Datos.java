@@ -36,6 +36,7 @@ import java.util.Set;
  *    «Compartir» desde MiXplorer.
  * Si Android conserva el permiso, se vuelven a copiar solos al abrir la app o
  * el teclado (como mucho una vez por minuto). Si no, basta con elegirlos otra vez.
+ * Si hay carpeta, manda ella: los archivos sueltos que ya trae se olvidan.
  */
 final class Datos {
     private static final String PREFS = "datos";
@@ -73,11 +74,7 @@ final class Datos {
     static void olvidar(Context c) {
         synchronized (CERROJO) {
             for (UriPermission p : c.getContentResolver().getPersistedUriPermissions()) {
-                try {
-                    c.getContentResolver().releasePersistableUriPermission(p.getUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                } catch (SecurityException ignored) {
-                    // ya no estaba
-                }
+                soltarPermiso(c, p.getUri());
             }
             prefs(c).edit().remove(CARPETA).remove(ARCHIVOS).remove(ULTIMA).apply();
             borrar(new File(c.getFilesDir(), "doctext"));
@@ -97,6 +94,14 @@ final class Datos {
             return true;
         } catch (SecurityException e) {
             return false; // el proveedor (p. ej. OneDrive) no lo permite: valdrá solo esta vez
+        }
+    }
+
+    private static void soltarPermiso(Context c, Uri uri) {
+        try {
+            c.getContentResolver().releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (SecurityException ignored) {
+            // ya no estaba
         }
     }
 
@@ -158,6 +163,7 @@ final class Datos {
             long ultima = prefs(c).getLong(ULTIMA, 0);
             if (!forzar && System.currentTimeMillis() - ultima < CADA) return null;
             StringBuilder aviso = new StringBuilder();
+            Set<File> deCarpeta = new HashSet<>();
             String carpeta = prefs(c).getString(CARPETA, null);
             if (carpeta != null) {
                 Uri arbol = Uri.parse(carpeta);
@@ -165,22 +171,35 @@ final class Datos {
                     aviso.append("Android ya no deja leer la carpeta: vuelve a elegirla. ");
                 } else {
                     try {
-                        copiarCarpeta(c, arbol);
+                        deCarpeta = copiarCarpeta(c, arbol);
                     } catch (Exception e) {
                         aviso.append("No se pudo leer la carpeta: ").append(e.getMessage()).append(". ");
                     }
                 }
             }
-            Set<String> archivos = prefs(c).getStringSet(ARCHIVOS, new HashSet<>());
-            for (String s : archivos) {
+            Set<String> archivos = new LinkedHashSet<>(prefs(c).getStringSet(ARCHIVOS, new HashSet<>()));
+            List<String> fallos = new ArrayList<>();
+            for (String s : new ArrayList<>(archivos)) {
                 Uri u = Uri.parse(s);
                 File destino = destino(raiz(c), nombre(c, u));
                 if (destino == null || !tienePermiso(c, u)) continue;
+                // La carpeta manda: un archivo suelto elegido antes se olvida si
+                // ella ya lo trae (si no, podría pisarlo con una versión antigua).
+                if (deCarpeta.contains(destino) || deCarpeta.contains(destino.getParentFile())) {
+                    soltarPermiso(c, u);
+                    archivos.remove(s);
+                    continue;
+                }
                 try {
                     copiar(c.getContentResolver(), u, destino);
                 } catch (Exception e) {
-                    aviso.append("No se pudo actualizar ").append(destino.getName()).append(". ");
+                    fallos.add(destino.getName());
                 }
+            }
+            prefs(c).edit().putStringSet(ARCHIVOS, archivos).apply();
+            if (!fallos.isEmpty()) {
+                aviso.append("No se pudo leer: ").append(String.join(", ", fallos))
+                        .append(". Se usa la última copia. Si se ha movido o borrado, vuelve a elegirlo con «Elegir archivos».");
             }
             prefs(c).edit().putLong(ULTIMA, System.currentTimeMillis()).apply();
             return aviso.length() > 0 ? aviso.toString().trim() : null;
@@ -225,8 +244,11 @@ final class Datos {
         return null;
     }
 
-    /** Copia lo que haya cambiado de la carpeta elegida (la .doctext o la bóveda que la contiene). */
-    private static void copiarCarpeta(Context c, Uri arbol) throws Exception {
+    /**
+     * Copia lo que haya cambiado de la carpeta elegida (la .doctext o la bóveda que la contiene).
+     * Devuelve lo que sale de ella: los archivos de la raíz y, si tiene biblioteca, las carpetas de esta.
+     */
+    private static Set<File> copiarCarpeta(Context c, Uri arbol) throws Exception {
         ContentResolver cr = c.getContentResolver();
         String id = DocumentsContract.getTreeDocumentId(arbol);
         List<Doc> docs = hijos(cr, arbol, id);
@@ -234,13 +256,18 @@ final class Datos {
         if (interna != null && interna.esCarpeta()) docs = hijos(cr, arbol, interna.id);
 
         File raiz = raiz(c);
+        Set<File> deCarpeta = new HashSet<>();
         for (Doc d : docs) {
             if (!d.esCarpeta() && RAIZ.contains(d.nombre.toLowerCase(Locale.ROOT))) {
-                copiarSiCambia(cr, arbol, d, new File(raiz, d.nombre.toLowerCase(Locale.ROOT)));
+                File destino = new File(raiz, d.nombre.toLowerCase(Locale.ROOT));
+                copiarSiCambia(cr, arbol, d, destino);
+                deCarpeta.add(destino);
             }
         }
         Doc dc = buscar(docs, "doclipboard");
-        if (dc == null || !dc.esCarpeta()) return;
+        if (dc == null || !dc.esCarpeta()) return deCarpeta;
+        deCarpeta.add(new File(raiz, "doclipboard"));
+        deCarpeta.add(new File(raiz, "doclipboard/img"));
         List<Doc> cats = hijos(cr, arbol, dc.id);
         Set<String> vistos = new HashSet<>();
         for (Doc d : cats) {
@@ -265,6 +292,7 @@ final class Datos {
                 if (!d.esCarpeta() && !destino.exists()) copiarSiCambia(cr, arbol, d, destino);
             }
         }
+        return deCarpeta;
     }
 
     private static void copiarSiCambia(ContentResolver cr, Uri arbol, Doc d, File destino) throws Exception {

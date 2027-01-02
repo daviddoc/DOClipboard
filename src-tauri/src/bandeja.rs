@@ -194,6 +194,7 @@ mod tests {
         assert_eq!(imagen_de(false, 24).height(), 24);
         assert_eq!(imagen_de(true, 30).width(), 32);
         assert_eq!(imagen_de(false, 48).width(), 32);
-        assert_eq!(imagen(true).width(), 32);
+        // En Windows depende de la escala de la pantalla; en Linux, siempre 32.
+        assert_eq!(imagen(true).width(), imagen_de(true, tamano_bandeja()).width());
     }
 }
