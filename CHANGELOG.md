@@ -8,6 +8,8 @@ publicar, el flujo «Publicar versión» las pasa a su número
 
 ## [Sin publicar]
 
+## [0.11.0] - 2027-01-02
+
 ### Mejoras
 
 - **Mayús+Espacio** abre y cierra la vista previa, como en DOCFiles. Espacio sigue marcando, y Tab sigue abriendo la vista previa o la ficha de una persona. Mientras escribes una búsqueda, Mayús+Espacio es un espacio normal.
