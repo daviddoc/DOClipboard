@@ -8,6 +8,8 @@ publicar, el flujo «Publicar versión» las pasa a su número
 
 ## [Sin publicar]
 
+## [0.9.0] - 2027-01-02
+
 ### Nuevas funcionalidades
 
 - **Color de letra en los clips activos y marcados** (Ajustes): viene activado, con el azul del clip activo. Puedes elegir otro color de la paleta o escribirlo en hexadecimal, volver al de por defecto o desactivarlo. Se guarda en cada equipo.
